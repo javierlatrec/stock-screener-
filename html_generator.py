@@ -442,6 +442,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </select>
       <input id="radarSearch" oninput="renderRadar()" placeholder="Buscar ticker…" class="bg-neutral-800 text-sm rounded px-2 py-1 ml-2 w-36">
     </div>
+    <div class="flex flex-wrap gap-3 items-center mb-4 text-sm bg-neutral-900 rounded-lg p-3">
+      <span class="text-neutral-400">💼 Para calcular cuánto comprar:</span>
+      <label>Capital <input id="rCapital" type="number" min="0" step="100" onchange="saveRadarSettings()" class="bg-neutral-800 rounded px-2 py-1 w-28 ml-1"></label>
+      <label>Riesgo por operación <input id="rRisk" type="number" min="0.1" max="10" step="0.1" onchange="saveRadarSettings()" class="bg-neutral-800 rounded px-2 py-1 w-16 ml-1"> %</label>
+      <span class="text-xs text-neutral-500">Pulsa una tarjeta para ver la ficha de operación.</span>
+    </div>
+    <div id="radarPortfolio"></div>
     <div id="radarContent"></div>
   </div>
 
@@ -1303,13 +1310,13 @@ function radarCard(r, side) {
   const setup = isL ? r.setup_long : r.setup_short;
   const stop = isL ? r.stop_long : r.stop_short;
   const color = isL ? '#22c55e' : '#ef4444';
-  let h = '<div class="radar-card ' + (isL ? 'radar-long' : 'radar-short') + '">';
+  let h = '<div class="radar-card cursor-pointer ' + (isL ? 'radar-long' : 'radar-short') + '" onclick="openRadarTrade(\'' + r.ticker + '\',\'' + side + '\')">';
   h += '<div class="flex justify-between items-start">'
      + '<div><span class="font-bold text-base">' + escapeHtml(r.ticker) + '</span>'
      + '<span class="text-xs text-neutral-400 ml-2">' + escapeHtml(r.name || '') + '</span>'
      + '<div class="text-xs text-neutral-500">' + escapeHtml(r.market) + (r.sector && r.market === 'Acciones' ? ' · ' + escapeHtml(r.sector) : '') + '</div></div>'
      + '<div class="text-right"><div class="text-2xl font-bold" style="color:' + color + '">' + sc + '</div>'
-     + '<a href="' + radarTV(r.tv) + '" target="_blank" class="text-yellow-500 hover:text-yellow-300 text-xs">📊 TradingView</a></div></div>';
+     + '<a href="' + radarTV(r.tv) + '" target="_blank" onclick="event.stopPropagation()" class="text-yellow-500 hover:text-yellow-300 text-xs">📊 TradingView</a></div></div>';
   h += '<div class="radar-bar my-2"><div style="width:' + sc + '%;background:' + color + '"></div></div>';
   if (setup) h += '<span class="chip chip-setup">' + escapeHtml(setup) + '</span>';
   (reasons || []).forEach(t => { h += '<span class="chip">' + escapeHtml(t) + '</span>'; });
@@ -1323,6 +1330,153 @@ function radarCard(r, side) {
      + '<div>vs MA200 ' + pctTxt(r.dist200, true) + '</div>'
      + '</div></div>';
   return h;
+}
+
+function fmtN(n) { if (n === null || n === undefined || isNaN(n)) return '—'; return Math.round(n).toLocaleString('es-ES'); }
+// ── Ajustes, ficha de operación y cartera (guardado en este navegador) ──
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+function loadRadarSettings() {
+  const st = lsGet('radarSettings', { capital: 10000, risk: 1 });
+  const c = document.getElementById('rCapital'), r = document.getElementById('rRisk');
+  if (c && !c.value) c.value = st.capital;
+  if (r && !r.value) r.value = st.risk;
+}
+function saveRadarSettings() {
+  lsSet('radarSettings', {
+    capital: parseFloat(document.getElementById('rCapital').value) || 0,
+    risk: parseFloat(document.getElementById('rRisk').value) || 1
+  });
+}
+function radarSettings() { loadRadarSettings(); return lsGet('radarSettings', { capital: parseFloat(document.getElementById('rCapital').value) || 10000, risk: parseFloat(document.getElementById('rRisk').value) || 1 }); }
+
+function tradePlan(r, side) {
+  const isL = side === 'LARGO';
+  const entry = r.price;
+  const atr = entry * (r.atr_pct || 0.03);
+  const stop = isL ? entry - 2.5 * atr : entry + 2.5 * atr;
+  const rps = Math.abs(entry - stop);
+  const t1 = isL ? entry + 2 * rps : entry - 2 * rps;
+  const t2 = isL ? entry + 3 * rps : entry - 3 * rps;
+  const better = isL ? entry - 0.5 * atr : entry + 0.5 * atr;
+  const st = radarSettings();
+  const riskMoney = st.capital * st.risk / 100;
+  const frac = r.market !== 'Acciones';
+  let units = rps > 0 ? riskMoney / rps : 0;
+  let capped = false;
+  if (units * entry > st.capital) { units = st.capital / entry; capped = true; }
+  units = frac ? Math.floor(units * 10000) / 10000 : Math.floor(units);
+  return { isL, entry, stop, rps, t1, t2, better, units, value: units * entry, riskMoney: units * rps, capped, frac, st };
+}
+
+function openRadarTrade(ticker, side) {
+  const r = (RADAR_DATA.results || []).find(x => x.ticker === ticker);
+  if (!r) return;
+  const p = tradePlan(r, side);
+  const isL = p.isL;
+  const col = isL ? '#22c55e' : '#ef4444';
+  const reasons = isL ? r.reasons_long : r.reasons_short;
+  const warns = isL ? r.warn_long : r.warn_short;
+  const setup = isL ? r.setup_long : r.setup_short;
+  const sc = isL ? r.long_score : r.short_score;
+  const row = (k, v, c) => '<div class="flex justify-between py-1 border-b border-neutral-800"><span class="text-neutral-400">' + k + '</span><span class="font-semibold"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</span></div>';
+  const pctFrom = x => ' (' + pctTxt((x - p.entry) / p.entry, true) + ')';
+  let h = '<div class="flex justify-between items-start mb-3"><div>'
+    + '<div class="text-xl font-bold">' + escapeHtml(r.ticker) + ' <span style="color:' + col + '">' + (isL ? 'LARGO' : 'CORTO') + ' · ' + sc + '/100</span></div>'
+    + '<div class="text-sm text-neutral-400">' + escapeHtml(r.name || '') + ' · ' + escapeHtml(r.market) + (r.industry ? ' · ' + escapeHtml(r.industry) : '') + '</div>'
+    + '</div><button onclick="closeModal()" class="text-neutral-400 hover:text-white text-xl">✕</button></div>';
+  if (setup) h += '<span class="chip chip-setup">' + escapeHtml(setup) + '</span>';
+  (reasons || []).forEach(t => { h += '<span class="chip">' + escapeHtml(t) + '</span>'; });
+  (warns || []).forEach(t => { h += '<span class="chip chip-warn">⚠️ ' + escapeHtml(t) + '</span>'; });
+
+  h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4"><div>';
+  h += '<div class="text-sm font-semibold text-neutral-300 uppercase mb-1">🎯 Plan de operación</div>';
+  h += row('Entrada (precio del último scan)', fmtPrice(p.entry));
+  h += row('Mejor entrada si ' + (isL ? 'retrocede' : 'rebota') + ' a', fmtPrice(p.better));
+  h += row('Stop (2,5 ATR)', fmtPrice(p.stop) + pctFrom(p.stop), '#ef4444');
+  h += row('Objetivo 1 (2R)', fmtPrice(p.t1) + pctFrom(p.t1), '#22c55e');
+  h += row('Objetivo 2 (3R)', fmtPrice(p.t2) + pctFrom(p.t2), '#22c55e');
+  if (r.analyst_target) h += row('Precio objetivo analistas', fmtPrice(r.analyst_target) + pctFrom(r.analyst_target));
+  h += '</div><div>';
+  h += '<div class="text-sm font-semibold text-neutral-300 uppercase mb-1">💼 Cuánto ' + (isL ? 'comprar' : 'vender en corto') + '</div>';
+  h += row('Capital / riesgo', fmtN(p.st.capital) + ' · ' + p.st.risk + '%');
+  h += row(p.frac ? 'Unidades' : 'Acciones', p.frac ? p.units.toFixed(4) : fmtN(p.units), col);
+  h += row('Importe de la posición', fmtN(Math.round(p.value)) + ' (' + pctTxt(p.value / (p.st.capital || 1)) + ' del capital)');
+  h += row('Pérdida máxima si toca stop', '-' + fmtN(Math.round(p.riskMoney)), '#ef4444');
+  h += row('Ganancia en objetivo 2R / 3R', '+' + fmtN(Math.round(p.units * p.rps * 2)) + ' / +' + fmtN(Math.round(p.units * p.rps * 3)), '#22c55e');
+  if (p.capped) h += '<div class="text-xs text-yellow-400 mt-1">Tamaño limitado a tu capital (el stop es muy estrecho para ese riesgo).</div>';
+  h += '<div class="text-sm font-semibold text-neutral-300 uppercase mt-3 mb-1">📅 Contexto</div>';
+  h += row('Próximos resultados', (r.next_earnings && r.days_to_earnings !== null && r.days_to_earnings !== undefined) ? r.next_earnings + ' (en ' + r.days_to_earnings + ' días)' : '—');
+  h += row('Short interest', r.short_pct === null || r.short_pct === undefined ? '—' : r.short_pct + '%');
+  h += row('RSI / vs MA200', (r.rsi === null ? '—' : r.rsi.toFixed(0)) + ' / ' + pctTxt(r.dist200, true));
+  h += row('Momentum 12m / caída desde máx', pctTxt(r.mom12, true) + ' / ' + pctTxt(r.dd));
+  h += '</div></div>';
+
+  h += '<div class="text-xs text-neutral-500 mt-3">' + (isL
+      ? 'Cómo gestionarla: si toca el objetivo 1, vende la mitad y sube el stop a la entrada. El resto, a objetivo 2 o stop.'
+      : 'Corto: necesitas cuenta con margen y acciones disponibles para préstamo (o compra puts). Si toca el objetivo 1, cierra la mitad y baja el stop a la entrada.')
+      + ' Precios del cierre del último scan: revisa el precio actual antes de entrar.</div>';
+
+  h += '<div class="flex gap-2 mt-3"><button onclick="addPosition(\'' + r.ticker + '\',\'' + side + '\')" class="px-4 py-2 rounded-lg font-semibold" style="background:' + col + ';color:#000">✅ He entrado</button>'
+     + '<a href="' + radarTV(r.tv) + '" target="_blank" class="px-4 py-2 rounded-lg bg-neutral-800 text-yellow-400">📊 Abrir en TradingView</a></div>';
+
+  h += '<div class="mt-4 rounded-lg overflow-hidden" style="height:380px"><iframe style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol='
+     + encodeURIComponent(r.tv) + '&interval=D&theme=dark&style=1&locale=es&hide_side_toolbar=1&studies=%5B%5D"></iframe></div>';
+
+  document.getElementById('modalContent').innerHTML = h;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function addPosition(ticker, side) {
+  const r = (RADAR_DATA.results || []).find(x => x.ticker === ticker);
+  if (!r) return;
+  const p = tradePlan(r, side);
+  const pos = lsGet('radarPortfolio', []);
+  pos.push({ id: Date.now(), ticker, side, market: r.market, tv: r.tv, entry: p.entry, stop: p.stop,
+             t1: p.t1, t2: p.t2, units: p.units, date: (RADAR_DATA.scan_date_human || '').slice(0, 10) });
+  lsSet('radarPortfolio', pos);
+  closeModal();
+  renderPortfolio();
+}
+function removePosition(id) {
+  lsSet('radarPortfolio', lsGet('radarPortfolio', []).filter(p => p.id !== id));
+  renderPortfolio();
+}
+
+function renderPortfolio() {
+  const cont = document.getElementById('radarPortfolio');
+  if (!cont) return;
+  const pos = lsGet('radarPortfolio', []);
+  if (!pos.length) { cont.innerHTML = ''; return; }
+  let tot = 0;
+  let h = '<div class="mb-6"><div class="text-sm font-semibold text-neutral-300 uppercase mb-2">📒 Mi cartera (' + pos.length + ')</div>'
+        + '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-neutral-500"><tr>'
+        + '<th class="text-left px-2 py-1">Ticker</th><th class="text-left px-2">Lado</th><th class="text-right px-2">Entrada</th>'
+        + '<th class="text-right px-2">Actual</th><th class="text-right px-2">Stop</th><th class="text-right px-2">Obj 2R/3R</th>'
+        + '<th class="text-right px-2">P&amp;L</th><th class="text-left px-2">Estado</th><th></th></tr></thead><tbody>';
+  pos.forEach(p => {
+    const r = (RADAR_DATA.results || []).find(x => x.ticker === p.ticker);
+    const px = r ? r.price : p.entry;
+    const isL = p.side === 'LARGO';
+    const pnl = (isL ? px - p.entry : p.entry - px) * p.units;
+    const pnlPct = isL ? px / p.entry - 1 : p.entry / px - 1;
+    tot += pnl;
+    let estado = '⏳ En curso';
+    if (isL ? px <= p.stop : px >= p.stop) estado = '🛑 Stop tocado: cerrar';
+    else if (isL ? px >= p.t2 : px <= p.t2) estado = '🎯 Objetivo 3R: cerrar';
+    else if (isL ? px >= p.t1 : px <= p.t1) estado = '✅ 2R: vende la mitad, stop a entrada';
+    const c = pnl >= 0 ? 'text-green-400' : 'text-red-400';
+    h += '<tr class="border-t border-neutral-800"><td class="px-2 py-1 font-semibold">' + escapeHtml(p.ticker) + '</td><td class="px-2">' + p.side + '</td>'
+       + '<td class="px-2 text-right">' + fmtPrice(p.entry) + '</td><td class="px-2 text-right">' + fmtPrice(px) + '</td>'
+       + '<td class="px-2 text-right">' + fmtPrice(p.stop) + '</td><td class="px-2 text-right">' + fmtPrice(p.t1) + ' / ' + fmtPrice(p.t2) + '</td>'
+       + '<td class="px-2 text-right ' + c + '">' + (pnl >= 0 ? '+' : '') + fmtN(Math.round(pnl)) + ' (' + pctTxt(pnlPct, true) + ')</td>'
+       + '<td class="px-2">' + estado + '</td>'
+       + '<td class="px-2"><button onclick="removePosition(' + p.id + ')" class="text-neutral-500 hover:text-red-400">Cerrar ✕</button></td></tr>';
+  });
+  h += '</tbody></table></div><div class="text-xs mt-1 ' + (tot >= 0 ? 'text-green-400' : 'text-red-400') + '">P&amp;L total: '
+     + (tot >= 0 ? '+' : '') + fmtN(Math.round(tot)) + ' · precios del último scan · guardado en este navegador</div></div>';
+  cont.innerHTML = h;
 }
 
 function radarHistoryHtml() {
@@ -1366,6 +1520,8 @@ function renderRadar() {
     cont.innerHTML = '<div class="text-center py-12 text-neutral-500">No hay datos del radar. Ejecuta <code>python3 radar.py</code> y regenera la web.</div>';
     return;
   }
+  loadRadarSettings();
+  renderPortfolio();
   const minS = parseInt(document.getElementById('radarMin').value, 10);
   const q = (document.getElementById('radarSearch').value || '').trim().toUpperCase();
   const base = RADAR_DATA.results.filter(r =>

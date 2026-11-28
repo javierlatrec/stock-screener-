@@ -111,6 +111,9 @@ def load_universe():
                 "runway": _f(r.get("cash_runway_years")),
                 "insider_pct": _f(r.get("insider_pct")),
                 "upside": _f(r.get("upside_pct")),
+                "industry": r.get("industry") if isinstance(r.get("industry"), str) else "",
+                "next_earnings": r.get("next_earnings_date") if isinstance(r.get("next_earnings_date"), str) else None,
+                "target": _f(r.get("target_price")),
             })
     else:
         print(f"⚠️  No existe {UNIVERSE_FULL}: solo se analizarán materias primas")
@@ -474,6 +477,18 @@ def run(prices=None):
         ss, sr, sw, sset = score_short(m, a, rk)
         side = "LARGO" if ls >= 50 and ls > ss else ("CORTO" if ss >= 50 and ss > ls else "NEUTRAL")
         atr = m["atr_pct"] or 0
+        dte = None
+        if a.get("next_earnings"):
+            try:
+                dte = (pd.Timestamp(a["next_earnings"]).normalize() - pd.Timestamp.now().normalize()).days
+                if dte < 0:
+                    dte = None
+            except Exception:
+                dte = None
+        if dte is not None and dte <= 10:
+            w = f"Resultados en {dte} días: riesgo de gap"
+            lw.append(w)
+            sw.append(w)
         results.append({
             "ticker": a["ticker"], "name": a["name"], "market": a["market"], "sector": a.get("sector", ""),
             "tv": tv_symbol(a["ticker"], a["market"]),
@@ -488,6 +503,9 @@ def run(prices=None):
             "dist200": _round(m["dist200"]), "rsi": _round(m["rsi"], 1), "udr": _round(m["udr"], 2),
             "cmf": _round(m["cmf"], 3), "rs6": _round(m["rs6"]), "short_pct": _round(a.get("short_pct"), 1),
             "market_cap": a.get("market_cap"),
+            "atr_pct": _round(atr), "industry": a.get("industry", ""),
+            "next_earnings": a.get("next_earnings"), "days_to_earnings": dte,
+            "analyst_target": _round(a.get("target"), 4),
         })
 
     now = datetime.now(timezone.utc)
