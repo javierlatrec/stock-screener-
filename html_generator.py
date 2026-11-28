@@ -146,6 +146,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .modal-content::-webkit-scrollbar { width: 6px; }
   .modal-content::-webkit-scrollbar-track { background: #0a0a0a; }
   .modal-content::-webkit-scrollbar-thumb { background: #404040; border-radius: 3px; }
+  .radar-card { background:#171717; border:1px solid #262626; border-radius:12px; padding:12px; }
+  .radar-card:hover { border-color:#404040; }
+  .radar-long  { border-left:4px solid #22c55e; }
+  .radar-short { border-left:4px solid #ef4444; }
+  .radar-bar { height:6px; border-radius:3px; background:#262626; overflow:hidden; }
+  .radar-bar > div { height:100%; }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; margin:2px 4px 2px 0; background:#262626; color:#d4d4d4; }
+  .chip-warn { background:#3f2a00; color:#fbbf24; }
+  .chip-setup { background:#1e3a8a; color:#bfdbfe; font-weight:600; }
+  .rbtn { padding:4px 12px; border-radius:8px; font-size:13px; background:#262626; color:#a3a3a3; }
+  .rbtn-on { background:#fbbf24; color:#000; font-weight:600; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -189,6 +200,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <button id="tabSectors" onclick="setView('sectors')"
             class="px-4 py-1.5 rounded-md text-sm font-semibold transition">
             🗺️ Sectores
+          </button>
+          <button id="tabRadar" onclick="setView('radar')"
+            class="px-4 py-1.5 rounded-md text-sm font-semibold transition">
+            🎯 Radar
           </button>
         </div>
         <div class="flex gap-2 items-center text-sm flex-wrap">
@@ -408,6 +423,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div id="sectorsContent"></div>
   </div>
 
+  <!-- RADAR VIEW -->
+  <div id="radarView" class="max-w-7xl mx-auto px-4 py-4 hidden">
+    <p class="text-sm text-neutral-400 mb-3">
+      🎯 Radar de asimétricos: puntúa cada activo para <b class="text-green-400">LARGO</b> y para <b class="text-red-400">CORTO</b>
+      combinando tendencia, flujo de volumen (OBV, CMF, volumen comprador/vendedor), compresión y ruptura,
+      short interest y fundamentales. Cada nota trae sus motivos y un stop orientativo de 2,5 ATR.
+    </p>
+    <div class="flex flex-wrap gap-2 items-center mb-4">
+      <span class="text-xs text-neutral-500">Mercado:</span>
+      <button class="rbtn" data-rm="Todos" onclick="setRadarMarket('Todos')">Todos</button>
+      <button class="rbtn" data-rm="Acciones" onclick="setRadarMarket('Acciones')">Acciones</button>
+      <button class="rbtn" data-rm="Cripto" onclick="setRadarMarket('Cripto')">Cripto</button>
+      <button class="rbtn" data-rm="Materias primas" onclick="setRadarMarket('Materias primas')">Materias primas</button>
+      <span class="text-xs text-neutral-500 ml-3">Nota mínima:</span>
+      <select id="radarMin" onchange="renderRadar()" class="bg-neutral-800 text-sm rounded px-2 py-1">
+        <option value="50">50</option><option value="60" selected>60</option><option value="70">70</option><option value="80">80</option>
+      </select>
+      <input id="radarSearch" oninput="renderRadar()" placeholder="Buscar ticker…" class="bg-neutral-800 text-sm rounded px-2 py-1 ml-2 w-36">
+    </div>
+    <div id="radarContent"></div>
+  </div>
+
   <footer class="text-center py-6 text-xs text-neutral-600">
     Generado el {{scan_date_human}} · CB Scanner v5.0
   </footer>
@@ -422,6 +459,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script>
 const SIGNALS_DATA = {{signals_json}};
 const SECTORS_DATA = {{sectors_json}};
+const RADAR_DATA = {{radar_json}};
 const PWD_HASH = "{{password_hash}}";
 
 let currentSort = { col: 'carvana', dir: 'desc' };
@@ -441,12 +479,19 @@ function setView(view) {
     'px-4 py-1.5 rounded-md text-sm font-semibold transition ' +
     (view === 'sectors' ? 'tab-active' : 'tab-inactive');
 
+  const tabRadar = document.getElementById('tabRadar');
+  if (tabRadar) tabRadar.className =
+    'px-4 py-1.5 rounded-md text-sm font-semibold transition ' +
+    (view === 'radar' ? 'tab-active' : 'tab-inactive');
+
   const stocksView = document.getElementById('stocksView');
   const sectorsView = document.getElementById('sectorsView');
-  if (view === 'sectors') {
+  const radarView = document.getElementById('radarView');
+  if (radarView) radarView.classList.toggle('hidden', view !== 'radar');
+  if (view === 'sectors' || view === 'radar') {
     if (stocksView) stocksView.classList.add('hidden');
-    if (sectorsView) sectorsView.classList.remove('hidden');
-    renderSectors();
+    if (sectorsView) sectorsView.classList.toggle('hidden', view !== 'sectors');
+    if (view === 'sectors') renderSectors(); else renderRadar();
     return;
   }
   if (stocksView) stocksView.classList.remove('hidden');
@@ -1237,6 +1282,112 @@ function renderSectors() {
   cont.innerHTML = html;
 }
 
+// ═══════════════════════════════════════════════════════════════════
+// VISTA RADAR — Asimétricos largo / corto
+// ═══════════════════════════════════════════════════════════════════
+let radarMarket = 'Todos';
+function setRadarMarket(m) { radarMarket = m; renderRadar(); }
+
+function pctTxt(x, signed) {
+  if (x === null || x === undefined) return '—';
+  const v = (x * 100).toFixed(0) + '%';
+  return signed && x > 0 ? '+' + v : v;
+}
+function radarTV(sym) { return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(sym); }
+
+function radarCard(r, side) {
+  const isL = side === 'LARGO';
+  const sc = isL ? r.long_score : r.short_score;
+  const reasons = isL ? r.reasons_long : r.reasons_short;
+  const warns = isL ? r.warn_long : r.warn_short;
+  const setup = isL ? r.setup_long : r.setup_short;
+  const stop = isL ? r.stop_long : r.stop_short;
+  const color = isL ? '#22c55e' : '#ef4444';
+  let h = '<div class="radar-card ' + (isL ? 'radar-long' : 'radar-short') + '">';
+  h += '<div class="flex justify-between items-start">'
+     + '<div><span class="font-bold text-base">' + escapeHtml(r.ticker) + '</span>'
+     + '<span class="text-xs text-neutral-400 ml-2">' + escapeHtml(r.name || '') + '</span>'
+     + '<div class="text-xs text-neutral-500">' + escapeHtml(r.market) + (r.sector && r.market === 'Acciones' ? ' · ' + escapeHtml(r.sector) : '') + '</div></div>'
+     + '<div class="text-right"><div class="text-2xl font-bold" style="color:' + color + '">' + sc + '</div>'
+     + '<a href="' + radarTV(r.tv) + '" target="_blank" class="text-yellow-500 hover:text-yellow-300 text-xs">📊 TradingView</a></div></div>';
+  h += '<div class="radar-bar my-2"><div style="width:' + sc + '%;background:' + color + '"></div></div>';
+  if (setup) h += '<span class="chip chip-setup">' + escapeHtml(setup) + '</span>';
+  (reasons || []).forEach(t => { h += '<span class="chip">' + escapeHtml(t) + '</span>'; });
+  (warns || []).forEach(t => { h += '<span class="chip chip-warn">⚠️ ' + escapeHtml(t) + '</span>'; });
+  h += '<div class="grid grid-cols-3 gap-1 text-xs text-neutral-400 mt-2">'
+     + '<div>Precio <span class="text-neutral-200">' + fmtPrice(r.price) + '</span></div>'
+     + '<div>Stop <span class="text-neutral-200">' + fmtPrice(stop) + '</span> (' + pctTxt(r.stop_pct) + ')</div>'
+     + '<div>RSI ' + (r.rsi === null ? '—' : r.rsi.toFixed(0)) + '</div>'
+     + '<div>12m ' + pctTxt(r.mom12, true) + '</div>'
+     + '<div>Desde máx ' + pctTxt(r.dd) + '</div>'
+     + '<div>vs MA200 ' + pctTxt(r.dist200, true) + '</div>'
+     + '</div></div>';
+  return h;
+}
+
+function radarHistoryHtml() {
+  const H = RADAR_DATA.history || [];
+  const S = RADAR_DATA.history_stats || {};
+  let h = '<div class="mt-8"><div class="text-sm font-semibold text-neutral-300 uppercase mb-2">📈 ¿Funciona? Señales pasadas</div>';
+  h += '<p class="text-xs text-neutral-500 mb-3">Cada día se guardan las 10 mejores de cada lado. Aquí se ve cuánto han hecho desde entonces (en cortos, positivo = ha bajado) frente al S&amp;P 500 en el mismo periodo. Solo cuentan las de 5 días o más.</p>';
+  h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">';
+  ['LARGO', 'CORTO'].forEach(side => {
+    const st = S[side];
+    h += '<div class="radar-card ' + (side === 'LARGO' ? 'radar-long' : 'radar-short') + '"><div class="font-semibold mb-1">' + side + 'S</div>';
+    if (!st) h += '<div class="text-xs text-neutral-500">Aún sin datos suficientes. Vuelve en unos días.</div>';
+    else h += '<div class="text-sm">' + st.n + ' señales · media <b>' + pctTxt(st.avg, true) + '</b> · acierto ' + pctTxt(st.hit)
+           + ' · S&amp;P mismo periodo ' + pctTxt(st.avg_spy, true) + '</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  if (H.length) {
+    h += '<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-neutral-500"><tr>'
+       + '<th class="text-left px-2 py-1">Fecha</th><th class="text-left px-2">Ticker</th><th class="text-left px-2">Lado</th>'
+       + '<th class="text-left px-2">Setup</th><th class="text-right px-2">Nota</th><th class="text-right px-2">Días</th>'
+       + '<th class="text-right px-2">Resultado</th><th class="text-right px-2">S&amp;P</th></tr></thead><tbody>';
+    H.slice(0, 80).forEach(e => {
+      const c = e.ret > 0 ? 'text-green-400' : 'text-red-400';
+      h += '<tr class="border-t border-neutral-800"><td class="px-2 py-1">' + e.date + '</td><td class="px-2">' + escapeHtml(e.ticker) + '</td>'
+         + '<td class="px-2">' + e.side + '</td><td class="px-2">' + escapeHtml(e.setup || '') + '</td>'
+         + '<td class="px-2 text-right">' + e.score + '</td><td class="px-2 text-right">' + e.days + '</td>'
+         + '<td class="px-2 text-right ' + c + '">' + pctTxt(e.ret, true) + '</td><td class="px-2 text-right">' + pctTxt(e.spy_ret, true) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  return h + '</div>';
+}
+
+function renderRadar() {
+  const cont = document.getElementById('radarContent');
+  document.querySelectorAll('[data-rm]').forEach(b => {
+    b.className = 'rbtn' + (b.getAttribute('data-rm') === radarMarket ? ' rbtn-on' : '');
+  });
+  if (!RADAR_DATA || !RADAR_DATA.results || RADAR_DATA.results.length === 0) {
+    cont.innerHTML = '<div class="text-center py-12 text-neutral-500">No hay datos del radar. Ejecuta <code>python3 radar.py</code> y regenera la web.</div>';
+    return;
+  }
+  const minS = parseInt(document.getElementById('radarMin').value, 10);
+  const q = (document.getElementById('radarSearch').value || '').trim().toUpperCase();
+  const base = RADAR_DATA.results.filter(r =>
+    (radarMarket === 'Todos' || r.market === radarMarket) &&
+    (!q || r.ticker.toUpperCase().includes(q) || (r.name || '').toUpperCase().includes(q)));
+  const longs = base.filter(r => q ? true : (r.side === 'LARGO' && r.long_score >= minS))
+                    .sort((a, b) => b.long_score - a.long_score).slice(0, 30);
+  const shorts = base.filter(r => q ? true : (r.side === 'CORTO' && r.short_score >= minS))
+                     .sort((a, b) => b.short_score - a.short_score).slice(0, 30);
+  let h = '<p class="text-xs text-neutral-600 mb-3">Datos: ' + (RADAR_DATA.scan_date_human || '') + ' · '
+        + RADAR_DATA.total + ' activos analizados</p>';
+  h += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">';
+  [['LARGO', longs, '🟢 Largos'], ['CORTO', shorts, '🔴 Cortos']].forEach(([side, list, title]) => {
+    h += '<div><div class="text-sm font-semibold text-neutral-300 uppercase mb-3">' + title + ' (' + list.length + ')</div>';
+    if (!list.length) h += '<div class="text-xs text-neutral-500">Nada por encima de la nota mínima.</div>';
+    h += '<div class="flex flex-col gap-3">' + list.map(r => radarCard(r, side)).join('') + '</div></div>';
+  });
+  h += '</div>';
+  h += radarHistoryHtml();
+  cont.innerHTML = h;
+}
+
 function closeModal() {
   document.getElementById("detailModal").classList.remove("open");
 }
@@ -1292,6 +1443,16 @@ def generate_html():
         except Exception:
             pass
 
+    # Cargar radar de asimétricos (opcional: solo si existe radar.json)
+    radar_data = {"results": [], "history": [], "history_stats": {}}
+    radar_path = os.path.join(DATA_DIR, "radar.json")
+    if os.path.exists(radar_path):
+        try:
+            with open(radar_path) as f:
+                radar_data = json.load(f)
+        except Exception:
+            pass
+
     html = HTML_TEMPLATE
     html = html.replace("{{scan_date_human}}", signals_data["scan_date_human"])
     html = html.replace("{{total_scanned}}",   str(signals_data["total_scanned"]))
@@ -1304,6 +1465,7 @@ def generate_html():
     html = html.replace("{{sector_options}}",  sector_options)
     html = html.replace("{{signals_json}}",    json.dumps(signals_data))
     html = html.replace("{{sectors_json}}",    json.dumps(sectors_data))
+    html = html.replace("{{radar_json}}",      json.dumps(radar_data).replace("</", "<\\/"))
     html = html.replace("{{password_hash}}",   pwd_hash)
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)

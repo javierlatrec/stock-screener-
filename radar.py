@@ -1,0 +1,518 @@
+"""
+radar.py — Radar de asimétricos
+================================
+Puntúa cada activo (acciones, cripto y materias primas) para LARGO y para CORTO,
+con los motivos de cada nota. Busca las condiciones que se repiten antes de los
+movimientos grandes tipo CVNA:
+
+  LARGO                                   CORTO
+  - Momentum 12m fuerte / girando          - Momentum 12m débil
+  - Hundida y recuperando la media 200     - Pierde la media 200 cerca de máximos
+  - Volumen comprador, OBV, CMF            - Volumen vendedor, OBV, CMF
+  - Ruptura tras compresión                - Rotura de mínimos tras compresión
+  - Short interest alto + precio subiendo  - Deuda alta, quema de caja, ventas cayendo
+  - Fundamentales mejorando                - Más débil que el mercado
+
+Salida:  data/radar.json  (lo pinta html_generator.py en la pestaña 🎯 Radar)
+         data/radar_history.json  (señales pasadas para medir si funciona)
+
+Uso:     python3 radar.py
+"""
+
+import json
+import math
+import os
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+DATA_DIR      = "data"
+UNIVERSE_FULL = os.path.join(DATA_DIR, "universe_full.csv")
+OUT_JSON      = os.path.join(DATA_DIR, "radar.json")
+HIST_JSON     = os.path.join(DATA_DIR, "radar_history.json")
+
+PERIOD        = "3y"
+BATCH         = 80
+MIN_BARS      = 260
+TOP_HISTORY   = 10     # cuántas señales por lado se guardan cada día en el historial
+REPEAT_DAYS   = 10     # no repetir la misma señal antes de N días
+HISTORY_DAYS  = 180    # ventana del historial que se muestra
+
+# Materias primas (futuros continuos de Yahoo) → (nombre, símbolo TradingView)
+COMMODITIES = {
+    "GC=F": ("Oro", "COMEX:GC1!"),
+    "SI=F": ("Plata", "COMEX:SI1!"),
+    "HG=F": ("Cobre", "COMEX:HG1!"),
+    "PL=F": ("Platino", "NYMEX:PL1!"),
+    "PA=F": ("Paladio", "NYMEX:PA1!"),
+    "CL=F": ("Petróleo WTI", "NYMEX:CL1!"),
+    "NG=F": ("Gas natural", "NYMEX:NG1!"),
+    "ZC=F": ("Maíz", "CBOT:ZC1!"),
+    "ZW=F": ("Trigo", "CBOT:ZW1!"),
+    "ZS=F": ("Soja", "CBOT:ZS1!"),
+    "KC=F": ("Café", "ICEUS:KC1!"),
+    "CC=F": ("Cacao", "ICEUS:CC1!"),
+    "SB=F": ("Azúcar", "ICEUS:SB1!"),
+    "CT=F": ("Algodón", "ICEUS:CT1!"),
+    "LE=F": ("Ganado vivo", "CME:LE1!"),
+}
+
+SECTORS_NO_RUNWAY = {"Utilities", "Financial Services", "Financials",
+                     "Real Estate", "Banks", "Insurance", "Energy"}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# UTILIDADES
+# ═══════════════════════════════════════════════════════════════════
+
+def _f(v):
+    """float seguro (None si no es número)."""
+    try:
+        x = float(v)
+        return None if math.isnan(x) or math.isinf(x) else x
+    except (TypeError, ValueError):
+        return None
+
+
+def _round(v, n=4):
+    v = _f(v)
+    return None if v is None else round(v, n)
+
+
+def tv_symbol(ticker, market):
+    if market == "Materias primas":
+        return COMMODITIES.get(ticker, ("", ticker))[1]
+    if ticker.endswith("-USD"):
+        return "CRYPTO:" + ticker.replace("-USD", "USD")
+    return ticker
+
+
+# ═══════════════════════════════════════════════════════════════════
+# UNIVERSO Y DATOS
+# ═══════════════════════════════════════════════════════════════════
+
+def load_universe():
+    assets = []
+    if os.path.exists(UNIVERSE_FULL):
+        df = pd.read_csv(UNIVERSE_FULL)
+        for _, r in df.iterrows():
+            is_crypto = str(r.get("is_crypto")).lower() == "true"
+            assets.append({
+                "ticker": r["ticker"],
+                "name": r.get("name") if isinstance(r.get("name"), str) else r["ticker"],
+                "market": "Cripto" if is_crypto else "Acciones",
+                "sector": r.get("sector") if isinstance(r.get("sector"), str) else "",
+                "market_cap": _f(r.get("market_cap")),
+                "short_pct": _f(r.get("short_pct_float")),
+                "rev_growth": _f(r.get("revenue_growth")),
+                "debt_eq": _f(r.get("debt_to_equity")),
+                "fcf": _f(r.get("free_cashflow")),
+                "runway": _f(r.get("cash_runway_years")),
+                "insider_pct": _f(r.get("insider_pct")),
+                "upside": _f(r.get("upside_pct")),
+            })
+    else:
+        print(f"⚠️  No existe {UNIVERSE_FULL}: solo se analizarán materias primas")
+    for t, (name, _) in COMMODITIES.items():
+        assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
+    return assets
+
+
+def download_prices(tickers):
+    import yfinance as yf
+    out = {}
+    tickers = list(dict.fromkeys(tickers))
+    for i in range(0, len(tickers), BATCH):
+        batch = tickers[i:i + BATCH]
+        print(f"  ⬇️  Descargando {i + 1}-{i + len(batch)} de {len(tickers)}")
+        try:
+            data = yf.download(batch, period=PERIOD, interval="1d", group_by="ticker",
+                               auto_adjust=True, progress=False, threads=True)
+        except Exception as e:
+            print(f"  ❌ Error en lote: {e}")
+            continue
+        for t in batch:
+            try:
+                sub = data[t] if isinstance(data.columns, pd.MultiIndex) else data
+                sub = sub[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+                if len(sub) >= MIN_BARS:
+                    out[t] = sub
+            except Exception:
+                pass
+    return out
+
+
+# ═══════════════════════════════════════════════════════════════════
+# INDICADORES
+# ═══════════════════════════════════════════════════════════════════
+
+def _rsi(c, n=14):
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    rs = up / dn.replace(0, np.nan)
+    return 100 - 100 / (1 + rs)
+
+
+def compute_metrics(df, bench_close=None):
+    c, h, l = df["Close"], df["High"], df["Low"]
+    v = df["Volume"].fillna(0)
+    n = len(c)
+    last = float(c.iloc[-1])
+
+    sma50 = c.rolling(50).mean()
+    sma200 = c.rolling(200).mean()
+    s200 = float(sma200.iloc[-1])
+    slope200 = float(sma200.iloc[-1] / sma200.iloc[-21] - 1)
+
+    above200 = c > sma200
+    cross_up = (above200 & ~above200.shift(1, fill_value=False)).iloc[-30:].any()
+    cross_dn = (~above200 & above200.shift(1, fill_value=False)).iloc[-30:].any()
+
+    mom12 = float(c.iloc[-22] / c.iloc[-253] - 1) if n > 253 else None
+    mom6 = float(last / c.iloc[-127] - 1)
+    mom3 = float(last / c.iloc[-64] - 1)
+
+    high_all = float(c.max())
+    low52, high52 = float(l.iloc[-252:].min()), float(h.iloc[-252:].max())
+
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    atr = float(tr.rolling(20).mean().iloc[-1])
+
+    diff = c.diff()
+    up_v = v.where(diff > 0, 0).iloc[-50:].sum()
+    dn_v = v.where(diff < 0, 0).iloc[-50:].sum()
+    has_vol = v.iloc[-50:].sum() > 0
+    udr = float(up_v / dn_v) if has_vol and dn_v > 0 else None
+
+    obv = (np.sign(diff).fillna(0) * v).cumsum()
+    obv_high = bool(has_vol and obv.iloc[-1] >= obv.iloc[-50:].max())
+    obv_low = bool(has_vol and obv.iloc[-1] <= obv.iloc[-50:].min())
+
+    rng = (h - l).replace(0, np.nan)
+    mfv = (((c - l) - (h - c)) / rng).fillna(0) * v
+    cmf = float(mfv.iloc[-20:].sum() / v.iloc[-20:].sum()) if has_vol and v.iloc[-20:].sum() > 0 else None
+
+    sma20 = c.rolling(20).mean()
+    bbw = 4 * c.rolling(20).std() / sma20
+    bbw_pct = bbw.rolling(252, min_periods=120).rank(pct=True)
+    compressed = bool(bbw_pct.iloc[-15:].min() <= 0.2)
+
+    breakout50 = bool(last >= h.iloc[-51:-1].max())
+    breakdown50 = bool(last <= l.iloc[-51:-1].min())
+
+    rs6 = None
+    if bench_close is not None:
+        b = bench_close.reindex(c.index).ffill()
+        if b.notna().iloc[-127:].all():
+            rs6 = float((1 + mom6) / (b.iloc[-1] / b.iloc[-127]) - 1)
+
+    return {
+        "price": last,
+        "above200": bool(last > s200), "above50": bool(last > float(sma50.iloc[-1])),
+        "dist200": last / s200 - 1, "slope200": slope200,
+        "reclaim200": bool(cross_up and last > s200), "lost200": bool(cross_dn and last < s200),
+        "mom12": mom12, "mom6": mom6, "mom3": mom3,
+        "dd": last / high_all - 1, "from_low52": last / low52 - 1, "from_high52": last / high52 - 1,
+        "atr_pct": atr / last if last else None,
+        "rsi": float(_rsi(c).iloc[-1]),
+        "udr": udr, "obv_high": obv_high, "obv_low": obv_low, "cmf": cmf,
+        "compressed": compressed, "breakout50": breakout50, "breakdown50": breakdown50,
+        "rs6": rs6,
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════
+# PUNTUACIÓN
+# ═══════════════════════════════════════════════════════════════════
+
+def score_long(m, a, rank):
+    s, R, W, setup = 0.0, [], [], None
+    # Tendencia (25)
+    if rank is not None:
+        s += 15 * rank
+        if rank >= 0.8:
+            R.append(f"Momentum 12m en el top {max(1, round((1 - rank) * 100))}%")
+    if m["above200"] and m["slope200"] > 0:
+        s += 10
+        R.append("Sobre la media de 200 y subiendo")
+    # Giro (20)
+    if m["dd"] <= -0.6 and m["reclaim200"]:
+        s += 20
+        setup = "Giro tipo CVNA"
+        R.append(f"Hundida {m['dd']:.0%} desde máximos y recuperando la media de 200")
+    elif m["dd"] <= -0.5 and m["from_low52"] >= 0.5 and m["above200"]:
+        s += 12
+        setup = "Giro desde suelo"
+        R.append(f"+{m['from_low52']:.0%} desde mínimos de 52s tras caer {m['dd']:.0%}")
+    # Flujo (20)
+    if m["udr"] is not None and m["udr"] >= 1.3:
+        s += 8
+        R.append(f"Volumen comprador {m['udr']:.1f}x el vendedor (50 días)")
+    if m["obv_high"]:
+        s += 6
+        R.append("OBV en máximos de 50 días")
+    if m["cmf"] is not None and m["cmf"] >= 0.1:
+        s += 6
+        R.append(f"CMF +{m['cmf']:.2f}: cierres en la parte alta con volumen")
+    # Ruptura (10)
+    if m["breakout50"] and m["compressed"]:
+        s += 10
+        setup = setup or "Ruptura tras compresión"
+        R.append("Rompe máximos de 50 días tras compresión de volatilidad")
+    elif m["breakout50"]:
+        s += 5
+        R.append("En máximos de 50 días")
+    # Combustible (15)
+    sp = a.get("short_pct")
+    if sp is not None and sp >= 15 and m["above50"]:
+        pts = 15 if sp >= 25 else 8
+        s += pts
+        setup = setup or "Squeeze"
+        R.append(f"Short interest {sp:.0f}% con el precio subiendo (combustible de squeeze)")
+    # Fundamentales (10)
+    rg, fcf, rw = a.get("rev_growth"), a.get("fcf"), a.get("runway")
+    if rg is not None and rg >= 15:
+        s += 4
+        R.append(f"Ventas +{rg:.0f}%")
+    if fcf is not None and fcf > 0:
+        s += 3
+        R.append("Genera caja (FCF positivo)")
+    elif fcf is not None and fcf < 0 and rw is not None and rw < 1.5 and a.get("sector") not in SECTORS_NO_RUNWAY:
+        W.append(f"Quema caja: {rw:.1f} años de caja → riesgo de ampliación")
+    if a.get("insider_pct") is not None and a["insider_pct"] >= 10:
+        s += 3
+        R.append(f"Insiders con el {a['insider_pct']:.0f}%")
+    # Fuerza relativa (5)
+    if m["rs6"] is not None and m["rs6"] >= 0.2:
+        s += 5
+        R.append(f"Bate al mercado en {m['rs6']:.0%} (6 meses)")
+    # Penalizaciones
+    if not m["above200"] and m["slope200"] < 0:
+        s *= 0.5
+        W.append("Por debajo de la media de 200 y bajando")
+    if m["rsi"] >= 80:
+        W.append(f"RSI {m['rsi']:.0f}: sobrecomprado, mejor esperar retroceso")
+    if not setup and s >= 50:
+        setup = "Tendencia + flujo"
+    return min(100, round(s)), R, W, setup
+
+
+def score_short(m, a, rank):
+    s, R, W, setup = 0.0, [], [], None
+    # Tendencia (25)
+    if rank is not None:
+        s += 15 * (1 - rank)
+        if rank <= 0.2:
+            R.append(f"Momentum 12m en el peor {max(1, round(rank * 100))}%")
+    if not m["above200"] and m["slope200"] < 0:
+        s += 10
+        R.append("Bajo la media de 200 y cayendo")
+    # Techo (10)
+    if m["lost200"] and m["from_high52"] > -0.35:
+        s += 10
+        setup = "Rotura de techo"
+        R.append("Acaba de perder la media de 200 cerca de máximos")
+    # Flujo (20)
+    if m["udr"] is not None and m["udr"] <= 0.77:
+        s += 8
+        R.append(f"Volumen vendedor {1 / m['udr']:.1f}x el comprador (50 días)")
+    if m["obv_low"]:
+        s += 6
+        R.append("OBV en mínimos de 50 días")
+    if m["cmf"] is not None and m["cmf"] <= -0.1:
+        s += 6
+        R.append(f"CMF {m['cmf']:.2f}: cierres en la parte baja con volumen")
+    # Rotura (10)
+    if m["breakdown50"] and m["compressed"]:
+        s += 10
+        setup = setup or "Rotura bajista tras compresión"
+        R.append("Rompe mínimos de 50 días tras compresión de volatilidad")
+    elif m["breakdown50"]:
+        s += 5
+        R.append("En mínimos de 50 días")
+    # Fundamentales (20)
+    de, fcf, rw, rg = a.get("debt_eq"), a.get("fcf"), a.get("runway"), a.get("rev_growth")
+    if de is not None and de >= 200 and a.get("sector") not in SECTORS_NO_RUNWAY:
+        s += 5
+        R.append(f"Deuda/patrimonio {de:.0f}%")
+    if fcf is not None and fcf < 0:
+        if rw is not None and rw < 1.5 and a.get("sector") not in SECTORS_NO_RUNWAY:
+            s += 8
+            setup = setup or "Quema de caja"
+            R.append(f"Quema caja: solo {rw:.1f} años de caja")
+        else:
+            s += 3
+            R.append("FCF negativo")
+    if rg is not None and rg <= -3:
+        s += 4
+        R.append(f"Ventas {rg:.0f}%")
+    # Fuerza relativa (5)
+    if m["rs6"] is not None and m["rs6"] <= -0.2:
+        s += 5
+        R.append(f"Peor que el mercado en {abs(m['rs6']):.0%} (6 meses)")
+    # Peligros del corto
+    sp = a.get("short_pct")
+    if sp is not None and sp >= 20 and m["above50"]:
+        s -= 20
+        W.append(f"Short {sp:.0f}% y precio sobre la media de 50: riesgo de squeeze")
+    if m["rsi"] <= 25:
+        s -= 10
+        W.append(f"RSI {m['rsi']:.0f}: muy sobrevendido, riesgo de rebote")
+    if m["above200"] and m["slope200"] > 0:
+        s *= 0.5
+        W.append("Sigue sobre la media de 200 subiendo")
+    if not setup and s >= 50:
+        setup = "Distribución"
+    return max(0, min(100, round(s))), R, W, setup
+
+
+# ═══════════════════════════════════════════════════════════════════
+# HISTORIAL (para medir si las señales funcionan)
+# ═══════════════════════════════════════════════════════════════════
+
+def update_history(results, prices, today):
+    hist = {"entries": []}
+    if os.path.exists(HIST_JSON):
+        try:
+            with open(HIST_JSON) as f:
+                hist = json.load(f)
+        except Exception:
+            pass
+    entries = hist.get("entries", [])
+
+    recent = {(e["ticker"], e["side"]) for e in entries
+              if (pd.Timestamp(today) - pd.Timestamp(e["date"])).days < REPEAT_DAYS}
+    for side, key in (("LARGO", "long_score"), ("CORTO", "short_score")):
+        top = [r for r in results if r["side"] == side]
+        top = sorted(top, key=lambda r: -r[key])[:TOP_HISTORY]
+        for r in top:
+            if (r["ticker"], side) in recent:
+                continue
+            entries.append({"date": today, "ticker": r["ticker"], "market": r["market"],
+                            "side": side, "score": r[key], "price": r["price"],
+                            "setup": r["setup_long"] if side == "LARGO" else r["setup_short"]})
+
+    # Rentabilidad actual de cada señal
+    spy = prices.get("SPY")
+    view = []
+    for e in entries:
+        days = (pd.Timestamp(today) - pd.Timestamp(e["date"])).days
+        if days > HISTORY_DAYS or e["ticker"] not in prices:
+            continue
+        px = float(prices[e["ticker"]]["Close"].iloc[-1])
+        ret = px / e["price"] - 1
+        if e["side"] == "CORTO":
+            ret = -ret
+        spy_ret = None
+        if spy is not None:
+            sc = spy["Close"]
+            past = sc[sc.index <= pd.Timestamp(e["date"])]
+            if len(past):
+                spy_ret = float(sc.iloc[-1] / past.iloc[-1] - 1)
+                if e["side"] == "CORTO":
+                    spy_ret = -spy_ret
+        view.append({**e, "days": days, "ret": _round(ret), "spy_ret": _round(spy_ret)})
+
+    def stats(side):
+        xs = [x for x in view if x["side"] == side and x["days"] >= 5]
+        if not xs:
+            return None
+        rets = [x["ret"] for x in xs]
+        bench = [x["spy_ret"] for x in xs if x["spy_ret"] is not None]
+        return {"n": len(xs), "avg": _round(np.mean(rets)), "hit": _round(np.mean([r > 0 for r in rets])),
+                "avg_spy": _round(np.mean(bench)) if bench else None}
+
+    hist["entries"] = entries
+    with open(HIST_JSON, "w") as f:
+        json.dump(hist, f)
+    view.sort(key=lambda x: x["date"], reverse=True)
+    return view, {"LARGO": stats("LARGO"), "CORTO": stats("CORTO")}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# MAIN
+# ═══════════════════════════════════════════════════════════════════
+
+def run(prices=None):
+    assets = load_universe()
+    print(f"🎯 Radar de asimétricos · {len(assets)} activos")
+    if prices is None:
+        prices = download_prices([a["ticker"] for a in assets] + ["SPY", "BTC-USD"])
+    spy = prices.get("SPY", {}).get("Close") if "SPY" in prices else None
+    btc = prices["BTC-USD"]["Close"] if "BTC-USD" in prices else None
+
+    rows = []
+    for a in assets:
+        df = prices.get(a["ticker"])
+        if df is None:
+            continue
+        bench = btc if a["market"] == "Cripto" and a["ticker"] != "BTC-USD" else (spy if a["market"] == "Acciones" else None)
+        try:
+            m = compute_metrics(df, bench)
+        except Exception as e:
+            print(f"  ! {a['ticker']}: {e}")
+            continue
+        rows.append((a, m))
+
+    # Ranking de momentum dentro de cada mercado
+    by_market = {}
+    for a, m in rows:
+        if m["mom12"] is not None:
+            by_market.setdefault(a["market"], []).append(m["mom12"])
+    def rank_of(market, x):
+        xs = by_market.get(market) or []
+        if x is None or len(xs) < 5:
+            return None
+        return float(np.mean([y <= x for y in xs]))
+
+    results = []
+    for a, m in rows:
+        rk = rank_of(a["market"], m["mom12"])
+        ls, lr, lw, lset = score_long(m, a, rk)
+        ss, sr, sw, sset = score_short(m, a, rk)
+        side = "LARGO" if ls >= 50 and ls > ss else ("CORTO" if ss >= 50 and ss > ls else "NEUTRAL")
+        atr = m["atr_pct"] or 0
+        results.append({
+            "ticker": a["ticker"], "name": a["name"], "market": a["market"], "sector": a.get("sector", ""),
+            "tv": tv_symbol(a["ticker"], a["market"]),
+            "price": _round(m["price"], 6), "side": side,
+            "long_score": ls, "short_score": ss,
+            "setup_long": lset, "setup_short": sset,
+            "reasons_long": lr, "reasons_short": sr, "warn_long": lw, "warn_short": sw,
+            "stop_long": _round(m["price"] * (1 - 2.5 * atr), 6),
+            "stop_short": _round(m["price"] * (1 + 2.5 * atr), 6),
+            "stop_pct": _round(2.5 * atr),
+            "mom12": _round(m["mom12"]), "mom3": _round(m["mom3"]), "dd": _round(m["dd"]),
+            "dist200": _round(m["dist200"]), "rsi": _round(m["rsi"], 1), "udr": _round(m["udr"], 2),
+            "cmf": _round(m["cmf"], 3), "rs6": _round(m["rs6"]), "short_pct": _round(a.get("short_pct"), 1),
+            "market_cap": a.get("market_cap"),
+        })
+
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    history, hstats = update_history(results, prices, today)
+
+    out = {
+        "scan_date": now.isoformat(),
+        "scan_date_human": now.strftime("%Y-%m-%d %H:%M"),
+        "total": len(results),
+        "count_long": sum(r["side"] == "LARGO" for r in results),
+        "count_short": sum(r["side"] == "CORTO" for r in results),
+        "results": results,
+        "history": history[:300],
+        "history_stats": hstats,
+    }
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(OUT_JSON, "w") as f:
+        json.dump(out, f)
+    print(f"✅ {len(results)} activos · {out['count_long']} largos · {out['count_short']} cortos → {OUT_JSON}")
+    for side, key in (("LARGO", "long_score"), ("CORTO", "short_score")):
+        top = sorted([r for r in results if r["side"] == side], key=lambda r: -r[key])[:5]
+        print(f"   Top {side}: " + ", ".join(f"{r['ticker']} {r[key]}" for r in top))
+    return out
+
+
+if __name__ == "__main__":
+    run()

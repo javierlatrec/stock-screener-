@@ -51,6 +51,14 @@ jobs:
           python sectors.py
           echo "✅ Sectores completados"
 
+      # 4c. Radar de asimétricos (largos/cortos con motivos)
+      - name: Run radar
+        continue-on-error: true
+        run: |
+          echo "🎯 Calculando radar de asimétricos..."
+          python radar.py
+          echo "✅ Radar completado"
+
       # 5. Generar el HTML actualizado
       - name: Generate HTML
         run: |
