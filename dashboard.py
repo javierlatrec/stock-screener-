@@ -1,0 +1,412 @@
+"""
+dashboard.py — Web principal del CB Radar (docs/index.html)
+===========================================================
+Une en una sola página:  radar.json (largos/cortos) · intel.json (régimen, sectores,
+insiders, SEC, noticias, catalizadores, squeeze, congresistas, cripto) · sectors.json.
+La tabla antigua de señales CB sigue en docs/senales.html (html_generator.py).
+
+Uso: python3 dashboard.py   (después de radar.py e intel.py)
+"""
+
+import hashlib
+import json
+import os
+
+DATA_DIR = "data"
+OUT = os.path.join("docs", "index.html")
+PASSWORD = "1234"
+
+
+def load(name, default):
+    try:
+        with open(os.path.join(DATA_DIR, name)) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def build():
+    radar = load("radar.json", {"results": [], "history": [], "history_stats": {}})
+    intel = load("intel.json", {})
+    summary = load("signals_summary.json", {})
+    data = {"radar": radar, "intel": intel, "cb": {
+        "date": summary.get("scan_date_human"), "active": summary.get("total_active"),
+        "carvana": summary.get("total_carvana_setups"), "hunter": summary.get("total_carvana_hunter")}}
+    js = json.dumps(data, default=str).replace("</", "<\\/")
+    html = TEMPLATE.replace("__DATA__", js).replace("__PWD__", hashlib.sha256(PASSWORD.encode()).hexdigest())
+    os.makedirs("docs", exist_ok=True)
+    with open(OUT, "w") as f:
+        f.write(html)
+    print(f"✅ {OUT} ({len(html) // 1024} KB)")
+
+
+TEMPLATE = r"""<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CB Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E14;--bg2:#0E121A;--card:#131823;--line:#1F2633;--chip:#1C2330;--tx:#E6E9EF;--mut:#8A93A6;--soft:#C9CFDA;
+--acc:#F5B942;--up:#5BD6A0;--dn:#FB8B6E;--upbg:#123526;--dnbg:#3A1D16;--accbg:#2A2210}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Inter,system-ui,sans-serif}
+a{color:#8AB4FF;text-decoration:none}a:hover{color:#B7D0FF}
+h1,h2,h3,.num{font-family:'Space Grotesk',sans-serif}
+h2{margin:0;font-size:22px}h3{margin:0 0 10px;font-size:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-weight:700;font-size:20px}
+.logo i{width:32px;height:32px;border-radius:8px;background:var(--acc);display:inline-flex;align-items:center;justify-content:center}
+nav{display:flex;flex-wrap:wrap;gap:3px;background:var(--card);border-radius:10px;padding:4px}
+nav button{background:none;border:0;color:var(--soft);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--acc);color:#0B0E14;font-weight:600}
+main{max-width:1400px;margin:0 auto;padding:22px 28px 60px}
+.row{display:flex;flex-wrap:wrap;gap:20px}.grow{flex:999 1 620px;min-width:0}.side{flex:1 1 340px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid6{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.mut{color:var(--mut)}.small{font-size:12px}.up{color:var(--up)}.dn{color:var(--dn)}.acc{color:var(--acc)}
+.chip{display:inline-block;font-size:12px;background:var(--chip);color:var(--soft);border-radius:999px;padding:3px 10px;margin:2px 4px 2px 0}
+.chip.w{background:var(--accbg);color:var(--acc)}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;display:inline-block}
+.tag.L{background:var(--upbg);color:var(--up)}.tag.S{background:var(--dnbg);color:var(--dn)}.tag.N{background:var(--chip);color:var(--soft)}.tag.C{background:var(--accbg);color:var(--acc)}
+.idea{display:flex;flex-wrap:wrap;gap:18px;align-items:center;cursor:pointer}.idea:hover{border-color:#334055}
+.ring{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ring div{width:58px;height:58px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Space Grotesk';font-size:21px;font-weight:700}
+.ring small{font-size:10px;color:var(--mut);font-family:Inter}
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 1 330px}
+.plan div{background:var(--bg2);border-radius:10px;padding:9px}.plan b{display:block}
+.btn{background:var(--chip);color:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn.on{background:var(--acc);color:#0B0E14;border-color:var(--acc);font-weight:600}
+input,select{background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);font-weight:500;text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
+.li{padding:10px 0;border-top:1px solid var(--line)}.li:first-of-type{border-top:0}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.heat div{border-radius:8px;padding:10px;min-height:62px}
+.quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.banner{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.empty{color:var(--mut);font-size:13px;padding:12px;background:var(--bg2);border-radius:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:50}
+.modal.open{display:flex}.modal>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:980px;width:100%}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.kv b{text-align:right}
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+.hide{display:none!important}
+@media(max-width:700px){header{padding:12px}main{padding:16px 12px}}
+</style>
+</head>
+<body>
+<div id="gate"><div class="card" style="width:300px;text-align:center">
+  <div class="logo" style="justify-content:center;margin-bottom:14px"><i>◎</i>CB Radar</div>
+  <label class="small mut" for="pw">Contraseña</label><br>
+  <input id="pw" type="password" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')login()">
+  <button class="btn on" style="width:100%" onclick="login()">Entrar</button>
+  <div id="pwErr" class="small dn" style="margin-top:8px"></div>
+</div></div>
+
+<header>
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0E14" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M21 12h-4"/></svg></i>CB Radar</div>
+  <nav id="nav"></nav>
+  <div class="small mut" id="scanDate"></div>
+</header>
+<main id="app"></main>
+
+<div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()"><div id="modalBody"></div></div>
+
+<script>
+const D = __DATA__;
+const PWD = "__PWD__";
+const R = D.radar || {}, I = D.intel || {};
+const RES = R.results || [];
+const byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
+
+// ── utilidades ──
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (x, s) => x === null || x === undefined || isNaN(x) ? '—' : ((s && x > 0 ? '+' : '') + (x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0) + '%');
+const num = (x, d) => x === null || x === undefined || isNaN(x) ? '—' : Number(x).toLocaleString('es-ES', {maximumFractionDigits: d ?? 2, minimumFractionDigits: d ?? 0});
+const px = x => x === null || x === undefined ? '—' : num(x, x >= 1000 ? 0 : x >= 1 ? 2 : 4);
+const money = x => x === null || x === undefined ? '—' : (Math.abs(x) >= 1e9 ? num(x / 1e9, 1) + ' mil M' : Math.abs(x) >= 1e6 ? num(x / 1e6, 1) + ' M' : num(Math.round(x), 0));
+const cls = x => x > 0 ? 'up' : x < 0 ? 'dn' : '';
+const tvUrl = s => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s);
+const sec = k => I[k] || {ok: false, error: 'sin datos', data: null};
+const unavailable = (k, what) => `<div class="empty">${what}: fuente no disponible hoy${sec(k).error ? ' (' + esc(sec(k).error) + ')' : ''}. Se reintenta en el próximo scan.</div>`;
+function ls(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lss(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+// ── acceso ──
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function login() {
+  if (await sha(document.getElementById('pw').value) === PWD) { try { sessionStorage.setItem('cbok', '1'); } catch (e) {} document.getElementById('gate').classList.add('hide'); }
+  else document.getElementById('pwErr').textContent = 'Contraseña incorrecta';
+}
+try { if (sessionStorage.getItem('cbok') === '1') document.getElementById('gate').classList.add('hide'); } catch (e) {}
+
+// ── navegación ──
+const TABS = [['inicio','Inicio'],['radar','Radar'],['sectores','Sectores'],['insiders','Insiders y SEC'],['noticias','Noticias'],
+  ['catalizadores','Catalizadores'],['squeeze','Squeeze'],['cripto','Cripto'],['cartera','Mi cartera'],['cb','Señales CB']];
+let view = (location.hash || '#inicio').slice(1);
+function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = v; location.hash = v; render(); window.scrollTo(0, 0); }
+function renderNav() { document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button class="${k === view ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join(''); }
+
+// ── ajustes y plan de operación ──
+function settings() { return ls('radarSettings', {capital: 10000, risk: 1, useRegime: true}); }
+function regimeMult() { const g = sec('regime'); return settings().useRegime && g.ok ? g.data.risk_mult : 1; }
+function plan(r, side) {
+  const L = side === 'LARGO', e = r.price, atr = e * (r.atr_pct || 0.03), stop = L ? e - 2.5 * atr : e + 2.5 * atr, rps = Math.abs(e - stop);
+  const st = settings(), mult = regimeMult(), riskMoney = st.capital * st.risk / 100 * mult, frac = r.market !== 'Acciones';
+  let u = rps > 0 ? riskMoney / rps : 0, capped = false;
+  if (u * e > st.capital) { u = st.capital / e; capped = true; }
+  u = frac ? Math.floor(u * 10000) / 10000 : Math.floor(u);
+  return {L, e, stop, rps, t1: L ? e + 2 * rps : e - 2 * rps, t2: L ? e + 3 * rps : e - 3 * rps, better: L ? e - 0.5 * atr : e + 0.5 * atr,
+          u, value: u * e, risk: u * rps, capped, frac, st, mult};
+}
+function ring(score, color) { return `<div class="ring" style="background:conic-gradient(${color} ${score * 3.6}deg,#232B39 0)"><div>${score}<small>/100</small></div></div>`; }
+
+function ideaCard(r, side) {
+  const L = side === 'LARGO', sc = L ? r.long_score : r.short_score, p = plan(r, side), col = L ? 'var(--up)' : 'var(--dn)';
+  const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
+  return `<article class="card idea" onclick="openTrade('${esc(r.ticker)}','${side}')">
+    ${ring(sc, col)}
+    <div style="flex:1 1 260px;min-width:0">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="num" style="font-size:22px;font-weight:700">${esc(r.ticker)}</span>
+      <span class="tag ${L ? 'L' : 'S'}">${side}</span><span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
+      ${setup ? `<div class="acc" style="font-weight:600;font-size:13px;margin:5px 0">${esc(setup)}</div>` : ''}
+      <div>${reasons.slice(0, 4).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.slice(0, 2).map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}</div>
+    </div>
+    <div class="plan"><div><span class="small mut">Entrada</span><b>${px(p.e)}</b></div><div><span class="small mut">Stop</span><b class="dn">${px(p.stop)}</b></div>
+      <div><span class="small mut">Objetivo 2R</span><b class="up">${px(p.t1)}</b></div>
+      <div style="grid-column:span 3;display:flex;justify-content:space-between;background:none;padding:0 2px" class="small mut"><span>${L ? 'Comprar' : 'Vender'}: <b style="display:inline;color:var(--tx)">${p.frac ? num(p.u, 4) : num(p.u, 0)}</b> · ${money(p.value)}</span><a>Ver ficha →</a></div></div>
+  </article>`;
+}
+
+function openTrade(t, side) {
+  const r = byT[t]; if (!r) return;
+  const p = plan(r, side), L = p.L, col = L ? 'var(--up)' : 'var(--dn)', sc = L ? r.long_score : r.short_score;
+  const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
+  const kv = (k, v, c) => `<div class="kv"><span class="mut">${k}</span><b class="${c || ''}">${v}</b></div>`;
+  const d = x => ' (' + pct((x - p.e) / p.e, true) + ')';
+  const ins = (sec('insiders').data || []).filter(x => x.ticker === r.ticker);
+  const nws = ((sec('news').data || {}).items || []).filter(x => x.ticker === r.ticker).slice(0, 4);
+  document.getElementById('modalBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <div style="display:flex;gap:14px;align-items:center">${ring(sc, col)}<div><div class="num" style="font-size:24px;font-weight:700">${esc(r.ticker)} <span class="tag ${L ? 'L' : 'S'}">${side}</span></div>
+      <div class="mut small">${esc(r.name)} · ${esc(r.market)}${r.industry ? ' · ' + esc(r.industry) : ''}</div>${setup ? `<div class="acc" style="font-weight:600">${esc(setup)}</div>` : ''}</div></div>
+      <button class="btn" onclick="closeModal()" aria-label="Cerrar">✕</button></div>
+    <div style="margin:12px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}</div>
+    <div class="row">
+      <div class="grow" style="flex-basis:300px"><h3>Plan de operación</h3>
+        ${kv('Entrada (cierre del último scan)', px(p.e))}${kv('Mejor entrada si ' + (L ? 'retrocede' : 'rebota') + ' a', px(p.better))}
+        ${kv('Stop (2,5 ATR)', px(p.stop) + d(p.stop), 'dn')}${kv('Objetivo 1 (2R)', px(p.t1) + d(p.t1), 'up')}${kv('Objetivo 2 (3R)', px(p.t2) + d(p.t2), 'up')}
+        ${r.analyst_target ? kv('Objetivo de analistas', px(r.analyst_target) + d(r.analyst_target)) : ''}</div>
+      <div class="grow" style="flex-basis:300px"><h3>Cuánto ${L ? 'comprar' : 'vender en corto'}</h3>
+        ${kv('Capital · riesgo', money(p.st.capital) + ' · ' + p.st.risk + '%' + (p.mult < 1 ? ' × ' + p.mult + ' (régimen)' : ''))}
+        ${kv(p.frac ? 'Unidades' : 'Acciones', p.frac ? num(p.u, 4) : num(p.u, 0), L ? 'up' : 'dn')}
+        ${kv('Importe', money(p.value) + ' (' + pct(p.value / (p.st.capital || 1)) + ' del capital)')}
+        ${kv('Pierdes si toca el stop', '−' + money(p.risk), 'dn')}${kv('Ganas en 2R / 3R', '+' + money(p.risk * 2) + ' / +' + money(p.risk * 3), 'up')}
+        ${p.capped ? '<div class="small acc">Tamaño limitado a tu capital.</div>' : ''}</div>
+      <div class="grow" style="flex-basis:300px"><h3>Contexto</h3>
+        ${kv('Próximos resultados', r.next_earnings && r.days_to_earnings !== null ? esc(r.next_earnings) + ' (en ' + r.days_to_earnings + ' d)' : '—')}
+        ${kv('Short interest', r.short_pct === null || r.short_pct === undefined ? '—' : r.short_pct + '%')}
+        ${kv('Momentum 12m · 3m', pct(r.mom12, true) + ' · ' + pct(r.mom3, true))}${kv('Desde máximos · vs MA200', pct(r.dd) + ' · ' + pct(r.dist200, true))}
+        ${kv('RSI', r.rsi === null ? '—' : num(r.rsi, 0))}
+        ${ins.length ? kv('Insiders', ins.map(x => esc(x.kind) + ' ' + money(x.value)).join(' · '), 'up') : ''}</div>
+    </div>
+    ${nws.length ? `<h3 style="margin-top:14px">Noticias</h3>${nws.map(n => `<div class="li"><span class="tag ${n.tag === 'POSITIVO' ? 'L' : n.tag === 'NEGATIVO' ? 'S' : n.tag === 'CATALIZADOR' ? 'C' : 'N'}">${n.tag}</span> <a href="${esc(n.url)}" target="_blank">${esc(n.title)}</a> <span class="small mut">${esc(n.source)} · ${esc(n.date)}</span></div>`).join('')}` : ''}
+    <div class="small mut" style="margin-top:12px">${L ? 'Gestión: en el objetivo 1 vende la mitad y sube el stop a la entrada; el resto, a objetivo 2 o stop.' : 'Corto: necesitas cuenta con margen y acciones para préstamo (o compra puts). En el objetivo 1 cierra la mitad y baja el stop a la entrada.'} Precios del último cierre: confirma el precio real antes de entrar.</div>
+    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button><a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
+    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=dark&style=1&locale=es&hide_side_toolbar=1"></iframe></div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── cartera ──
+function addPos(t, side) {
+  const r = byT[t], p = plan(r, side), pos = ls('radarPortfolio', []);
+  pos.push({id: Date.now(), ticker: t, side, market: r.market, tv: r.tv, entry: p.e, stop: p.stop, t1: p.t1, t2: p.t2, units: p.u, date: (R.scan_date_human || '').slice(0, 10)});
+  lss('radarPortfolio', pos); closeModal(); go('cartera');
+}
+function delPos(id) { lss('radarPortfolio', ls('radarPortfolio', []).filter(p => p.id !== id)); render(); }
+function posRows() {
+  return ls('radarPortfolio', []).map(p => {
+    const r = byT[p.ticker], cur = r ? r.price : p.entry, L = p.side === 'LARGO';
+    const pnl = (L ? cur - p.entry : p.entry - cur) * p.units, pp = L ? cur / p.entry - 1 : p.entry / cur - 1;
+    let st = 'En curso';
+    if (L ? cur <= p.stop : cur >= p.stop) st = '🛑 Stop tocado: cerrar';
+    else if (L ? cur >= p.t2 : cur <= p.t2) st = '🎯 Objetivo 3R: cerrar';
+    else if (L ? cur >= p.t1 : cur <= p.t1) st = '✅ 2R: vende la mitad, stop a entrada';
+    return {...p, cur, pnl, pp, st};
+  });
+}
+function exportPos() { const b = new Blob([JSON.stringify(ls('radarPortfolio', []))], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi_cartera.json'; a.click(); }
+function importPos(ev) { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { try { lss('radarPortfolio', JSON.parse(t)); render(); } catch (e) { alert('Archivo no válido'); } }); }
+function saveSettings() {
+  lss('radarSettings', {capital: parseFloat(document.getElementById('sCap').value) || 0, risk: parseFloat(document.getElementById('sRisk').value) || 1,
+       useRegime: document.getElementById('sReg').checked}); render();
+}
+
+// ═══ VISTAS ═══
+function regimeBanner() {
+  const g = sec('regime'); if (!g.ok) return unavailable('regime', 'Régimen');
+  const x = g.data, col = x.points >= 3 ? 'var(--up)' : x.points === 2 ? 'var(--acc)' : 'var(--dn)';
+  return `<div class="card banner"><div><div class="small mut">Régimen de mercado</div><div class="num" style="font-size:26px;font-weight:700;color:${col}">${x.label}</div>
+    <div>${esc(x.advice)} · <span class="mut">tamaño ×${x.risk_mult}</span></div></div>
+    <div>${x.checks.map(c => `<div class="small"><span class="dot" style="background:${c.ok ? 'var(--up)' : 'var(--dn)'}"></span>${esc(c.text)}</div>`).join('')}
+    <div class="small mut">VIX ${x.vix ?? '—'} · Amplitud ${pct(x.breadth)}</div></div></div>`;
+}
+function pulse() {
+  const g = sec('regime'); if (!g.ok) return '';
+  return `<div class="grid6">${g.data.pulse.map(p => `<div class="card" style="padding:13px"><div class="small mut">${esc(p.name)}</div>
+    <div class="num" style="font-size:21px;font-weight:600">${px(p.value)}</div><div class="small ${cls(p.chg1d)}" style="font-weight:600">${pct(p.chg1d, true)} hoy · ${pct(p.chg1m, true)} 1m</div></div>`).join('')}</div>`;
+}
+function topIdeas(side, n, market) {
+  const k = side === 'LARGO' ? 'long_score' : 'short_score';
+  return RES.filter(r => r.side === side && (!market || market === 'Todos' || r.market === market)).sort((a, b) => b[k] - a[k]).slice(0, n);
+}
+function heat() {
+  const g = sec('rotation'); if (!g.ok) return unavailable('rotation', 'Sectores');
+  return `<div class="heat">${g.data.map(s => { const v = (s.rs1m + s.rs3m) / 2, a = Math.min(0.95, 0.2 + Math.abs(v) * 6), dark = a > 0.55;
+    const bg = v >= 0 ? `rgba(91,214,160,${a})` : `rgba(251,139,110,${a})`;
+    return `<div style="background:${bg};color:${dark ? '#0B0E14' : 'var(--tx)'}" title="${esc(s.quadrant)}"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="small">${esc(s.ticker)} · ${pct(s.ret1m, true)} 1m</div></div>`; }).join('')}</div>`;
+}
+function insidersList(n) {
+  const g = sec('insiders'); if (!g.ok) return unavailable('insiders', 'Insiders');
+  return (g.data || []).slice(0, n).map(x => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(x.ticker)}</b> <span class="small mut">${esc(x.company)}</span>
+    <div class="small mut">${esc(x.kind)} · ${esc(x.insiders)} ${/^\d+$/.test(x.insiders) ? 'insiders' : ''} · ${esc(x.traded)}</div></div><b class="up" style="white-space:nowrap">${money(x.value)}</b></div>`).join('') || '<div class="empty">Sin compras recientes.</div>';
+}
+function newsList(n, filter) {
+  const g = sec('news'); if (!g.ok) return unavailable('news', 'Noticias');
+  return (g.data.items || []).filter(x => !filter || filter === 'TODAS' || x.tag === filter).slice(0, n).map(x => `<div class="li">
+    <span class="tag ${x.tag === 'POSITIVO' ? 'L' : x.tag === 'NEGATIVO' ? 'S' : x.tag === 'CATALIZADOR' ? 'C' : 'N'}">${x.tag}</span> <span class="small mut">${esc(x.sector)} · ${esc(x.ticker)}</span>
+    <div><a href="${esc(x.url)}" target="_blank">${esc(x.title)}</a></div><div class="small mut">${esc(x.source)} · ${esc(x.date)}</div></div>`).join('') || '<div class="empty">Sin noticias.</div>';
+}
+function histStats() {
+  const S = R.history_stats || {};
+  return ['LARGO', 'CORTO'].map(s => { const x = S[s]; return `<div class="small">${s}S: ${x ? `${x.n} señales · media <b class="${cls(x.avg)}">${pct(x.avg, true)}</b> · acierto ${pct(x.hit)} · S&P ${pct(x.avg_spy, true)}` : '<span class="mut">aún sin datos</span>'}</div>`; }).join('');
+}
+
+function vInicio() {
+  const pos = posRows();
+  return `<div class="stack">${regimeBanner()}${pulse()}
+  <div class="row"><div class="grow stack">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>Oportunidades de hoy</h2><a onclick="go('radar')" style="cursor:pointer">Ver todas →</a></div>
+    ${[...topIdeas('LARGO', 4).map(r => ideaCard(r, 'LARGO')), ...topIdeas('CORTO', 2).map(r => ideaCard(r, 'CORTO'))].join('') || '<div class="empty">Sin ideas por encima del umbral hoy.</div>'}
+  </div><aside class="side stack">
+    <div class="card"><h3>Compras de insiders</h3>${insidersList(6)}<a class="small" onclick="go('insiders')" style="cursor:pointer">Ver todo →</a></div>
+    <div class="card"><h3>Noticias que mueven sectores</h3>${newsList(5)}<a class="small" onclick="go('noticias')" style="cursor:pointer">Ver todo →</a></div>
+  </aside></div>
+  <div class="row"><div class="card grow"><h3>Mapa de sectores · dónde entra el dinero (fuerza vs S&P)</h3>${heat()}</div>
+    <div class="card side"><h3>Mi cartera</h3>${pos.length ? pos.map(p => `<div class="li" style="display:flex;justify-content:space-between"><div><b>${esc(p.ticker)}</b> <span class="small mut">${p.side}</span><div class="small mut">${p.st}</div></div><b class="${cls(p.pnl)}">${pct(p.pp, true)}</b></div>`).join('') : '<div class="empty">Aún no has marcado ninguna entrada.</div>'}
+    <h3 style="margin-top:14px">¿Funciona el radar?</h3>${histStats()}</div></div></div>`;
+}
+
+let rf = {market: 'Todos', side: 'Ambos', min: 60, q: ''};
+function setRF(k, v) { rf[k] = v; render(); }
+function vRadar() {
+  const q = rf.q.trim().toUpperCase();
+  const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.sector === 'Small cap')) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)));
+  const L = rf.side !== 'Cortos' ? base.filter(r => q || (r.side === 'LARGO' && r.long_score >= rf.min)).sort((a, b) => b.long_score - a.long_score).slice(0, 40) : [];
+  const S = rf.side !== 'Largos' ? base.filter(r => q || (r.side === 'CORTO' && r.short_score >= rf.min)).sort((a, b) => b.short_score - a.short_score).slice(0, 40) : [];
+  const b = (k, v) => `<button class="btn ${rf[k] === v ? 'on' : ''}" onclick="setRF('${k}','${v}')">${v}</button>`;
+  const H = (R.history || []).slice(0, 60);
+  return `<div class="stack"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    ${['Todos', 'Acciones', 'Small caps', 'Cripto', 'Materias primas'].map(v => b('market', v)).join('')}<span style="width:12px"></span>${['Ambos', 'Largos', 'Cortos'].map(v => b('side', v)).join('')}
+    <label class="small mut">Nota mín. <select onchange="setRF('min',+this.value)">${[50, 60, 70, 80].map(v => `<option ${v === rf.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <input placeholder="Buscar ticker…" value="${esc(rf.q)}" onchange="setRF('q',this.value)" style="width:150px"></div>
+    <div class="small mut">${R.total || 0} activos analizados · ${R.scan_date_human || ''} · pulsa una idea para ver la ficha completa</div>
+    ${L.length ? `<h2>Largos (${L.length})</h2>${L.map(r => ideaCard(r, 'LARGO')).join('')}` : ''}
+    ${S.length ? `<h2>Cortos (${S.length})</h2>${S.map(r => ideaCard(r, 'CORTO')).join('')}` : ''}
+    ${!L.length && !S.length ? '<div class="empty">Nada con estos filtros.</div>' : ''}
+    <div class="card"><h3>Historial: ¿funcionan las señales?</h3>${histStats()}
+    ${H.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Ticker</th><th>Lado</th><th>Setup</th><th>Nota</th><th>Días</th><th>Resultado</th><th>S&amp;P</th></tr>
+    ${H.map(e => `<tr><td>${e.date}</td><td><b>${esc(e.ticker)}</b></td><td>${e.side}</td><td>${esc(e.setup || '')}</td><td>${e.score}</td><td>${e.days}</td><td class="${cls(e.ret)}">${pct(e.ret, true)}</td><td>${pct(e.spy_ret, true)}</td></tr>`).join('')}</table></div>` : ''}</div></div>`;
+}
+
+function vSectores() {
+  const g = sec('rotation'), ns = sec('news');
+  const quads = [['Líder', 'Fuerte y sigue fuerte', 'up'], ['Mejorando', 'Estaba débil y empieza a entrar dinero', 'acc'], ['Debilitándose', 'Estaba fuerte y pierde fuerza', 'acc'], ['Rezagado', 'Débil y sigue débil', 'dn']];
+  return `<div class="stack"><h2>Rotación de sectores</h2><div class="small mut">Fuerza relativa frente al S&amp;P a 1 y 3 meses. "Mejorando" es donde suele empezar la siguiente subida.</div>
+    ${g.ok ? `<div class="quad">${quads.map(([q, d, c]) => `<div class="card"><h3 class="${c}">${q}</h3><div class="small mut" style="margin-bottom:8px">${d}</div>
+      ${g.data.filter(s => s.quadrant === q).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span><b>${esc(s.ticker)}</b> <span class="small mut">${esc(s.name)}</span></span><span class="small"><span class="${cls(s.rs1m)}">${pct(s.rs1m, true)}</span> / <span class="${cls(s.rs3m)}">${pct(s.rs3m, true)}</span></span></div>`).join('') || '<div class="small mut">—</div>'}</div>`).join('')}</div>` : unavailable('rotation', 'Sectores')}
+    <div class="card"><h3>Mapa de calor</h3>${heat()}</div>
+    <div class="card"><h3>Sectores con viento a favor por noticias</h3>${ns.ok ? (ns.data.sectors || []).slice(0, 20).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span>${esc(s.sector)} <span class="small mut">${s.n} titulares</span></span><b class="${cls(s.score)}">${s.score > 0 ? '+' : ''}${s.score}</b></div>`).join('') : unavailable('news', 'Noticias')}</div></div>`;
+}
+
+function vInsiders() {
+  const g = sec('insiders'), f = sec('filings13d'), c = sec('congress');
+  const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${byT[t].side === 'LARGO' ? 'L' : 'S'}">${byT[t].side} ${byT[t].side === 'LARGO' ? byT[t].long_score : byT[t].short_score}</span>` : '';
+  return `<div class="stack"><h2>Insiders, fondos y congresistas</h2>
+    <div class="card"><h3>Compras de insiders (SEC Form 4)</h3><div class="small mut" style="margin-bottom:8px">Compras en grupo (varios directivos a la vez) y las más grandes de la semana. Si el ticker sale en el radar, verás su nota.</div>
+    ${g.ok ? `<div class="tw"><table><tr><th>Ticker</th><th>Empresa</th><th>Tipo</th><th>Insiders</th><th>Importe</th><th>Δ posición</th><th>Fecha</th></tr>
+    ${g.data.map(x => `<tr><td><b>${esc(x.ticker)}</b>${badge(x.ticker)}</td><td>${esc(x.company)}</td><td>${esc(x.kind)}</td><td>${esc(x.insiders)}</td><td class="up">${money(x.value)}</td><td>${esc(x.own_change)}</td><td>${esc(x.traded)}</td></tr>`).join('')}</table></div>` : unavailable('insiders', 'Insiders')}</div>
+    <div class="row"><div class="card grow"><h3>Fondos que pasan del 5% (Schedule 13D)</h3><div class="small mut" style="margin-bottom:8px">Un 13D significa que un inversor con intención de influir ya tiene más del 5%.</div>
+      ${f.ok ? f.data.map(x => `<div class="li"><b>${esc(x.subject)}</b><div class="small mut">${esc(x.filer || '')} · ${esc(x.form)} · ${esc(x.date)} · <a href="${esc(x.url)}" target="_blank">ver en la SEC</a></div></div>`).join('') : unavailable('filings13d', 'SEC 13D')}</div>
+    <div class="card side"><h3>Congresistas: lo más comprado (60 días)</h3>
+      ${c.ok ? (c.data.most_bought || []).map(x => `<div class="li" style="display:flex;justify-content:space-between"><b>${esc(x.ticker)}${badge(x.ticker)}</b><span>${x.n} compras</span></div>`).join('') + `<h3 style="margin-top:12px">Últimas compras</h3>` + c.data.trades.slice(0, 15).map(x => `<div class="li small"><b>${esc(x.ticker)}</b> · ${esc(x.who)} <span class="mut">(${esc(x.chamber)}) · ${esc(x.amount)} · ${esc(x.date)}</span></div>`).join('') : unavailable('congress', 'Congresistas')}</div></div></div>`;
+}
+
+let nf = 'TODAS';
+function vNoticias() {
+  return `<div class="stack"><h2>Noticias</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${['TODAS', 'POSITIVO', 'NEGATIVO', 'CATALIZADOR'].map(v => `<button class="btn ${nf === v ? 'on' : ''}" onclick="nf='${v}';render()">${v}</button>`).join('')}</div>
+    <div class="small mut">Sentimiento por palabras clave del titular: orientativo, léelo antes de actuar.</div><div class="card">${newsList(150, nf)}</div></div>`;
+}
+
+function vCatalizadores() {
+  const g = sec('catalysts');
+  return `<div class="stack"><h2>Catalizadores: resultados en los próximos 14 días</h2><div class="small mut">Ojo a los gaps: si tienes posición, valora reducirla antes de resultados.</div>
+    ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Fecha</th><th>Días</th><th>Ticker</th><th>Empresa</th><th>Sector</th><th>Short</th><th>Radar</th></tr>
+    ${g.data.map(x => `<tr><td>${x.date}</td><td>${x.days}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(x.sector)}</td><td>${x.short_pct ?? '—'}%</td>
+    <td>${x.side && x.side !== 'NEUTRAL' ? `<span class="tag ${x.side === 'LARGO' ? 'L' : 'S'}">${x.side} ${x.side === 'LARGO' ? x.long_score : x.short_score}</span>` : '<span class="mut">—</span>'}</td></tr>`).join('')}</table></div>` : g.ok ? '<div class="empty">Sin resultados en los próximos 14 días dentro del universo.</div>' : unavailable('catalysts', 'Catalizadores')}
+    <div class="small mut">Fechas FDA, fin de lock-ups y contratos públicos necesitan fuentes de pago: pendiente.</div></div>`;
+}
+
+function vSqueeze() {
+  const g = sec('squeeze');
+  return `<div class="stack"><h2>Radar de short squeeze</h2><div class="small mut">Mucho short interest + el precio y el volumen girando al alza = combustible para una subida violenta. Sin el giro, un short alto suele ser señal bajista.</div>
+    ${g.ok && g.data.length ? g.data.map(x => `<div class="card idea" onclick="openTrade('${esc(x.ticker)}','LARGO')">${ring(x.score, 'var(--acc)')}<div style="flex:1;min-width:0"><span class="num" style="font-size:20px;font-weight:700">${esc(x.ticker)}</span> <span class="small mut">${esc(x.name)}</span>
+      <div>${x.reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div><div class="num" style="font-size:20px">${x.short_pct}%<div class="small mut">short</div></div></div>`).join('') : unavailable('squeeze', 'Squeeze')}</div>`;
+}
+
+function vCripto() {
+  const g = sec('crypto'), ideas = [...topIdeas('LARGO', 6, 'Cripto').map(r => ideaCard(r, 'LARGO')), ...topIdeas('CORTO', 4, 'Cripto').map(r => ideaCard(r, 'CORTO'))];
+  return `<div class="stack"><h2>Cripto: posicionamiento de apalancados</h2><div class="small mut">Funding negativo durante semanas = el mercado está corto y pagando; históricamente, buena zona de compra. Funding muy alto = largos apalancados, riesgo de liquidaciones.</div>
+    ${g.ok ? `<div class="card tw"><table><tr><th>Moneda</th><th>Funding 8h</th><th>Anualizado</th><th>Media 30d anual.</th><th>Open interest</th><th>Lectura</th></tr>
+    ${g.data.map(x => `<tr><td><b>${x.coin}</b></td><td class="${cls(-x.funding_8h)}">${num(x.funding_8h * 100, 4)}%</td><td>${pct(x.funding_annual, true)}</td><td class="${cls(-(x.funding_30d_annual ?? 0))}">${pct(x.funding_30d_annual, true)}</td><td>${money(x.oi_usd)}</td>
+    <td><span class="tag ${x.signal === 'ALCISTA' ? 'L' : x.signal === 'BAJISTA' ? 'S' : 'N'}">${x.signal}</span> <span class="small mut">${esc(x.why)}</span></td></tr>`).join('')}</table><div class="small mut">Fuente: ${esc(g.data[0].source)}</div></div>` : unavailable('crypto', 'Derivados cripto')}
+    <h2>Ideas del radar en cripto</h2>${ideas.join('') || '<div class="empty">Sin ideas cripto por encima del umbral.</div>'}</div>`;
+}
+
+function vCartera() {
+  const st = settings(), pos = posRows(), tot = pos.reduce((a, p) => a + p.pnl, 0);
+  return `<div class="stack"><h2>Mi cartera</h2>
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+      <label>Capital <input id="sCap" type="number" value="${st.capital}" style="width:120px"></label>
+      <label>Riesgo por operación <input id="sRisk" type="number" step="0.1" value="${st.risk}" style="width:70px"> %</label>
+      <label><input id="sReg" type="checkbox" ${st.useRegime ? 'checked' : ''}> Ajustar el tamaño al régimen de mercado (×${sec('regime').ok ? sec('regime').data.risk_mult : 1})</label>
+      <button class="btn on" onclick="saveSettings()">Guardar</button></div>
+    ${pos.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Lado</th><th>Entrada</th><th>Actual</th><th>Stop</th><th>Obj. 2R / 3R</th><th>Uds.</th><th>P&amp;L</th><th>Qué hacer</th><th></th></tr>
+    ${pos.map(p => `<tr><td><b>${esc(p.ticker)}</b><div class="small mut">${esc(p.date)}</div></td><td>${p.side}</td><td>${px(p.entry)}</td><td>${px(p.cur)}</td><td class="dn">${px(p.stop)}</td><td class="up">${px(p.t1)} / ${px(p.t2)}</td><td>${num(p.units, p.market === 'Acciones' ? 0 : 4)}</td>
+    <td class="${cls(p.pnl)}">${p.pnl >= 0 ? '+' : '−'}${money(Math.abs(p.pnl))} (${pct(p.pp, true)})</td><td>${p.st}</td><td><button class="btn" onclick="delPos(${p.id})">Cerrar</button></td></tr>`).join('')}</table>
+    <div class="small ${cls(tot)}" style="margin-top:8px">P&amp;L total: ${tot >= 0 ? '+' : '−'}${money(Math.abs(tot))} · precios del último scan</div></div>` : '<div class="empty">Abre una idea y pulsa "He entrado" para seguirla aquí.</div>'}
+    <div class="card small mut">La cartera se guarda en este navegador. Para pasarla al móvil: <button class="btn" onclick="exportPos()">Exportar</button> y luego en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></div>`;
+}
+
+const VIEWS = {inicio: vInicio, radar: vRadar, sectores: vSectores, insiders: vInsiders, noticias: vNoticias, catalizadores: vCatalizadores, squeeze: vSqueeze, cripto: vCripto, cartera: vCartera};
+function render() {
+  if (!VIEWS[view]) view = 'inicio';
+  renderNav();
+  document.getElementById('scanDate').textContent = 'Último scan: ' + (R.scan_date_human || '—') + ' UTC';
+  document.getElementById('app').innerHTML = VIEWS[view]();
+}
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS[v]) { view = v; render(); } });
+render();
+</script>
+</body>
+</html>
+"""
+
+if __name__ == "__main__":
+    build()

@@ -23,7 +23,7 @@ SIGNALS_JSON    = os.path.join(DATA_DIR, "signals.json")
 SUMMARY_JSON    = os.path.join(DATA_DIR, "signals_summary.json")
 
 OUTPUT_DIR      = "docs"
-OUTPUT_HTML     = os.path.join(OUTPUT_DIR, "index.html")
+OUTPUT_HTML     = os.path.join(OUTPUT_DIR, "senales.html")   # la principal es dashboard.py → index.html
 OUTPUT_JSON     = os.path.join(OUTPUT_DIR, "signals.json")
 OUTPUT_SUMMARY  = os.path.join(OUTPUT_DIR, "signals_summary.json")
 
@@ -185,7 +185,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="max-w-7xl mx-auto px-4 py-3">
       <div class="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h1 class="text-xl font-bold">📊 CB Scanner</h1>
+          <h1 class="text-xl font-bold"><a href="index.html" style="color:#fbbf24">← CB Radar</a> · 📊 Señales CB</h1>
           <p class="text-xs text-neutral-500">{{scan_date_human}} · {{total_scanned}} tickers</p>
         </div>
         <div class="flex items-center gap-1 bg-neutral-800 rounded-lg p-1">

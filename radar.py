@@ -39,6 +39,18 @@ TOP_HISTORY   = 10     # cuántas señales por lado se guardan cada día en el h
 REPEAT_DAYS   = 10     # no repetir la misma señal antes de N días
 HISTORY_DAYS  = 180    # ventana del historial que se muestra
 
+# Small caps extra (no están en el S&P 500): se eligen por liquidez cada 7 días
+INCLUDE_SMALLCAPS = True
+SMALL_CSV         = os.path.join(DATA_DIR, "universe_small.csv")
+SMALL_MAX         = 700
+SMALL_MIN_PRICE   = 2.0
+SMALL_DOLLAR_VOL  = (3e6, 300e6)   # volumen medio diario en $ (rango small/mid)
+SEC_UA            = (os.environ.get("SEC_USER_AGENT") or "CB Scanner personal research cbscanner@proton.me")
+
+# Alertas de Telegram para ideas nuevas con nota alta
+ALERT_MIN   = 75
+ALERTED_JSON = os.path.join(DATA_DIR, "radar_alerted.json")
+
 # Materias primas (futuros continuos de Yahoo) → (nombre, símbolo TradingView)
 COMMODITIES = {
     "GC=F": ("Oro", "COMEX:GC1!"),
@@ -117,9 +129,64 @@ def load_universe():
             })
     else:
         print(f"⚠️  No existe {UNIVERSE_FULL}: solo se analizarán materias primas")
+    if INCLUDE_SMALLCAPS:
+        try:
+            known = {a["ticker"] for a in assets}
+            small = build_smallcaps(known)
+            for _, r in small.iterrows():
+                if r["ticker"] not in known:
+                    assets.append({"ticker": r["ticker"], "name": r["name"], "market": "Acciones",
+                                   "sector": "Small cap", "small": True})
+        except Exception as e:
+            print(f"  ⚠️  Small caps no disponibles hoy: {e}")
     for t, (name, _) in COMMODITIES.items():
         assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
     return assets
+
+
+def build_smallcaps(known):
+    """Lista de small/mid caps líquidas de NYSE/Nasdaq a partir del listado oficial de la SEC."""
+    import requests
+    import yfinance as yf
+    if os.path.exists(SMALL_CSV):
+        age = (datetime.now().timestamp() - os.path.getmtime(SMALL_CSV)) / 86400
+        if age < 7:
+            return pd.read_csv(SMALL_CSV)
+    print("  🔎 Actualizando universo de small caps (cada 7 días)…")
+    js = requests.get("https://www.sec.gov/files/company_tickers_exchange.json",
+                      headers={"User-Agent": SEC_UA}, timeout=60).json()
+    df = pd.DataFrame(js["data"], columns=js["fields"])
+    df = df[df["exchange"].isin(["Nasdaq", "NYSE"])]
+    df = df[df["ticker"].str.fullmatch(r"[A-Z]{1,5}") & ~df["ticker"].isin(known)]
+    tick = df["ticker"].drop_duplicates().tolist()
+    rows = []
+    for i in range(0, len(tick), 200):
+        batch = tick[i:i + 200]
+        try:
+            data = yf.download(batch, period="3mo", interval="1d", group_by="ticker",
+                               auto_adjust=True, progress=False, threads=True)
+        except Exception:
+            continue
+        for t in batch:
+            try:
+                sub = data[t].dropna(subset=["Close"])
+                if len(sub) < 40:
+                    continue
+                px = float(sub["Close"].iloc[-1])
+                dv = float((sub["Close"] * sub["Volume"]).iloc[-20:].mean())
+                if px >= SMALL_MIN_PRICE and SMALL_DOLLAR_VOL[0] <= dv <= SMALL_DOLLAR_VOL[1]:
+                    rows.append({"ticker": t, "dollar_vol": dv})
+            except Exception:
+                pass
+    out = pd.DataFrame(rows)
+    if out.empty:
+        raise RuntimeError("sin small caps")
+    names = df.drop_duplicates("ticker").set_index("ticker")["name"]
+    out["name"] = out["ticker"].map(names).fillna(out["ticker"]).str.title()
+    out = out.sort_values("dollar_vol", ascending=False).head(SMALL_MAX)
+    out.to_csv(SMALL_CSV, index=False)
+    print(f"  ✅ {len(out)} small caps")
+    return out
 
 
 def download_prices(tickers):
@@ -438,6 +505,45 @@ def update_history(results, prices, today):
 # MAIN
 # ═══════════════════════════════════════════════════════════════════
 
+def send_alerts(results, today):
+    try:
+        from telegram_alert import send_telegram
+    except Exception:
+        return
+    alerted = {}
+    if os.path.exists(ALERTED_JSON):
+        try:
+            with open(ALERTED_JSON) as f:
+                alerted = json.load(f)
+        except Exception:
+            pass
+    new = []
+    for r in results:
+        for side, key, setup, reasons in (("LARGO", "long_score", "setup_long", "reasons_long"),
+                                          ("CORTO", "short_score", "setup_short", "reasons_short")):
+            if r["side"] != side or r[key] < ALERT_MIN:
+                continue
+            k = f"{r['ticker']}|{side}"
+            last = alerted.get(k)
+            if last and (pd.Timestamp(today) - pd.Timestamp(last)).days < 7:
+                continue
+            new.append((r, side, key, setup, reasons))
+            alerted[k] = today
+    if not new:
+        return
+    new.sort(key=lambda x: -x[0][x[2]])
+    lines = ["🎯 <b>Radar: ideas nuevas</b>"]
+    for r, side, key, setup, reasons in new[:10]:
+        stop = r["stop_long"] if side == "LARGO" else r["stop_short"]
+        icon = "🟢" if side == "LARGO" else "🔴"
+        lines.append(f"\n{icon} <b>{r['ticker']}</b> {side} {r[key]}/100 · {r[setup] or ''}"
+                     f"\n   Precio {r['price']:.2f} · stop {stop:.2f}"
+                     f"\n   " + " · ".join((r[reasons] or [])[:3]))
+    if send_telegram("\n".join(lines)):
+        with open(ALERTED_JSON, "w") as f:
+            json.dump(alerted, f)
+
+
 def run(prices=None):
     assets = load_universe()
     print(f"🎯 Radar de asimétricos · {len(assets)} activos")
@@ -511,6 +617,7 @@ def run(prices=None):
     now = datetime.now(timezone.utc)
     today = now.strftime("%Y-%m-%d")
     history, hstats = update_history(results, prices, today)
+    send_alerts(results, today)
 
     out = {
         "scan_date": now.isoformat(),

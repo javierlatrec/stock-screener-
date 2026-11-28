@@ -54,10 +54,21 @@ jobs:
       # 4c. Radar de asimétricos (largos/cortos con motivos)
       - name: Run radar
         continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           echo "🎯 Calculando radar de asimétricos..."
           python radar.py
           echo "✅ Radar completado"
+
+      # 4d. Inteligencia: régimen, sectores, insiders, SEC, noticias, cripto…
+      - name: Run intel
+        continue-on-error: true
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python intel.py
 
       # 5. Generar el HTML actualizado
       - name: Generate HTML
@@ -65,6 +76,7 @@ jobs:
           echo "📄 Generando HTML..."
           python html_generator.py
           echo "✅ HTML generado"
+          python dashboard.py
 
       # 5b. Enviar alertas de Telegram (solo HIGH nuevos)
       - name: Send Telegram alerts
