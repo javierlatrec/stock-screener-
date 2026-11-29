@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       rule:
-        description: 'Regla de candidatas (C1, C2, C4, T2, F2)'
-        default: 'C1'
+        description: 'Regla de candidatas (C3 recomendada; C3S pequeñas; C1, C2, C4, T2, F2)'
+        default: 'C3'
 
 permissions:
   contents: write
