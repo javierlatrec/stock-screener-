@@ -1,0 +1,49 @@
+name: Investigación Cohetes
+
+# Busca qué tenían las CVNA / RKLB / ASTS antes de dispararse (fundamentales SEC + precios). Solo a mano.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 1 · Fundamentales históricos (SEC)
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python rockets_research.py fund
+
+      - name: 2 · Precios y técnico mensual
+        run: python rockets_research.py tech
+
+      - name: 3 · Probar reglas
+        run: python rockets_research.py rules
+
+      - name: Commit and push
+        if: always()
+        run: |
+          ls -la data/rk_* data/rockets_bt.json || true
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/rk_fund.csv.gz data/rk_tech.csv.gz data/rockets_bt.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🚀 Investigación cohetes $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
