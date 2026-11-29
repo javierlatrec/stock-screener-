@@ -479,6 +479,18 @@ CNMV_URLS = ["https://www.cnmv.es/DocPortal/Posiciones-Cortas/NetShortPositions.
              "https://www.cnmv.es/Portal/Consultas/EE/PosicionesCortas.aspx?lang=es"]
 
 
+def _cnmv_header(t):
+    """El Excel de la CNMV trae varias filas de título: busca la fila de cabecera real."""
+    keys = ("emisor", "issuer", "sociedad", "tenedor", "holder", "titular")
+    for i in range(min(40, len(t))):
+        vals = [str(v).lower() for v in t.iloc[i].tolist()]
+        if sum(any(k in v for k in keys) for v in vals) >= 2:
+            df = t.iloc[i + 1:].copy()
+            df.columns = [str(v).strip() for v in t.iloc[i].tolist()]
+            return df.dropna(how="all")
+    return None
+
+
 def cnmv_shorts():
     """Posiciones cortas netas ≥ 0,5% publicadas por la CNMV (empresas españolas)."""
     from io import BytesIO, StringIO
@@ -487,15 +499,18 @@ def cnmv_shorts():
         try:
             r = _get(url, timeout=40)
             if url.endswith(".xls"):
-                sheets = pd.read_excel(BytesIO(r.content), sheet_name=None)
-                tables = list(sheets.values())
+                sheets = pd.read_excel(BytesIO(r.content), sheet_name=None, header=None)
+                tables = [_cnmv_header(t) for t in sheets.values()]
             else:
-                tables = pd.read_html(StringIO(r.text))
+                tables = pd.read_html(StringIO(r.text), flavor="lxml")
             for t in tables:
+                if t is None:
+                    continue
                 cols = {c: str(c).lower() for c in t.columns}
                 ce = next((c for c, l in cols.items() if "emisor" in l or "issuer" in l or "sociedad" in l), None)
                 ch = next((c for c, l in cols.items() if "tenedor" in l or "holder" in l or "titular" in l), None)
-                cp = next((c for c, l in cols.items() if "%" in l or "posici" in l or "position" in l), None)
+                cp = (next((c for c, l in cols.items() if "%" in l), None)
+                      or next((c for c, l in cols.items() if c != ch and ("posici" in l or "position" in l)), None))
                 cd = next((c for c, l in cols.items() if "fecha" in l or "date" in l), None)
                 if not (ce and ch and cp):
                     continue
