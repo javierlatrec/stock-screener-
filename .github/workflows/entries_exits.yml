@@ -1,0 +1,38 @@
+name: Entradas y salidas
+
+# Prueba qué indicador da mejores entradas y salidas sobre las candidatas de "Cohetes". Solo a mano,
+# después de "Investigación Cohetes".
+on:
+  workflow_dispatch:
+    inputs:
+      rule:
+        description: 'Regla de candidatas (C1, C2, C4, T2, F2)'
+        default: 'C1'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Probar entradas y salidas
+        run: python entries_exits.py "${{ github.event.inputs.rule }}"
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/entries_exits.json 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🎯 Entradas y salidas $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
