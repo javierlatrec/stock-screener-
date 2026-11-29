@@ -104,6 +104,32 @@ def tv_symbol(ticker, market):
 # UNIVERSO Y DATOS
 # ═══════════════════════════════════════════════════════════════════
 
+PROFILES_CSV = os.path.join(DATA_DIR, "profiles.csv")
+PROFILE_KEYS = ["float_shares", "shares_short", "days_to_cover", "short_pct_float", "short_change", "short_date",
+                "inst_pct", "insider_pct", "rec_key", "rec_mean", "n_analysts", "target_mean", "target_high",
+                "target_low", "rev_growth", "eps_growth", "gross_margin", "profit_margin", "debt_eq", "fcf",
+                "cash", "pe", "pe_fwd", "ps", "market_cap", "industry", "country", "next_earnings", "updated"]
+
+
+def load_profiles():
+    if not os.path.exists(PROFILES_CSV):
+        return {}
+    try:
+        df = pd.read_csv(PROFILES_CSV)
+    except Exception:
+        return {}
+    out = {}
+    for _, r in df.iterrows():
+        d = {}
+        for k in PROFILE_KEYS:
+            v = r.get(k)
+            if isinstance(v, float) and math.isnan(v):
+                v = None
+            d[k] = v
+        out[r["ticker"]] = d
+    return out
+
+
 def load_universe():
     assets = []
     if os.path.exists(UNIVERSE_FULL):
@@ -139,6 +165,25 @@ def load_universe():
                                    "sector": "Small cap", "small": True})
         except Exception as e:
             print(f"  ⚠️  Small caps no disponibles hoy: {e}")
+    prof = load_profiles()
+    for a in assets:
+        p = prof.get(a["ticker"])
+        if not p:
+            continue
+        a["profile"] = p
+        # Los perfiles (semanales) completan o actualizan los fundamentales (mensuales)
+        if p.get("short_pct_float") is not None:
+            a["short_pct"] = _f(p["short_pct_float"])
+        for k_a, k_p in (("rev_growth", "rev_growth"), ("debt_eq", "debt_eq"), ("fcf", "fcf"),
+                         ("market_cap", "market_cap"), ("insider_pct", "insider_pct"), ("target", "target_mean")):
+            if a.get(k_a) is None and p.get(k_p) is not None:
+                a[k_a] = _f(p[k_p])
+        if a.get("runway") is None and _f(p.get("fcf")) is not None and _f(p["fcf"]) < 0 and _f(p.get("cash")):
+            a["runway"] = _f(p["cash"]) / abs(_f(p["fcf"]))
+        if p.get("next_earnings") and not a.get("next_earnings"):
+            a["next_earnings"] = p["next_earnings"]
+        if p.get("industry") and not a.get("industry"):
+            a["industry"] = p["industry"]
     for t, (name, _) in COMMODITIES.items():
         assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
     return assets
@@ -278,7 +323,13 @@ def compute_metrics(df, bench_close=None):
         if b.notna().iloc[-127:].all():
             rs6 = float((1 + mom6) / (b.iloc[-1] / b.iloc[-127]) - 1)
 
+    vol20 = float(v.iloc[-21:-1].mean()) if has_vol else 0.0
     return {
+        "chg1d": float(last / c.iloc[-2] - 1),
+        "perf_1w": float(last / c.iloc[-6] - 1), "perf_1m": float(last / c.iloc[-22] - 1),
+        "perf_3m": mom3, "perf_1y": float(last / c.iloc[-253] - 1) if n > 253 else None,
+        "rel_vol": float(v.iloc[-1] / vol20) if vol20 > 0 else None,
+        "new_high": bool(float(h.iloc[-1]) >= high52 * 0.999), "new_low": bool(float(l.iloc[-1]) <= low52 * 1.001),
         "price": last,
         "above200": bool(last > s200), "above50": bool(last > float(sma50.iloc[-1])),
         "dist200": last / s200 - 1, "slope200": slope200,
@@ -616,6 +667,11 @@ def run(prices=None):
             "atr_pct": _round(atr), "industry": a.get("industry", ""),
             "next_earnings": a.get("next_earnings"), "days_to_earnings": dte,
             "analyst_target": _round(a.get("target"), 4),
+            "chg1d": _round(m["chg1d"]), "perf_1w": _round(m["perf_1w"]), "perf_1m": _round(m["perf_1m"]),
+            "perf_3m": _round(m["perf_3m"]), "perf_1y": _round(m["perf_1y"]), "rel_vol": _round(m["rel_vol"], 2),
+            "from_high52": _round(m["from_high52"]), "from_low52": _round(m["from_low52"]),
+            "new_high": m["new_high"], "new_low": m["new_low"], "small": bool(a.get("small")),
+            "profile": a.get("profile"),
         })
 
     now = datetime.now(timezone.utc)

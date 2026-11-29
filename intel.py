@@ -386,28 +386,100 @@ def catalysts(radar):
 # 7. SHORT SQUEEZE
 # ═══════════════════════════════════════════════════════════════════
 def squeeze(radar):
+    """Nota de squeeze 0-100: combustible (short, días para cubrir, float) + chispa (precio y volumen)."""
     out = []
     for r in radar.get("results", []):
-        sp = r.get("short_pct")
-        if sp is None or sp < 12:
+        if r.get("market") != "Acciones":
             continue
-        s, why = min(40, sp * 1.3), [f"Short interest {sp:.0f}%"]
-        if (r.get("mom3") or 0) > 0.1:
-            s += 20
-            why.append(f"+{r['mom3']:.0%} en 3 meses")
+        p = r.get("profile") or {}
+        sp = _f(p.get("short_pct_float")) or _f(r.get("short_pct"))
+        if sp is None or sp < 10:
+            continue
+        dtc, fl, ch = _f(p.get("days_to_cover")), _f(p.get("float_shares")), _f(p.get("short_change"))
+        fuel, spark, why = 0.0, 0.0, [f"Short {sp:.0f}% del float"]
+        fuel += min(30, sp)
+        if dtc is not None:
+            fuel += 15 if dtc >= 5 else (8 if dtc >= 3 else 0)
+            why.append(f"{dtc:.1f} días para cubrir")
+        if fl is not None and fl < 50e6:
+            fuel += 10 if fl < 20e6 else 6
+            why.append(f"Float pequeño: {fl / 1e6:.0f} M acciones")
+        if ch is not None:
+            if ch > 0.1:
+                fuel += 5
+                why.append(f"Short subiendo {ch:+.0%} en el mes")
+            elif ch < -0.2:
+                why.append(f"Short bajando {ch:+.0%}: ya están cubriendo")
         if (r.get("dist200") or -1) > 0:
-            s += 15
+            spark += 10
             why.append("Sobre la media de 200")
+        if (r.get("mom3") or 0) > 0.1:
+            spark += 10
+            why.append(f"{r['mom3']:+.0%} en 3 meses")
+        if (r.get("rel_vol") or 0) >= 2:
+            spark += 10
+            why.append(f"Volumen {r['rel_vol']:.1f}x lo normal")
         if (r.get("udr") or 0) >= 1.3:
-            s += 15
+            spark += 5
             why.append(f"Volumen comprador {r['udr']:.1f}x")
-        if (r.get("rsi") or 0) >= 60:
-            s += 10
-            why.append(f"RSI {r['rsi']:.0f}")
-        out.append({"ticker": r["ticker"], "name": r.get("name"), "score": round(min(100, s)), "short_pct": sp,
-                    "price": r.get("price"), "mom3": r.get("mom3"), "reasons": why, "tv": r.get("tv")})
+        score = round(min(100, fuel + spark))
+        stage = "Encendido" if spark >= 20 else ("Calentando" if spark >= 10 else "Solo combustible")
+        out.append({"ticker": r["ticker"], "name": r.get("name"), "score": score, "stage": stage,
+                    "short_pct": round(sp, 1), "days_to_cover": dtc, "float_m": round(fl / 1e6, 1) if fl else None,
+                    "short_change": ch, "price": r.get("price"), "chg1d": r.get("chg1d"), "perf_1m": r.get("perf_1m"),
+                    "rel_vol": r.get("rel_vol"), "reasons": why, "tv": r.get("tv"),
+                    "long_score": r.get("long_score"), "short_score": r.get("short_score")})
     out.sort(key=lambda x: -x["score"])
-    return out[:30]
+    return out[:60]
+
+
+# ═══════════════════════════════════════════════════════════════════
+# 7b. CALENDARIO MACRO Y MIEDO/CODICIA
+# ═══════════════════════════════════════════════════════════════════
+MACRO_ES = [("cpi", "IPC (inflación)"), ("ppi", "IPP (precios de producción)"), ("non-farm", "Empleo (nóminas no agrícolas)"),
+            ("unemployment", "Tasa de paro"), ("federal funds", "Decisión de tipos de la Fed"), ("fomc", "Fed (FOMC)"),
+            ("gdp", "PIB"), ("retail sales", "Ventas minoristas"), ("pce", "PCE (inflación de la Fed)"),
+            ("ism", "ISM (actividad)"), ("jobless", "Peticiones de paro semanales"), ("consumer confidence", "Confianza del consumidor"),
+            ("powell", "Discurso de Powell"), ("jolts", "Ofertas de empleo (JOLTS)"), ("durable", "Pedidos de bienes duraderos")]
+
+
+def macro():
+    out = []
+    for url in ("https://nfs.faireconomy.media/ff_calendar_thisweek.json", "https://nfs.faireconomy.media/ff_calendar_nextweek.json"):
+        try:
+            rows = _get(url).json()
+        except Exception:
+            continue
+        for e in rows:
+            if e.get("country") != "USD" or e.get("impact") not in ("High", "Medium"):
+                continue
+            t = e.get("title", "")
+            es = next((v for k, v in MACRO_ES if k in t.lower()), "")
+            out.append({"date": str(e.get("date", ""))[:16].replace("T", " "), "title": t, "es": es,
+                        "impact": "Alto" if e["impact"] == "High" else "Medio",
+                        "forecast": e.get("forecast", ""), "previous": e.get("previous", "")})
+    if not out:
+        raise RuntimeError("calendario no disponible")
+    out.sort(key=lambda x: x["date"])
+    return out
+
+
+def feargreed():
+    out = {}
+    try:
+        j = _get("https://production.dataviz.cnn.io/index/fearandgreed/graphdata").json()["fear_and_greed"]
+        out["stocks"] = {"score": round(float(j["score"])), "rating": j.get("rating"),
+                         "week": round(float(j.get("previous_1_week") or 0)), "month": round(float(j.get("previous_1_month") or 0))}
+    except Exception:
+        pass
+    try:
+        j = _get("https://api.alternative.me/fng/?limit=8").json()["data"]
+        out["crypto"] = {"score": int(j[0]["value"]), "rating": j[0]["value_classification"], "week": int(j[-1]["value"])}
+    except Exception:
+        pass
+    if not out:
+        raise RuntimeError("sin datos")
+    return out
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -519,6 +591,8 @@ def run(prices=None, fetchers=None):
         "news": section("Noticias", f.get("news", lambda: news(radar))),
         "catalysts": section("Catalizadores", lambda: catalysts(radar)),
         "squeeze": section("Short squeeze", lambda: squeeze(radar)),
+        "macro": section("Calendario macro", f.get("macro", macro)),
+        "feargreed": section("Miedo y codicia", f.get("feargreed", feargreed)),
         "congress": section("Congresistas", f.get("congress", congress)),
         "crypto": section("Cripto derivados", f.get("crypto", crypto)),
     }

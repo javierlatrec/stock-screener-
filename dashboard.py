@@ -53,7 +53,15 @@ TEMPLATE = r"""<!DOCTYPE html>
 --acc:#F5B942;--up:#5BD6A0;--dn:#FB8B6E;--upbg:#123526;--dnbg:#3A1D16;--accbg:#2A2210}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Inter,system-ui,sans-serif}
-a{color:#8AB4FF;text-decoration:none}a:hover{color:#B7D0FF}
+[data-theme=light]{--bg:#F4F6F9;--bg2:#FFFFFF;--card:#FFFFFF;--line:#E2E6EC;--chip:#EEF1F5;--tx:#141821;--mut:#566072;--soft:#2E3542;
+--acc:#F2B33D;--up:#0E7C55;--dn:#C03A12;--upbg:#DFF3EA;--dnbg:#FCE7DE;--accbg:#FDF1D6;--link:#1D4ED8}
+:root{--link:#8AB4FF}
+[data-theme=light] .acc{color:#8A5A00}[data-theme=light] .tag.C,[data-theme=light] .chip.w{color:#7A4F00}
+[data-theme=light] .card{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.themebtn{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:8px;width:38px;height:38px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.search{width:220px}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
 h1,h2,h3,.num{font-family:'Space Grotesk',sans-serif}
 h2{margin:0;font-size:22px}h3{margin:0 0 10px;font-size:16px}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;z-index:20}
@@ -110,7 +118,12 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 <header>
   <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0E14" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M21 12h-4"/></svg></i>Radar</div>
   <nav id="nav"></nav>
-  <div class="small mut" id="scanDate"></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <input class="search" id="q" list="tickers" placeholder="Buscar ticker o empresa…" aria-label="Buscar ticker o empresa" onkeydown="if(event.key==='Enter')searchGo()" onchange="searchGo()">
+    <datalist id="tickers"></datalist>
+    <button class="themebtn" onclick="toggleTheme()" aria-label="Cambiar modo claro u oscuro" title="Modo claro / oscuro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <span class="small mut" id="scanDate"></span>
+  </div>
 </header>
 <main id="app"></main>
 
@@ -121,6 +134,13 @@ const D = __DATA__;
 const PWD = "__PWD__";
 const R = D.radar || {}, I = D.intel || {};
 const RES = R.results || [];
+// tema guardado (antes de pintar)
+try { const th = localStorage.getItem('radarTheme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('radarTheme', t); } catch (e) {} render();
+}
+const isLight = () => document.documentElement.dataset.theme === 'light';
 const BT = D.bt || {};
 function btFor(side, score) {
   const S = (BT.sides || {})[side]; if (!S) return null;
@@ -156,7 +176,18 @@ async function login() {
 try { if (sessionStorage.getItem('cbok') === '1') document.getElementById('gate').classList.add('hide'); } catch (e) {}
 
 // ── navegación ──
-const TABS = [['hoy','Hoy'],['ideas','Ideas'],['mercado','Mercado'],['dinero','Dinero listo'],['cripto','Cripto'],['cartera','Mi cartera']];
+const TABS = [['hoy','Hoy'],['ideas','Ideas'],['screens','Screens'],['mercado','Mercado'],['dinero','Dinero listo'],['cripto','Cripto'],['cartera','Mi cartera']];
+function openTicker(t) {
+  const r = byT[t]; if (!r) return false;
+  openTrade(t, r.side !== 'NEUTRAL' ? r.side : (r.long_score >= r.short_score ? 'LARGO' : 'CORTO')); return true;
+}
+function searchGo() {
+  const el = document.getElementById('q'), v = (el.value || '').trim(); if (!v) return;
+  const t = v.split(' ')[0].toUpperCase();
+  if (openTicker(t)) { el.value = ''; return; }
+  const m = RES.find(r => (r.name || '').toUpperCase().includes(v.toUpperCase()));
+  if (m) { openTicker(m.ticker); el.value = ''; } else { el.value = ''; el.placeholder = 'No está en el radar: ' + v; }
+}
 const ALIAS = {inicio: 'hoy', radar: 'ideas', sectores: 'mercado', noticias: 'mercado', catalizadores: 'mercado', insiders: 'dinero', squeeze: 'dinero'};
 let view = (location.hash || '#hoy').slice(1); view = ALIAS[view] || view;
 function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = ALIAS[v] || v; location.hash = view; render(); window.scrollTo(0, 0); }
@@ -174,7 +205,7 @@ function plan(r, side) {
   return {L, e, stop, rps, t1: L ? e + 2 * rps : e - 2 * rps, t2: L ? e + 3 * rps : e - 3 * rps, better: L ? e - 0.5 * atr : e + 0.5 * atr,
           u, value: u * e, risk: u * rps, capped, frac, st, mult};
 }
-function ring(score, color) { return `<div class="ring" style="background:conic-gradient(${color} ${score * 3.6}deg,#232B39 0)"><div>${score}<small>/100</small></div></div>`; }
+function ring(score, color) { return `<div class="ring" style="background:conic-gradient(${color} ${score * 3.6}deg,var(--line) 0)"><div>${score}<small>/100</small></div></div>`; }
 
 function ideaCard(r, side) {
   const L = side === 'LARGO', sc = L ? r.long_score : r.short_score, p = plan(r, side), col = L ? 'var(--up)' : 'var(--dn)';
@@ -219,6 +250,12 @@ function openTrade(t, side) {
         ${kv('Importe', money(p.value) + ' (' + pct(p.value / (p.st.capital || 1)) + ' del capital)')}
         ${kv('Pierdes si toca el stop', '−' + money(p.risk), 'dn')}${kv('Ganas en 2R / 3R', '+' + money(p.risk * 2) + ' / +' + money(p.risk * 3), 'up')}
         ${p.capped ? '<div class="small acc">Tamaño limitado a tu capital.</div>' : ''}</div>
+      <div class="grow" style="flex-basis:300px"><h3>Rendimiento</h3>
+        ${kv('Hoy · semana · mes', pct(r.chg1d, true) + ' · ' + pct(r.perf_1w, true) + ' · ' + pct(r.perf_1m, true))}
+        ${kv('3 meses · 1 año', pct(r.perf_3m, true) + ' · ' + pct(r.perf_1y, true))}
+        ${kv('Desde máx. 52s · desde mín. 52s', pct(r.from_high52) + ' · ' + pct(r.from_low52, true))}
+        ${kv('Volumen hoy vs normal', r.rel_vol ? num(r.rel_vol, 1) + 'x' : '—')}
+        ${kv('Notas del radar', 'Largo ' + r.long_score + ' · Corto ' + r.short_score)}</div>
       <div class="grow" style="flex-basis:300px"><h3>Contexto</h3>
         ${kv('Próximos resultados', r.next_earnings && r.days_to_earnings !== null ? esc(r.next_earnings) + ' (en ' + r.days_to_earnings + ' d)' : '—')}
         ${kv('Short interest', r.short_pct === null || r.short_pct === undefined ? '—' : r.short_pct + '%')}
@@ -226,11 +263,30 @@ function openTrade(t, side) {
         ${kv('RSI', r.rsi === null ? '—' : num(r.rsi, 0))}
         ${ins.length ? kv('Insiders', ins.map(x => esc(x.kind) + ' ' + money(x.value)).join(' · '), 'up') : ''}</div>
     </div>
+    ${profileHtml(r, kv)}
     ${nws.length ? `<h3 style="margin-top:14px">Noticias</h3>${nws.map(n => `<div class="li"><span class="tag ${n.tag === 'POSITIVO' ? 'L' : n.tag === 'NEGATIVO' ? 'S' : n.tag === 'CATALIZADOR' ? 'C' : 'N'}">${n.tag}</span> <a href="${esc(n.url)}" target="_blank">${esc(n.title)}</a> <span class="small mut">${esc(n.source)} · ${esc(n.date)}</span></div>`).join('')}` : ''}
     <div class="small mut" style="margin-top:12px">${L ? 'Gestión: en el objetivo 1 vende la mitad y sube el stop a la entrada; el resto, a objetivo 2 o stop.' : 'Corto: necesitas cuenta con margen y acciones para préstamo (o compra puts). En el objetivo 1 cierra la mitad y baja el stop a la entrada.'} Precios del último cierre: confirma el precio real antes de entrar.</div>
     <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button><a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
-    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=dark&style=1&locale=es&hide_side_toolbar=1"></iframe></div>`;
+    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>`;
   document.getElementById('modal').classList.add('open');
+}
+const REC = {strong_buy: 'Compra fuerte', buy: 'Compra', hold: 'Mantener', underperform: 'Peor que el mercado', sell: 'Venta', none: '—'};
+function profileHtml(r, kv) {
+  const p = r.profile; if (!p) return '';
+  const up = p.target_mean && r.price ? p.target_mean / r.price - 1 : null;
+  const sq = (sec('squeeze').data || []).find(x => x.ticker === r.ticker);
+  const v = (x, suf) => x === null || x === undefined || x === '' ? '—' : num(x, 1) + (suf || '');
+  return `<h3 style="margin-top:14px">Ficha de la empresa</h3><div class="row">
+    <div class="grow" style="flex-basis:280px">${kv('Capitalización', money(p.market_cap))}${kv('Float', p.float_shares ? num(p.float_shares / 1e6, 1) + ' M acciones' : '—')}
+      ${kv('Institucionales · insiders', v(p.inst_pct, '%') + ' · ' + v(p.insider_pct, '%'))}${kv('Sector', esc(r.industry || p.industry || r.sector || '—'))}</div>
+    <div class="grow" style="flex-basis:280px">${kv('Short % del float', v(p.short_pct_float, '%'))}${kv('Días para cubrir', v(p.days_to_cover))}
+      ${kv('Cambio del short (mes)', p.short_change === null || p.short_change === undefined ? '—' : pct(p.short_change, true))}
+      ${sq ? kv('Nota de squeeze', sq.score + ' · ' + esc(sq.stage), 'acc') : ''}</div>
+    <div class="grow" style="flex-basis:280px">${kv('Analistas', (REC[p.rec_key] || esc(p.rec_key || '—')) + (p.n_analysts ? ' (' + num(p.n_analysts, 0) + ')' : ''))}
+      ${kv('Precio objetivo medio', p.target_mean ? px(p.target_mean) + ' (' + pct(up, true) + ')' : '—', up > 0 ? 'up' : up < 0 ? 'dn' : '')}
+      ${kv('Crecimiento ventas · beneficio', v(p.rev_growth, '%') + ' · ' + v(p.eps_growth, '%'))}
+      ${kv('Margen neto · deuda/patrimonio', v(p.profit_margin, '%') + ' · ' + v(p.debt_eq, '%'))}${kv('PER · PER futuro', v(p.pe) + ' · ' + v(p.pe_fwd))}</div></div>
+    <div class="small mut">Ficha actualizada el ${esc(p.updated || '—')} (datos de Yahoo). Short interest a fecha ${esc(p.short_date || '—')}.</div>`;
 }
 function closeModal() { document.getElementById('modal').classList.remove('open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
@@ -250,6 +306,7 @@ function posRows() {
     if (L ? cur <= p.stop : cur >= p.stop) st = '🛑 Stop tocado: cerrar';
     else if (L ? cur >= p.t2 : cur <= p.t2) st = '🎯 Objetivo 3R: cerrar';
     else if (L ? cur >= p.t1 : cur <= p.t1) st = '✅ 2R: vende la mitad, stop a entrada';
+    else if (r && (L ? (r.side === 'CORTO' || r.long_score < 25) : (r.side === 'LARGO' || r.short_score < 25))) st = '⚠ La nota se ha girado: valora salir';
     return {...p, cur, pnl, pp, st};
   });
 }
@@ -275,6 +332,29 @@ function regimeBanner() {
     <div style="flex:1 1 280px">${x.checks.map(c => `<div style="padding:3px 0"><b class="${c.ok ? 'up' : 'dn'}">${c.ok ? '✓' : '✗'}</b> ${esc(c.text)}</div>`).join('')}
     <div class="small mut">VIX ${x.vix ?? '—'}${x.breadth !== null && x.breadth !== undefined ? ' · ' + pct(x.breadth) + ' de acciones sobre su media de 200' : ''}</div></div></div>`;
 }
+function breadth() {
+  const st = RES.filter(r => r.market === 'Acciones');
+  if (!st.length) return null;
+  const f = fn => st.filter(fn).length;
+  return {n: st.length, above200: f(r => (r.dist200 || -1) > 0) / st.length, up: f(r => (r.chg1d || 0) > 0) / st.length,
+          highs: f(r => r.new_high), lows: f(r => r.new_low)};
+}
+function gauge(title, x, sub2) {
+  const col = x.score >= 55 ? 'var(--up)' : x.score <= 45 ? 'var(--dn)' : 'var(--acc)';
+  const ES = {'extreme fear': 'Miedo extremo', 'fear': 'Miedo', 'neutral': 'Neutral', 'greed': 'Codicia', 'extreme greed': 'Codicia extrema'};
+  return `<div class="card" style="padding:13px"><div class="small mut">${title}</div><div style="display:flex;align-items:baseline;gap:8px"><span class="num" style="font-size:26px;font-weight:700;color:${col}">${x.score}</span><b>${ES[(x.rating || '').toLowerCase()] || esc(x.rating || '')}</b></div>
+    <div style="height:6px;border-radius:3px;background:linear-gradient(90deg,var(--dn),var(--acc),var(--up));position:relative;margin:6px 0"><span style="position:absolute;left:calc(${x.score}% - 5px);top:-3px;width:10px;height:12px;border-radius:3px;background:var(--tx)"></span></div>
+    <div class="small mut">${sub2}</div></div>`;
+}
+function thermometer() {
+  const fg = sec('feargreed').data || {}, b = breadth(), out = [];
+  if (fg.stocks) out.push(gauge('Miedo y codicia · bolsa', fg.stocks, `Hace 1 semana: ${fg.stocks.week} · hace 1 mes: ${fg.stocks.month}`));
+  if (fg.crypto) out.push(gauge('Miedo y codicia · cripto', fg.crypto, `Hace 1 semana: ${fg.crypto.week}`));
+  if (b) out.push(`<div class="card" style="padding:13px"><div class="small mut">Amplitud (${b.n} acciones del radar)</div>
+    <div class="num" style="font-size:22px;font-weight:700">${pct(b.above200)}</div><div class="small">sobre su media de 200</div>
+    <div class="small mut">${pct(b.up)} suben hoy · <span class="up">${b.highs} máximos</span> vs <span class="dn">${b.lows} mínimos</span> de 52 semanas</div></div>`);
+  return out.length ? `<div class="grid6" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">${out.join('')}</div>` : '';
+}
 function pulse() {
   const g = sec('regime'); if (!g.ok) return '';
   return `<div class="grid6">${g.data.pulse.map(p => `<div class="card" style="padding:12px"><div class="small mut">${esc(p.name)}</div>
@@ -292,7 +372,7 @@ function heat() {
   const g = sec('rotation'); if (!g.ok) return unavailable('rotation', 'Sectores');
   return `<div class="heat">${g.data.map(s => { const v = (s.rs1m + s.rs3m) / 2, a = Math.min(0.95, 0.2 + Math.abs(v) * 6), dark = a > 0.55;
     const bg = v >= 0 ? `rgba(91,214,160,${a})` : `rgba(251,139,110,${a})`;
-    return `<div style="background:${bg};color:${dark ? '#0B0E14' : 'var(--tx)'}"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="small">${esc(s.ticker)} · ${pct(s.ret1m, true)} mes</div></div>`; }).join('')}</div>`;
+    return `<div style="background:${bg};color:${dark || isLight() ? '#0B0E14' : 'var(--tx)'}"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="small">${esc(s.ticker)} · ${pct(s.ret1m, true)} mes</div></div>`; }).join('')}</div>`;
 }
 function newsList(n, filter) {
   const g = sec('news'); if (!g.ok) return unavailable('news', 'Noticias');
@@ -310,8 +390,9 @@ const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${by
 function vHoy() {
   const pos = posRows(), alerts = pos.filter(p => p.st !== 'En curso'), best = bestIdeas(5);
   return `<div class="stack">
-    ${step(1, '¿Cómo está el mercado?')}${regimeBanner()}${pulse()}
+    ${step(1, '¿Cómo está el mercado?')}${regimeBanner()}${thermometer()}${pulse()}
     ${step(2, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
+    ${btWarn()}
     ${best.map(x => ideaCard(x.r, x.side)).join('') || '<div class="empty">Hoy no hay ideas con nota suficiente. No pasa nada: no operar también es una decisión.</div>'}
     <a onclick="go('ideas')" style="cursor:pointer">Ver todas las ideas →</a>
     ${step(3, 'Tu cartera')}
@@ -347,6 +428,41 @@ function vIdeas() {
     <a class="small" href="senales.html">Ver también la tabla clásica de señales CB →</a></div>`;
 }
 
+let sc = 'volumen';
+function screenRows(kind) {
+  const st = RES.filter(r => r.market === 'Acciones' && r.price >= 2);
+  const by = (arr, k, d) => arr.filter(r => r[k] !== null && r[k] !== undefined).sort((a, b) => d * (b[k] - a[k]));
+  if (kind === 'volumen') return by(st.filter(r => (r.rel_vol || 0) >= 2), 'rel_vol', 1);
+  if (kind === 'maximos') return by(st.filter(r => r.new_high), 'perf_3m', 1);
+  if (kind === 'minimos') return by(st.filter(r => r.new_low), 'perf_3m', -1);
+  if (kind === 'suben') return by(st, 'chg1d', 1);
+  if (kind === 'bajan') return by(st, 'chg1d', -1);
+  if (kind === 'analistas') return st.filter(r => r.profile && r.profile.target_mean && (r.profile.n_analysts || 0) >= 5 && (r.profile.rec_mean || 9) <= 2.2)
+    .map(r => ({...r, upside: r.profile.target_mean / r.price - 1})).filter(r => r.upside >= 0.2).sort((a, b) => b.upside - a.upside);
+  if (kind === 'fuerza') return by(st, 'perf_1y', 1);
+  return [];
+}
+function vScreens() {
+  const opts = [['volumen', 'Volumen inusual'], ['maximos', 'Nuevos máximos 52s'], ['minimos', 'Nuevos mínimos 52s'], ['suben', 'Más suben hoy'], ['bajan', 'Más bajan hoy'], ['analistas', 'Favoritas de analistas'], ['fuerza', 'Más fuertes del año']];
+  const desc = {volumen: 'Hoy han negociado el doble o más de lo normal: alguien grande se está moviendo. Mira si sube (entrada) o baja (salida).',
+    maximos: 'Tocan máximos de 52 semanas: tendencia fuerte, sin vendedores atrapados por encima.', minimos: 'Tocan mínimos de 52 semanas: candidatas a corto, o a rebote si hay giro.',
+    suben: 'Las que más suben en la última sesión.', bajan: 'Las que más caen en la última sesión.',
+    analistas: 'Recomendación de compra con al menos 5 analistas y más de un 20% hasta su precio objetivo medio.', fuerza: 'Las que más han subido en 12 meses: el momentum suele seguir.'};
+  const rows = screenRows(sc).slice(0, 50);
+  return `<div class="stack">${help('Screens', 'Listas rápidas del día, como en Finviz, sobre las acciones del radar. Pulsa una fila para ver la ficha completa.')}
+    ${sub('sc', opts, sc)}<div class="small mut">${desc[sc]}</div>
+    ${rows.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Vol. hoy</th><th>Short</th>${sc === 'analistas' ? '<th>Hasta objetivo</th>' : ''}<th>Radar</th></tr>
+    ${rows.map(r => `<tr class="click" onclick="openTicker('${esc(r.ticker)}')"><td><b>${esc(r.ticker)}</b><div class="small mut">${esc(r.name || '')}</div></td><td>${px(r.price)}</td>
+      <td class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</td><td class="${cls(r.perf_1m)}">${pct(r.perf_1m, true)}</td><td class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</td>
+      <td>${r.rel_vol ? num(r.rel_vol, 1) + 'x' : '—'}</td><td>${r.short_pct === null || r.short_pct === undefined ? '—' : num(r.short_pct, 1) + '%'}</td>
+      ${sc === 'analistas' ? `<td class="up">${pct(r.upside, true)}</td>` : ''}<td>${badge(r.ticker) || `<span class="small mut">L${r.long_score} · C${r.short_score}</span>`}</td></tr>`).join('')}</table></div>` : '<div class="empty">Nada en esta lista hoy.</div>'}</div>`;
+}
+
+function btWarn() {
+  const S = (BT.sides || {}).LARGO; if (!S) return '';
+  const bad = S.buckets.filter(b => b.lo >= 50 && b['3m'] && b['3m'].n >= 30 && b['3m'].excess < 0);
+  return bad.length ? `<div class="card" style="border-color:var(--acc)"><b class="acc">Aviso:</b> en el backtest, las notas altas de compra no han batido al mercado. Úsalas como lista para revisar, no como señal automática, hasta que la nota esté recalibrada. <a onclick="go('ideas')" style="cursor:pointer">Ver el backtest →</a></div>` : '';
+}
 function validation() {
   if (!BT.sides) return `<div class="card"><h3>¿Funcionan las notas?</h3><div class="empty">El backtest aún no se ha ejecutado. Lánzalo en GitHub → Actions → "Radar Backtest" → Run workflow.</div></div>`;
   const tbl = side => { const S = BT.sides[side]; return `<div class="grow" style="flex-basis:340px"><h3 class="${side === 'LARGO' ? 'up' : 'dn'}">${side === 'LARGO' ? 'Compras' : 'Cortos'} · a 3 meses</h3>
@@ -374,6 +490,11 @@ function vMercado() {
   } else if (mt === 'noticias') {
     body = `${sub('nf', [['TODAS', 'Todas'], ['POSITIVO', 'Positivas'], ['NEGATIVO', 'Negativas'], ['CATALIZADOR', 'Catalizadores']], nf)}
       <div class="small mut">El sentimiento sale de palabras clave del titular: es orientativo, léela antes de actuar.</div><div class="card">${newsList(150, nf)}</div>`;
+  } else if (mt === 'macro') {
+    const g = sec('macro');
+    body = `<div class="small mut">Datos económicos de EE.UU. de impacto alto o medio de esta semana y la próxima (hora UTC). Los de impacto alto suelen mover todo el mercado: cuidado con abrir posiciones justo antes.</div>
+      ${g.ok ? `<div class="card tw"><table><tr><th>Fecha</th><th>Dato</th><th>Impacto</th><th>Previsión</th><th>Anterior</th></tr>
+      ${g.data.map(x => `<tr><td>${esc(x.date)}</td><td><b>${esc(x.es || x.title)}</b>${x.es ? `<div class="small mut">${esc(x.title)}</div>` : ''}</td><td><span class="tag ${x.impact === 'Alto' ? 'S' : 'C'}">${x.impact}</span></td><td>${esc(x.forecast || '—')}</td><td>${esc(x.previous || '—')}</td></tr>`).join('')}</table></div>` : unavailable('macro', 'Calendario macro')}`;
   } else {
     const g = sec('catalysts');
     body = `<div class="small mut">Empresas del radar que presentan resultados en los próximos 14 días. Riesgo de gap: si tienes posición, valora reducirla antes.</div>
@@ -381,7 +502,7 @@ function vMercado() {
       ${g.data.map(x => `<tr><td>${x.date} <span class="small mut">(${x.days} d)</span></td><td class="small mut">${esc(x.when || '')}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${badge(x.ticker) || '<span class="mut">—</span>'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Sin resultados próximos en el universo del radar.</div>'}`;
   }
   return `<div class="stack">${help('Mercado', 'Dónde está entrando el dinero, qué noticias lo mueven y qué empresas presentan resultados.')}
-    ${sub('mt', [['sectores', 'Sectores'], ['noticias', 'Noticias'], ['resultados', 'Resultados próximos']], mt)}${body}</div>`;
+    ${thermometer()}${sub('mt', [['sectores', 'Sectores'], ['noticias', 'Noticias'], ['resultados', 'Resultados próximos'], ['macro', 'Calendario macro']], mt)}${body}</div>`;
 }
 
 // ── DINERO LISTO: insiders · fondos · squeeze ──
@@ -401,9 +522,12 @@ function vDinero() {
       ${f.ok ? `<div class="card">${f.data.map(x => `<div class="li"><b>${esc(x.subject)}</b><div class="small mut">Comprador: ${esc(x.filer || '—')} · ${esc(x.date)} · <a href="${esc(x.url)}" target="_blank">ver en la SEC</a></div></div>`).join('')}</div>` : unavailable('filings13d', 'SEC 13D')}`;
   } else if (dt === 'squeeze') {
     const g = sec('squeeze');
-    body = `<div class="small mut">Mucha gente apostando en contra (short interest alto) + el precio y el volumen girando al alza = combustible para una subida violenta.</div>
-      ${g.ok && g.data.length ? g.data.map(x => `<div class="card idea" onclick="openTrade('${esc(x.ticker)}','LARGO')">${ring(x.score, 'var(--acc)')}<div style="flex:1;min-width:0"><span class="num" style="font-size:20px;font-weight:700">${esc(x.ticker)}</span> <span class="small mut">${esc(x.name)}</span>
-        <div>${x.reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div><div class="num" style="font-size:20px">${x.short_pct}%<div class="small mut">en corto</div></div></div>`).join('') : '<div class="empty">Ningún candidato a squeeze hoy.</div>'}`;
+    const st = {'Encendido': 'L', 'Calentando': 'C', 'Solo combustible': 'N'};
+    body = `<div class="small mut"><b>Combustible</b>: mucho short, muchos días para cubrir y float pequeño. <b>Chispa</b>: el precio y el volumen empiezan a subir. Los "Encendido" tienen las dos cosas; "Solo combustible" sin chispa suele seguir cayendo. Pulsa una fila para ver la ficha.</div>
+      ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Nota</th><th>Fase</th><th>Short %</th><th>Días cubrir</th><th>Float</th><th>Cambio short</th><th>Vol. hoy</th><th>Mes</th><th>Radar</th></tr>
+      ${g.data.map(x => `<tr class="click" onclick="openTicker('${esc(x.ticker)}')"><td><b>${esc(x.ticker)}</b><div class="small mut">${esc(x.name || '')}</div></td><td><b>${x.score}</b></td><td><span class="tag ${st[x.stage] || 'N'}">${esc(x.stage)}</span></td>
+        <td>${num(x.short_pct, 1)}%</td><td>${x.days_to_cover === null || x.days_to_cover === undefined ? '—' : num(x.days_to_cover, 1)}</td><td>${x.float_m ? num(x.float_m, 1) + ' M' : '—'}</td>
+        <td class="${cls(x.short_change)}">${x.short_change === null || x.short_change === undefined ? '—' : pct(x.short_change, true)}</td><td>${x.rel_vol ? num(x.rel_vol, 1) + 'x' : '—'}</td><td class="${cls(x.perf_1m)}">${pct(x.perf_1m, true)}</td><td>${badge(x.ticker) || '—'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Ningún candidato a squeeze hoy.</div>'}`;
   } else {
     const c = sec('congress');
     body = `<div class="card">${(c.data.most_bought || []).map(x => `<div class="li" style="display:flex;justify-content:space-between"><b>${esc(x.ticker)}${badge(x.ticker)}</b><span>${x.n} compras</span></div>`).join('')}</div>`;
@@ -437,12 +561,14 @@ function vCartera() {
     <details class="card small mut"><summary style="cursor:pointer">Pasar la cartera a otro dispositivo</summary><div style="margin-top:8px">Se guarda en este navegador. <button class="btn" onclick="exportPos()">Exportar</button> y en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></details></div>`;
 }
 
-const VIEWS = {hoy: vHoy, ideas: vIdeas, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
+const VIEWS = {hoy: vHoy, ideas: vIdeas, screens: vScreens, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
 function render() {
   if (!VIEWS[view]) view = 'hoy';
   renderNav();
   document.getElementById('scanDate').textContent = 'Datos del ' + ((R.scan_date_human || I.scan_date_human || '—').slice(0, 10));
   document.getElementById('app').innerHTML = VIEWS[view]();
+  const dl = document.getElementById('tickers');
+  if (dl && !dl.childElementCount) dl.innerHTML = RES.map(r => `<option value="${esc(r.ticker)} · ${esc(r.name || '')}"></option>`).join('');
 }
 window.addEventListener('hashchange', () => { let v = location.hash.slice(1); v = ALIAS[v] || v; if (v !== view && VIEWS[v]) { view = v; render(); } });
 render();
