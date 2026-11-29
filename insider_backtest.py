@@ -162,7 +162,7 @@ def _dl(batch, tries=4):
 
 def download_closes(tickers):
     closes = {}
-    tickers = list(dict.fromkeys(["SPY"] + list(tickers)))
+    tickers = list(dict.fromkeys(["SPY", "IWM"] + list(tickers)))
     for i in range(0, len(tickers), 80):
         batch = tickers[i:i + 80]
         print(f"  ⬇️  precios {i + 1}-{i + len(batch)} de {len(tickers)}")
@@ -185,6 +185,7 @@ def download_closes(tickers):
 
 def add_returns(ev, closes):
     spy = closes["SPY"]
+    iwm = closes.get("IWM")
     rows = []
     for _, e in ev.iterrows():
         s = closes.get(e["ticker"])
@@ -198,6 +199,7 @@ def add_returns(ev, closes):
         if p0 <= 0:
             continue
         sb = spy[spy.index >= entry_d]
+        ib = iwm[iwm.index >= entry_d] if iwm is not None else None
         rec = {**e.to_dict(), "entry": entry_d, "p0": p0,
                "pre_1m": float(before.iloc[-1] / before.iloc[-22] - 1),
                "pre_3m": float(before.iloc[-1] / before.iloc[-64] - 1) if len(before) > 64 else None,
@@ -208,6 +210,8 @@ def add_returns(ev, closes):
                 r = float(np.clip(after.iloc[n] / p0 - 1, *CLIP))
                 b = float(sb.iloc[n] / sb.iloc[0] - 1)
                 rec[f"r_{h}"], rec[f"ex_{h}"] = r, r - b
+                if ib is not None and len(ib) > n:
+                    rec[f"exr_{h}"] = r - float(ib.iloc[n] / ib.iloc[0] - 1)
                 ok = True
         if ok:
             rows.append(rec)
@@ -233,9 +237,28 @@ def stats(d, h):
     r = d[f"r_{h}"].dropna()
     if len(x) < 15:
         return None
-    return {"n": int(len(x)), "avg": round(float(r.mean()), 4), "excess": round(float(x.mean()), 4),
-            "median_ex": round(float(x.median()), 4), "beat": round(float((x > 0).mean()), 3),
-            "hit": round(float((r > 0).mean()), 3)}
+    out = {"n": int(len(x)), "avg": round(float(r.mean()), 4), "excess": round(float(x.mean()), 4),
+           "median_ex": round(float(x.median()), 4), "beat": round(float((x > 0).mean()), 3),
+           "hit": round(float((r > 0).mean()), 3)}
+    if f"exr_{h}" in d.columns:   # frente al Russell 2000 (empresas pequeñas): la comparación justa
+        y = d[f"exr_{h}"].dropna()
+        if len(y) >= 15:
+            out.update({"excess_r2k": round(float(y.mean()), 4), "median_r2k": round(float(y.median()), 4),
+                        "beat_r2k": round(float((y > 0).mean()), 3)})
+    return out
+
+
+SIZES = [("Micro (< 300 M$)", 0, 3e8), ("Pequeña (300 M$ - 2.000 M$)", 3e8, 2e9), ("Mediana/grande (> 2.000 M$)", 2e9, 1e15)]
+
+
+def add_size(d):
+    try:
+        prof = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"), usecols=["ticker", "market_cap"])
+        mc = dict(zip(prof["ticker"], prof["market_cap"]))
+    except Exception:
+        mc = {}
+    d["mcap"] = d["ticker"].map(lambda t: mc.get(t, mc.get(str(t).replace(".", "-"))))
+    return d
 
 
 def run():
@@ -244,11 +267,11 @@ def run():
     ev = build_events(raw)
     print(f"🧪 {len(ev)} eventos · {ev['ticker'].nunique()} empresas")
     closes = download_closes(ev["ticker"].unique().tolist() + ["SPY"])
-    d = add_returns(ev, closes)
+    d = add_size(add_returns(ev, closes))
     print(f"   {len(d)} eventos con precios")
     out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), "n_trades": int(len(raw)),
            "n_events": int(len(d)), "from": str(d["entry"].min().date()), "to": str(d["entry"].max().date()),
-           "note": "Entrada al cierre del día siguiente a la publicación del Form 4. Rentabilidades recortadas a [-95%, +300%].",
+           "note": "Entrada al cierre del día siguiente a la publicación del Form 4. Rentabilidades recortadas a [-95%, +300%]. Tamaño según la capitalización actual.",
            "variants": []}
     for name, fn in VARIANTS:
         sub = d[fn(d).fillna(False)]
@@ -257,12 +280,19 @@ def run():
         for y, g in sub.groupby(sub["entry"].dt.year):
             st = stats(g, "3m")
             if st:
-                years[str(y)] = {"n": st["n"], "excess": st["excess"], "beat": st["beat"]}
+                years[str(y)] = {"n": st["n"], "excess": st.get("excess_r2k", st["excess"]), "excess_spy": st["excess"],
+                                 "beat": st.get("beat_r2k", st["beat"])}
         v["by_year"] = years
+        sizes = {}
+        for label, lo, hi in SIZES:
+            st = stats(sub[(sub["mcap"] >= lo) & (sub["mcap"] < hi)], "3m")
+            if st:
+                sizes[label] = st
+        v["by_size"] = sizes
         out["variants"].append(v)
         s3 = v["3m"]
         if s3:
-            print(f"   {name:<45} n={s3['n']:>5} · 3m vs S&P media {s3['excess']:+.1%} mediana {s3['median_ex']:+.1%} · bate {s3['beat']:.0%}")
+            print(f"   {name:<45} n={s3['n']:>5} · 3m vs S&P med {s3['median_ex']:+.1%} bate {s3['beat']:.0%} · vs R2000 med {s3.get('median_r2k', 0):+.1%} bate {s3.get('beat_r2k', 0):.0%}")
     # La mejor variante "robusta": mediana > 0, bate > 52% y positiva en la mayoría de años
     best = None
     for v in out["variants"]:
@@ -270,8 +300,9 @@ def run():
         if not s3 or s3["n"] < 50:
             continue
         yrs = v["by_year"].values()
-        robust = s3["median_ex"] > 0 and s3["beat"] > 0.52 and sum(y["excess"] > 0 for y in yrs) >= max(1, len(yrs) - 1)
-        if robust and (best is None or s3["median_ex"] > best["3m"]["median_ex"]):
+        med, beat = s3.get("median_r2k", s3["median_ex"]), s3.get("beat_r2k", s3["beat"])
+        robust = med > 0 and beat > 0.52 and sum(y["excess"] > 0 for y in yrs) >= max(1, len(yrs) - 1)
+        if robust and (best is None or med > best["3m"].get("median_r2k", best["3m"]["median_ex"])):
             best = v
     out["best"] = best["name"] if best else None
     print(f"🏆 Mejor variante robusta: {out['best']}")

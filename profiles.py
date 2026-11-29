@@ -21,8 +21,10 @@ import pandas as pd
 import radar
 
 OUT = os.path.join(radar.DATA_DIR, "profiles.csv")
-WORKERS = 6
+WORKERS = 4
 RETRIES = 3
+TIME_BUDGET_MIN = 320          # GitHub corta a las 6 h: guarda lo hecho y sigue la semana siguiente
+MARKETS = ("Acciones", "España", "Europa")
 
 FIELDS = {
     "floatShares": "float_shares", "sharesOutstanding": "shares_out", "sharesShort": "shares_short",
@@ -36,6 +38,7 @@ FIELDS = {
     "trailingPE": "pe", "forwardPE": "pe_fwd", "priceToSalesTrailing12Months": "ps", "beta": "beta",
     "sector": "sector", "industry": "industry", "country": "country", "averageVolume": "avg_volume",
     "dateShortInterest": "short_date", "longBusinessSummary": "summary", "website": "website",
+    "longName": "long_name", "currency": "currency",
 }
 PCT = {"short_pct_float", "inst_pct", "insider_pct", "rev_growth", "eps_growth", "gross_margin", "op_margin", "profit_margin"}
 
@@ -69,24 +72,47 @@ def fetch(ticker):
 
 
 def run():
-    tickers = [a["ticker"] for a in radar.load_universe() if a["market"] == "Acciones"]
-    print(f"🗂️  Fichas de empresa · {len(tickers)} acciones")
+    t0 = time.time()
+    tickers = [a["ticker"] for a in radar.load_universe() if a["market"] in MARKETS]
+    old = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame(columns=["ticker", "updated"])
+    # Primero las que no tienen ficha, luego las más antiguas
+    age = dict(zip(old["ticker"], old["updated"].astype(str)))
+    tickers.sort(key=lambda t: age.get(t, "0000"))
+    print(f"🗂️  Fichas de empresa · {len(tickers)} acciones ({sum(t not in age for t in tickers)} sin ficha)")
     rows, done = [], 0
     with ThreadPoolExecutor(WORKERS) as ex:
-        futs = {ex.submit(fetch, t): t for t in tickers}
-        for f in as_completed(futs):
-            r = f.result()
-            done += 1
-            if r:
-                rows.append(r)
-            if done % 100 == 0:
-                print(f"  {done}/{len(tickers)} · {len(rows)} ok")
+        futs = {}
+        it = iter(tickers)
+        for t in it:
+            futs[ex.submit(fetch, t)] = t
+            if len(futs) >= WORKERS * 4:
+                break
+        while futs:
+            for f in as_completed(list(futs)):
+                futs.pop(f)
+                r = f.result()
+                done += 1
+                if r:
+                    r["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    rows.append(r)
+                if done % 200 == 0:
+                    print(f"  {done}/{len(tickers)} · {len(rows)} ok · {(time.time() - t0) / 60:.0f} min")
+                    save(old, rows)
+                if (time.time() - t0) / 60 < TIME_BUDGET_MIN:
+                    nxt = next(it, None)
+                    if nxt:
+                        futs[ex.submit(fetch, nxt)] = nxt
+                break
+    save(old, rows)
+    print(f"✅ {OUT}: {len(rows)} fichas actualizadas en {(time.time() - t0) / 60:.0f} min")
+
+
+def save(old, rows):
     if not rows:
-        raise SystemExit("Sin datos")
-    df = pd.DataFrame(rows)
-    df["updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        return
+    new = pd.DataFrame(rows)
+    df = pd.concat([old[~old["ticker"].isin(new["ticker"])], new], ignore_index=True)
     df.to_csv(OUT, index=False)
-    print(f"✅ {OUT}: {len(df)} fichas ({len(df) / len(tickers):.0%})")
 
 
 if __name__ == "__main__":

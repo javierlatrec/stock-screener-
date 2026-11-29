@@ -28,7 +28,8 @@ import requests
 
 DATA_DIR = "data"
 OUT_JSON = os.path.join(DATA_DIR, "intel.json")
-RADAR_JSON = os.path.join(DATA_DIR, "radar.json")
+RADAR_JSON = os.path.join("docs", "data", "radar.json")
+PROFILES_CSV = os.path.join(DATA_DIR, "profiles.csv")
 UNIVERSE_FULL = os.path.join(DATA_DIR, "universe_full.csv")
 
 UA_BROWSER = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -97,7 +98,8 @@ def download(tickers, period="2y"):
 # ═══════════════════════════════════════════════════════════════════
 # 1. RÉGIMEN + PULSO
 # ═══════════════════════════════════════════════════════════════════
-PULSE = [("^GSPC", "S&P 500"), ("^NDX", "Nasdaq 100"), ("^RUT", "Russell 2000"),
+PULSE = [("^GSPC", "S&P 500"), ("^NDX", "Nasdaq 100"), ("^RUT", "Russell 2000"), ("^IBEX", "Ibex 35"),
+         ("^STOXX50E", "Euro Stoxx 50"),
          ("BTC-USD", "Bitcoin"), ("GC=F", "Oro ($/onza)"), ("CL=F", "Petróleo WTI"), ("^VIX", "VIX (miedo)"),
          ("^TNX", "Bono EE.UU. 10 años (%)")]
 
@@ -385,13 +387,22 @@ def catalysts(radar):
 # ═══════════════════════════════════════════════════════════════════
 # 7. SHORT SQUEEZE
 # ═══════════════════════════════════════════════════════════════════
+def _profiles():
+    try:
+        df = pd.read_csv(PROFILES_CSV)
+        return {r["ticker"]: r for r in df.to_dict("records")}
+    except Exception:
+        return {}
+
+
 def squeeze(radar):
     """Nota de squeeze 0-100: combustible (short, días para cubrir, float) + chispa (precio y volumen)."""
     out = []
+    prof = _profiles()
     for r in radar.get("results", []):
         if r.get("market") != "Acciones":
             continue
-        p = r.get("profile") or {}
+        p = prof.get(r["ticker"]) or {}
         sp = _f(p.get("short_pct_float")) or _f(r.get("short_pct"))
         if sp is None or sp < 10:
             continue
@@ -462,6 +473,50 @@ def macro():
         raise RuntimeError("calendario no disponible")
     out.sort(key=lambda x: x["date"])
     return out
+
+
+CNMV_URLS = ["https://www.cnmv.es/DocPortal/Posiciones-Cortas/NetShortPositions.xls",
+             "https://www.cnmv.es/Portal/Consultas/EE/PosicionesCortas.aspx?lang=es"]
+
+
+def cnmv_shorts():
+    """Posiciones cortas netas ≥ 0,5% publicadas por la CNMV (empresas españolas)."""
+    from io import BytesIO, StringIO
+    last = None
+    for url in CNMV_URLS:
+        try:
+            r = _get(url, timeout=40)
+            if url.endswith(".xls"):
+                sheets = pd.read_excel(BytesIO(r.content), sheet_name=None)
+                tables = list(sheets.values())
+            else:
+                tables = pd.read_html(StringIO(r.text))
+            for t in tables:
+                cols = {c: str(c).lower() for c in t.columns}
+                ce = next((c for c, l in cols.items() if "emisor" in l or "issuer" in l or "sociedad" in l), None)
+                ch = next((c for c, l in cols.items() if "tenedor" in l or "holder" in l or "titular" in l), None)
+                cp = next((c for c, l in cols.items() if "%" in l or "posici" in l or "position" in l), None)
+                cd = next((c for c, l in cols.items() if "fecha" in l or "date" in l), None)
+                if not (ce and ch and cp):
+                    continue
+                rows = []
+                for _, x in t.iterrows():
+                    try:
+                        pctv = float(str(x[cp]).replace(",", ".").replace("%", ""))
+                    except ValueError:
+                        continue
+                    rows.append({"company": str(x[ce]).strip(), "holder": str(x[ch]).strip(), "pct": pctv,
+                                 "date": str(x[cd])[:10] if cd else ""})
+                if rows:
+                    agg = {}
+                    for x in rows:
+                        a = agg.setdefault(x["company"], {"company": x["company"], "total": 0.0, "holders": []})
+                        a["total"] = round(a["total"] + x["pct"], 2)
+                        a["holders"].append({"holder": x["holder"], "pct": x["pct"], "date": x["date"]})
+                    return sorted(agg.values(), key=lambda a: -a["total"])
+        except Exception as e:
+            last = e
+    raise RuntimeError(f"CNMV no disponible ({last})")
 
 
 def feargreed():
@@ -593,6 +648,7 @@ def run(prices=None, fetchers=None):
         "squeeze": section("Short squeeze", lambda: squeeze(radar)),
         "macro": section("Calendario macro", f.get("macro", macro)),
         "feargreed": section("Miedo y codicia", f.get("feargreed", feargreed)),
+        "cnmv": section("Cortos CNMV", f.get("cnmv", cnmv_shorts)),
         "congress": section("Congresistas", f.get("congress", congress)),
         "crypto": section("Cripto derivados", f.get("crypto", crypto)),
     }

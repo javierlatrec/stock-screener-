@@ -29,7 +29,7 @@ import pandas as pd
 
 DATA_DIR      = "data"
 UNIVERSE_FULL = os.path.join(DATA_DIR, "universe_full.csv")
-OUT_JSON      = os.path.join(DATA_DIR, "radar.json")
+OUT_JSON      = os.path.join("docs", "data", "radar.json")   # lo lee la web directamente
 HIST_JSON     = os.path.join(DATA_DIR, "radar_history.json")
 
 PERIOD        = "3y"
@@ -40,7 +40,7 @@ REPEAT_DAYS   = 10     # no repetir la misma señal antes de N días
 HISTORY_DAYS  = 180    # ventana del historial que se muestra
 
 # Small caps extra (no están en el S&P 500): se eligen por liquidez cada 7 días
-INCLUDE_SMALLCAPS = True
+INCLUDE_SMALLCAPS = False   # sustituido por universe_ext.py (todas las acciones de EE.UU.)
 SMALL_CSV         = os.path.join(DATA_DIR, "universe_small.csv")
 SMALL_MAX         = 700
 SMALL_MIN_PRICE   = 2.0
@@ -93,6 +93,11 @@ def _round(v, n=4):
 
 
 def tv_symbol(ticker, market):
+    try:
+        import universe_ext
+        return universe_ext.tv_symbol(ticker, market)
+    except Exception:
+        pass
     if market == "Materias primas":
         return COMMODITIES.get(ticker, ("", ticker))[1]
     if ticker.endswith("-USD"):
@@ -108,7 +113,7 @@ PROFILES_CSV = os.path.join(DATA_DIR, "profiles.csv")
 PROFILE_KEYS = ["float_shares", "shares_short", "days_to_cover", "short_pct_float", "short_change", "short_date",
                 "inst_pct", "insider_pct", "rec_key", "rec_mean", "n_analysts", "target_mean", "target_high",
                 "target_low", "rev_growth", "eps_growth", "gross_margin", "profit_margin", "debt_eq", "fcf",
-                "cash", "pe", "pe_fwd", "ps", "market_cap", "industry", "country", "next_earnings", "updated"]
+                "cash", "pe", "pe_fwd", "ps", "market_cap", "industry", "country", "next_earnings", "updated", "long_name"]
 
 
 SUMMARIES = {}
@@ -174,6 +179,21 @@ def load_universe():
                                    "sector": "Small cap", "small": True})
         except Exception as e:
             print(f"  ⚠️  Small caps no disponibles hoy: {e}")
+    # Universo ampliado: todas las de EE.UU., España, Europa, top 100 cripto, ETFs y futuros
+    try:
+        import universe_ext
+        ext = universe_ext.load()
+        known = {a["ticker"] for a in assets}
+        sp500 = set(known)
+        for r in ext.itertuples():
+            if r.ticker in known:
+                continue
+            assets.append({"ticker": r.ticker, "name": r.name if isinstance(r.name, str) else r.ticker,
+                           "market": r.market, "sector": r.group if r.market != "Acciones" else "",
+                           "group": r.group, "small": r.market == "Acciones" and r.ticker not in sp500})
+            known.add(r.ticker)
+    except Exception as e:
+        print(f"  ⚠️  Universo ampliado no disponible: {e}")
     # Empresas con compras recientes de insiders (del último intel.json): que tengan ficha y plan
     try:
         with open(os.path.join(DATA_DIR, "intel.json")) as f:
@@ -206,10 +226,17 @@ def load_universe():
             a["next_earnings"] = p["next_earnings"]
         if p.get("industry") and not a.get("industry"):
             a["industry"] = p["industry"]
+        if p.get("long_name") and (not a.get("name") or a["name"] == a["ticker"] or a["name"].isupper()):
+            a["name"] = p["long_name"]
         if not a.get("summary") and SUMMARIES.get(a["ticker"]):
             a["summary"] = SUMMARIES[a["ticker"]]
+    known = {a["ticker"] for a in assets}
     for t, (name, _) in COMMODITIES.items():
-        assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
+        if t not in known:
+            assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
+    for a in assets:
+        if a["market"] == "Acciones" and not a.get("sector") and a.get("profile") and a["profile"].get("industry"):
+            a["sector"] = a["profile"]["industry"]
     return assets
 
 
@@ -259,17 +286,24 @@ def build_smallcaps(known):
 
 
 def download_prices(tickers):
+    import time
     import yfinance as yf
     out = {}
     tickers = list(dict.fromkeys(tickers))
     for i in range(0, len(tickers), BATCH):
         batch = tickers[i:i + BATCH]
-        print(f"  ⬇️  Descargando {i + 1}-{i + len(batch)} de {len(tickers)}")
-        try:
-            data = yf.download(batch, period=PERIOD, interval="1d", group_by="ticker",
-                               auto_adjust=True, progress=False, threads=True)
-        except Exception as e:
-            print(f"  ❌ Error en lote: {e}")
+        print(f"  ⬇️  Descargando {i + 1}-{i + len(batch)} de {len(tickers)} · {len(out)} ok")
+        data = None
+        for k in range(4):
+            try:
+                data = yf.download(batch, period=PERIOD, interval="1d", group_by="ticker",
+                                   auto_adjust=True, progress=False, threads=True)
+                if data is not None and not data.empty:
+                    break
+            except Exception as e:
+                print(f"    reintento {k + 1}: {str(e)[:80]}")
+            time.sleep(15 * (k + 1))   # Yahoo limita: esperar cada vez más
+        if data is None or data.empty:
             continue
         for t in batch:
             try:
@@ -279,6 +313,7 @@ def download_prices(tickers):
                     out[t] = sub
             except Exception:
                 pass
+        time.sleep(2)
     return out
 
 
@@ -348,10 +383,13 @@ def compute_metrics(df, bench_close=None):
             rs6 = float((1 + mom6) / (b.iloc[-1] / b.iloc[-127]) - 1)
 
     vol20 = float(v.iloc[-21:-1].mean()) if has_vol else 0.0
-    sp = c.iloc[-120:].iloc[::2]
-    spark = [round(float(x / sp.iloc[-1]), 4) for x in sp]
+    sp = c.iloc[-120:].iloc[::3]
+    lo, hi = float(sp.min()), float(sp.max())
+    ALPH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    spark = "".join(ALPH[int(round((float(x) - lo) / (hi - lo) * 61)) if hi > lo else 30] for x in sp)
+    p6m = float(last / sp.iloc[0] - 1)
     return {
-        "spark": spark,
+        "spark": spark, "p6m": p6m,
         "chg1d": float(last / c.iloc[-2] - 1),
         "perf_1w": float(last / c.iloc[-6] - 1), "perf_1m": float(last / c.iloc[-22] - 1),
         "perf_3m": mom3, "perf_1y": float(last / c.iloc[-253] - 1) if n > 253 else None,
@@ -540,7 +578,7 @@ def update_history(results, prices, today):
                 continue
             entries.append({"date": today, "ticker": r["ticker"], "market": r["market"],
                             "side": side, "score": r[key], "price": r["price"],
-                            "setup": r["setup_long"] if side == "LARGO" else r["setup_short"]})
+                            "setup": r.get("setup_long") if side == "LARGO" else r.get("setup_short")})
 
     # Rentabilidad actual de cada señal
     spy = prices.get("SPY")
@@ -612,11 +650,12 @@ def send_alerts(results, today):
     new.sort(key=lambda x: -x[0][x[2]])
     lines = ["🎯 <b>Radar · ideas nuevas</b>"]
     for r, side, key, setup, reasons in new[:10]:
-        stop = r["stop_long"] if side == "LARGO" else r["stop_short"]
+        atr = r.get("atr_pct") or 0
+        stop = r["price"] * (1 - 2.5 * atr) if side == "LARGO" else r["price"] * (1 + 2.5 * atr)
         icon = "🟢" if side == "LARGO" else "🔴"
-        lines.append(f"\n{icon} <b>{r['ticker']}</b> {side} {r[key]}/100 · {r[setup] or ''}"
+        lines.append(f"\n{icon} <b>{r['ticker']}</b> {side} {r[key]}/100 · {r.get(setup) or ''}"
                      f"\n   Precio {r['price']:.2f} · stop {stop:.2f}"
-                     f"\n   " + " · ".join((r[reasons] or [])[:3]))
+                     f"\n   " + " · ".join((r.get(reasons) or [])[:3]))
     if send_telegram("\n".join(lines)):
         with open(ALERTED_JSON, "w") as f:
             json.dump(alerted, f)
@@ -626,16 +665,16 @@ def run(prices=None):
     assets = load_universe()
     print(f"🎯 Radar de asimétricos · {len(assets)} activos")
     if prices is None:
-        prices = download_prices([a["ticker"] for a in assets] + ["SPY", "BTC-USD"])
-    spy = prices.get("SPY", {}).get("Close") if "SPY" in prices else None
-    btc = prices["BTC-USD"]["Close"] if "BTC-USD" in prices else None
+        prices = download_prices(["SPY", "BTC-USD", "^IBEX", "^STOXX50E"] + [a["ticker"] for a in assets])
+    BENCH = {"Acciones": "SPY", "ETFs": "SPY", "Cripto": "BTC-USD", "España": "^IBEX", "Europa": "^STOXX50E"}
+    bclose = {m: prices[t]["Close"] for m, t in BENCH.items() if t in prices}
 
     rows = []
     for a in assets:
         df = prices.get(a["ticker"])
         if df is None:
             continue
-        bench = btc if a["market"] == "Cripto" and a["ticker"] != "BTC-USD" else (spy if a["market"] == "Acciones" else None)
+        bench = None if a["ticker"] in ("BTC-USD", "SPY") else bclose.get(a["market"])
         try:
             m = compute_metrics(df, bench)
         except Exception as e:
@@ -698,9 +737,16 @@ def run(prices=None):
             "perf_3m": _round(m["perf_3m"]), "perf_1y": _round(m["perf_1y"]), "rel_vol": _round(m["rel_vol"], 2),
             "from_high52": _round(m["from_high52"]), "from_low52": _round(m["from_low52"]),
             "new_high": m["new_high"], "new_low": m["new_low"], "small": bool(a.get("small")), "above50": m["above50"],
-            "profile": a.get("profile"), "spark": m["spark"],
-            "summary": (a.get("summary") or "")[:700] or None,
+            "spark": m["spark"], "p6m": _round(m["p6m"]), "group": a.get("group", ""),
+            "dtc": _round((a.get("profile") or {}).get("days_to_cover"), 1),
+            "float_m": _round(((a.get("profile") or {}).get("float_shares") or 0) / 1e6, 1) or None,
         })
+        if side == "NEUTRAL" and max(ls, ss) < 40:
+            for k in ("reasons_long", "reasons_short", "warn_long", "warn_short"):
+                results[-1][k] = []
+        results[-1] = {k: v for k, v in results[-1].items()
+                       if not (v is None or v is False or (isinstance(v, (str, list)) and len(v) == 0))
+                       and k not in ("stop_long", "stop_short", "stop_pct", "market_cap")}
 
     now = datetime.now(timezone.utc)
     today = now.strftime("%Y-%m-%d")
@@ -717,9 +763,9 @@ def run(prices=None):
         "history": history[:300],
         "history_stats": hstats,
     }
-    os.makedirs(DATA_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     with open(OUT_JSON, "w") as f:
-        json.dump(out, f)
+        json.dump(out, f, separators=(",", ":"))
     print(f"✅ {len(results)} activos · {out['count_long']} largos · {out['count_short']} cortos → {OUT_JSON}")
     for side, key in (("LARGO", "long_score"), ("CORTO", "short_score")):
         top = sorted([r for r in results if r["side"] == side], key=lambda r: -r[key])[:5]

@@ -17,6 +17,7 @@ Uso:    python3 backtest_radar.py     (tarda ~10-20 min; workflow semanal)
 import json
 import os
 import re
+import zlib
 from datetime import datetime, timezone
 
 import numpy as np
@@ -63,12 +64,19 @@ def stats(rows, key):
             "beat": round(float((ex > 0).mean()), 3)}
 
 
+MAX_ASSETS = 2500   # con ~6.500 activos el backtest tardaría horas: muestra fija y reproducible
+
+
 def run(prices=None):
     assets = radar.load_universe()
+    if len(assets) > MAX_ASSETS:
+        core = [a for a in assets if not a.get("small")]
+        rest = sorted([a for a in assets if a.get("small")], key=lambda a: zlib.crc32(a["ticker"].encode()))
+        assets = core + rest[:max(0, MAX_ASSETS - len(core))]
     by_t = {a["ticker"]: a for a in assets}
     if prices is None:
         radar.PERIOD = PERIOD
-        prices = radar.download_prices([a["ticker"] for a in assets] + ["SPY", "BTC-USD"])
+        prices = radar.download_prices(["SPY", "BTC-USD"] + [a["ticker"] for a in assets])
     spy = prices["SPY"]["Close"]
     btc = prices["BTC-USD"]["Close"] if "BTC-USD" in prices else None
 

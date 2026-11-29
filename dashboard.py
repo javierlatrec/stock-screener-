@@ -25,19 +25,67 @@ def load(name, default):
         return default
 
 
+WEB_DATA = os.path.join("docs", "data")
+
+
+def _clean(v):
+    if v is None:
+        return None
+    if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))):
+        return None
+    return v
+
+
+def write_details():
+    """Ficha de empresa + resumen del negocio, repartidas por letra (la web solo baja la que necesita)."""
+    import pandas as pd
+    det = {}
+    try:
+        uf = pd.read_csv(os.path.join(DATA_DIR, "universe_full.csv"))
+        for r in uf.to_dict("records"):
+            if isinstance(r.get("long_summary"), str):
+                det.setdefault(r["ticker"], {})["s"] = r["long_summary"][:700]
+    except Exception:
+        pass
+    keys = ["float_shares", "shares_short", "days_to_cover", "short_pct_float", "short_change", "short_date", "inst_pct",
+            "insider_pct", "rec_key", "rec_mean", "n_analysts", "target_mean", "rev_growth", "eps_growth", "profit_margin",
+            "debt_eq", "pe", "pe_fwd", "market_cap", "industry", "country", "website", "long_name", "updated", "currency"]
+    try:
+        pf = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"))
+        for r in pf.to_dict("records"):
+            d = det.setdefault(r["ticker"], {})
+            d["p"] = {k: _clean(r.get(k)) for k in keys if _clean(r.get(k)) is not None}
+            if isinstance(r.get("summary"), str):
+                d["s"] = r["summary"][:700]
+    except Exception:
+        pass
+    shards = {}
+    for t, d in det.items():
+        k = t[0].upper() if t[0].isalnum() else "_"
+        shards.setdefault(k, {})[t] = d
+    os.makedirs(os.path.join(WEB_DATA, "detail"), exist_ok=True)
+    for k, v in shards.items():
+        with open(os.path.join(WEB_DATA, "detail", f"{k}.json"), "w") as f:
+            json.dump(v, f, separators=(",", ":"), default=str)
+    print(f"  fichas: {len(det)} empresas en {len(shards)} archivos")
+
+
 def build():
-    radar = load("radar.json", {"results": [], "history": [], "history_stats": {}})
-    intel = load("intel.json", {})
-    summary = load("signals_summary.json", {})
-    data = {"radar": radar, "intel": intel, "bt": load("radar_backtest.json", {}), "bi": load("insider_backtest.json", {}), "cb": {
-        "date": summary.get("scan_date_human"), "active": summary.get("total_active"),
-        "carvana": summary.get("total_carvana_setups"), "hunter": summary.get("total_carvana_hunter")}}
-    js = json.dumps(data, default=str).replace("</", "<\\/")
-    html = TEMPLATE.replace("__DATA__", js).replace("__PWD__", hashlib.sha256(PASSWORD.encode()).hexdigest())
-    os.makedirs("docs", exist_ok=True)
+    os.makedirs(WEB_DATA, exist_ok=True)
+    for src, dst in (("intel.json", "intel.json"), ("radar_backtest.json", "bt.json"), ("insider_backtest.json", "bi.json")):
+        with open(os.path.join(WEB_DATA, dst), "w") as f:
+            json.dump(load(src, {}), f, separators=(",", ":"), default=str)
+    if not os.path.exists(os.path.join(WEB_DATA, "radar.json")):
+        legacy = load("radar.json", {"results": []})
+        with open(os.path.join(WEB_DATA, "radar.json"), "w") as f:
+            json.dump(legacy, f, separators=(",", ":"))
+    write_details()
+    from datetime import datetime
+    version = datetime.now().strftime("%Y%m%d%H%M")
+    html = TEMPLATE.replace("__VERSION__", version).replace("__PWD__", hashlib.sha256(PASSWORD.encode()).hexdigest())
     with open(OUT, "w") as f:
         f.write(html)
-    print(f"✅ {OUT} ({len(html) // 1024} KB)")
+    print(f"✅ {OUT} ({len(html) // 1024} KB) + datos en {WEB_DATA}/")
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -119,6 +167,7 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
   <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0E14" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M21 12h-4"/></svg></i>Radar</div>
   <nav id="nav"></nav>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <select id="mkt" onchange="setMkt(this.value)" aria-label="Mercado"></select>
     <input class="search" id="q" list="tickers" placeholder="Buscar ticker o empresa…" aria-label="Buscar ticker o empresa" onkeydown="if(event.key==='Enter')searchGo()" onchange="searchGo()">
     <datalist id="tickers"></datalist>
     <button class="themebtn" onclick="toggleTheme()" aria-label="Cambiar modo claro u oscuro" title="Modo claro / oscuro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -130,10 +179,8 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 <div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()"><div id="modalBody"></div></div>
 
 <script>
-const D = __DATA__;
-const PWD = "__PWD__";
-const R = D.radar || {}, I = D.intel || {};
-const RES = R.results || [];
+const PWD = "__PWD__", VERSION = "__VERSION__";
+let D = {}, R = {}, I = {}, RES = [], byT = {}, BT = {}, BI = {}, DET = {}, LOADED = {};
 // tema guardado (antes de pintar)
 try { const th = localStorage.getItem('radarTheme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 function toggleTheme() {
@@ -141,8 +188,7 @@ function toggleTheme() {
   document.documentElement.dataset.theme = t; try { localStorage.setItem('radarTheme', t); } catch (e) {} render();
 }
 const isLight = () => document.documentElement.dataset.theme === 'light';
-const BT = D.bt || {};
-const BI = D.bi || {};
+
 // Mismas reglas que insider_backtest.py, aplicadas a las compras de hoy
 function insiderVariants(x) {
   const r = byT[x.ticker] || byT[(x.ticker || '').replace('.', '-')] || {};
@@ -168,7 +214,7 @@ function btLine(side, score) {
   const good = x.beat > 0.5;
   return `<span class="chip" style="background:${good ? 'var(--upbg)' : 'var(--dnbg)'};color:${good ? 'var(--up)' : 'var(--dn)'}">Histórico notas así: batieron al S&amp;P a 3 meses el ${pct(x.beat)} de las veces</span>`;
 }
-const byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
+
 
 // ── utilidades ──
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -202,8 +248,55 @@ function searchGo() {
   const t = v.split(' ')[0].toUpperCase();
   if (openTicker(t)) { el.value = ''; return; }
   const m = RES.find(r => (r.name || '').toUpperCase().includes(v.toUpperCase()));
-  if (m) { openTicker(m.ticker); el.value = ''; } else { el.value = ''; el.placeholder = 'No está en el radar: ' + v; }
+  if (m) { openTicker(m.ticker); el.value = ''; return; }
+  el.value = ''; openTV(v.split(' ')[0].toUpperCase());
 }
+// Widgets de TradingView (funcionan con cualquier símbolo del mundo)
+function tvWidget(name, sym, h, extra) {
+  const cfg = Object.assign({symbol: sym, width: '100%', height: '100%', colorTheme: isLight() ? 'light' : 'dark', isTransparent: true, locale: 'es'}, extra || {});
+  return `<div style="height:${h}px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"><iframe title="${name}" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/embed-widget/${name}/?locale=es#${encodeURIComponent(JSON.stringify(cfg))}"></iframe></div>`;
+}
+function tvBlock(sym) {
+  return `<div class="row" style="margin-top:12px"><div class="grow" style="flex-basis:300px"><h3>Rating técnico (TradingView)</h3>${tvWidget('technical-analysis', sym, 420, {interval: '1D', showIntervalTabs: true})}</div>
+    <div class="grow" style="flex-basis:300px"><h3>Datos financieros (TradingView)</h3>${tvWidget('financials', sym, 420, {displayMode: 'regular'})}</div></div>
+    <h3 style="margin-top:12px">Perfil (TradingView)</h3>${tvWidget('symbol-profile', sym, 300)}`;
+}
+function watchBtn(sym) {
+  const on = watchHas(sym);
+  return `<button class="btn ${on ? 'on' : ''}" onclick="watchToggle('${esc(sym)}');this.outerHTML=watchBtn('${esc(sym)}')">${on ? '★ En mi watchlist' : '☆ Añadir a watchlist'}</button>`;
+}
+function openTV(sym) {
+  document.getElementById('modalBody').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+    <div><div class="num" style="font-size:24px;font-weight:700">${esc(sym)}</div><div class="small mut">No está en nuestro scan nocturno: datos y gráficos de TradingView. Si no lo encuentra, prueba con el formato BOLSA:TICKER (por ejemplo BME:SAN, XETR:SAP, NASDAQ:AAPL).</div></div>
+    <button class="btn" onclick="closeModal()" aria-label="Cerrar">✕</button></div>
+    <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap">${watchBtn(sym)}<a class="btn" href="${tvUrl(sym)}" target="_blank">Abrir en TradingView</a></div>
+    <div style="height:420px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(sym)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>
+    ${tvBlock(sym)}`;
+  document.getElementById('modal').classList.add('open');
+}
+
+// ── watchlist (guardada en este navegador) ──
+function watchList() { return ls('radarWatch', []); }
+function watchHas(s) { return watchList().includes(s); }
+function watchToggle(s) { const w = watchList(); lss('radarWatch', w.includes(s) ? w.filter(x => x !== s) : [...w, s]); if (view === 'hoy' || view === 'cartera') setTimeout(render, 0); }
+function watchHtml() {
+  const w = watchList();
+  if (!w.length) return '<div class="empty">Tu watchlist está vacía. Busca cualquier ticker arriba (acción, cripto, commodity, ETF…) y pulsa "☆ Añadir a watchlist".</div>';
+  return `<div class="card tw"><table><tr><th>Activo</th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Notas</th><th>Señales</th><th></th></tr>
+    ${w.map(sym => { const r = byT[sym];
+      if (!r) return `<tr class="click" onclick="openTV('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">fuera del scan · TradingView</div></td><td colspan="7" class="small mut">Pulsa para ver gráfico y datos</td><td><button class="btn" onclick="event.stopPropagation();watchToggle('${esc(sym)}')" aria-label="Quitar">✕</button></td></tr>`;
+      const sq = (sec('squeeze').data || []).find(x => x.ticker === sym), ins = (sec('insiders').data || []).find(x => x.ticker === sym);
+      const sig = [sq ? `<span class="tag C">Squeeze ${sq.score}</span>` : '', ins ? `<span class="tag L">Insiders</span>` : '', r.new_high ? '<span class="tag L">Máx. 52s</span>' : '', r.new_low ? '<span class="tag S">Mín. 52s</span>' : '', (r.rel_vol || 0) >= 2 ? `<span class="tag C">Vol ${num(r.rel_vol, 1)}x</span>` : ''].join(' ');
+      return `<tr class="click" onclick="openTicker('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">${esc(r.name || '')} · ${esc(r.market)}</div></td><td>${spark(r.spark, 90, 28)}</td><td>${px(r.price)}</td>
+        <td class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</td><td class="${cls(r.perf_1m)}">${pct(r.perf_1m, true)}</td><td class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</td>
+        <td>${badge(sym) || `<span class="small mut">L${r.long_score} · C${r.short_score}</span>`}</td><td>${sig.trim() || '—'}</td><td><button class="btn" onclick="event.stopPropagation();watchToggle('${esc(sym)}')" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</table></div>`;
+}
+
+// ── filtro global de mercado ──
+const MKTS = [['Todos', 'Todos los mercados'], ['Acciones', 'EE.UU.'], ['España', 'España'], ['Europa', 'Europa'], ['Cripto', 'Cripto'], ['Materias primas', 'Commodities'], ['ETFs', 'ETFs']];
+let MKT = ls('radarMkt', 'Todos');
+function setMkt(v) { MKT = v; lss('radarMkt', v); rf.market = v; render(); }
+const inMkt = r => MKT === 'Todos' || r.market === MKT;
 const ALIAS = {inicio: 'hoy', radar: 'ideas', sectores: 'mercado', noticias: 'mercado', catalizadores: 'mercado', insiders: 'dinero', squeeze: 'dinero'};
 let view = (location.hash || '#hoy').slice(1); view = ALIAS[view] || view;
 function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = ALIAS[v] || v; location.hash = view; render(); window.scrollTo(0, 0); }
@@ -221,7 +314,9 @@ function plan(r, side) {
   return {L, e, stop, rps, t1: L ? e + 2 * rps : e - 2 * rps, t2: L ? e + 3 * rps : e - 3 * rps, better: L ? e - 0.5 * atr : e + 0.5 * atr,
           u, value: u * e, risk: u * rps, capped, frac, st, mult};
 }
+const SPK = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 function spark(arr, w, h) {
+  if (typeof arr === 'string') arr = [...arr].map(ch => SPK.indexOf(ch));
   if (!arr || arr.length < 3) return '';
   const mn = Math.min(...arr), mx = Math.max(...arr), rg = mx - mn || 1;
   const pts = arr.map((v, i) => (i * w / (arr.length - 1)).toFixed(1) + ',' + (h - 2 - (v - mn) / rg * (h - 4)).toFixed(1)).join(' ');
@@ -234,7 +329,7 @@ function ideaCard(r, side) {
   const L = side === 'LARGO', sc = L ? r.long_score : r.short_score, p = plan(r, side), col = L ? 'var(--up)' : 'var(--dn)';
   const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
   return `<article class="card idea" onclick="openTrade('${esc(r.ticker)}','${side}')">
-    ${ring(sc, col)}<div title="Últimos 6 meses">${spark(r.spark, 120, 44)}<div class="small mut" style="text-align:center">6 meses ${pct(r.spark && r.spark.length ? 1 / r.spark[0] - 1 : null, true)}</div></div>
+    ${ring(sc, col)}<div title="Últimos 6 meses">${spark(r.spark, 120, 44)}<div class="small mut" style="text-align:center">6 meses ${pct(r.p6m, true)}</div></div>
     <div style="flex:1 1 260px;min-width:0">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="num" style="font-size:22px;font-weight:700">${esc(r.ticker)}</span>
       <span class="tag ${L ? 'L' : 'S'}">${side}</span><span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
@@ -248,7 +343,8 @@ function ideaCard(r, side) {
   </article>`;
 }
 
-function openTrade(t, side) {
+function openTrade(t, side) { if (!byT[t]) return; ensureDetail(t).then(() => openTradeNow(t, side)); }
+function openTradeNow(t, side) {
   const r = byT[t]; if (!r) return;
   const p = plan(r, side), L = p.L, col = L ? 'var(--up)' : 'var(--dn)', sc = L ? r.long_score : r.short_score;
   const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
@@ -290,8 +386,9 @@ function openTrade(t, side) {
     ${profileHtml(r, kv)}
     ${nws.length ? `<h3 style="margin-top:14px">Noticias</h3>${nws.map(n => `<div class="li"><span class="tag ${n.tag === 'POSITIVO' ? 'L' : n.tag === 'NEGATIVO' ? 'S' : n.tag === 'CATALIZADOR' ? 'C' : 'N'}">${n.tag}</span> <a href="${esc(n.url)}" target="_blank">${esc(n.title)}</a> <span class="small mut">${esc(n.source)} · ${esc(n.date)}</span></div>`).join('')}` : ''}
     <div class="small mut" style="margin-top:12px">${L ? 'Gestión: en el objetivo 1 vende la mitad y sube el stop a la entrada; el resto, a objetivo 2 o stop.' : 'Corto: necesitas cuenta con margen y acciones para préstamo (o compra puts). En el objetivo 1 cierra la mitad y baja el stop a la entrada.'} Precios del último cierre: confirma el precio real antes de entrar.</div>
-    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button><a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
-    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>`;
+    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button>${watchBtn(r.ticker)}<a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
+    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>
+    ${tvBlock(r.tv)}`;
   document.getElementById('modal').classList.add('open');
 }
 const REC = {strong_buy: 'Compra fuerte', buy: 'Compra', hold: 'Mantener', underperform: 'Peor que el mercado', sell: 'Venta', none: '—'};
@@ -334,8 +431,8 @@ function posRows() {
     return {...p, cur, pnl, pp, st};
   });
 }
-function exportPos() { const b = new Blob([JSON.stringify(ls('radarPortfolio', []))], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi_cartera.json'; a.click(); }
-function importPos(ev) { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { try { lss('radarPortfolio', JSON.parse(t)); render(); } catch (e) { alert('Archivo no válido'); } }); }
+function exportPos() { const b = new Blob([JSON.stringify({cartera: ls('radarPortfolio', []), watchlist: watchList()})], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mi_cartera.json'; a.click(); }
+function importPos(ev) { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { try { const j = JSON.parse(t); if (Array.isArray(j)) lss('radarPortfolio', j); else { lss('radarPortfolio', j.cartera || []); lss('radarWatch', j.watchlist || []); } render(); } catch (e) { alert('Archivo no válido'); } }); }
 function saveSettings() {
   lss('radarSettings', {capital: parseFloat(document.getElementById('sCap').value) || 0, risk: parseFloat(document.getElementById('sRisk').value) || 1,
        useRegime: document.getElementById('sReg').checked}); render();
@@ -389,7 +486,7 @@ function topIdeas(side, n, market) {
   return RES.filter(r => r.side === side && (!market || market === 'Todos' || r.market === market)).sort((a, b) => b[k] - a[k]).slice(0, n);
 }
 function bestIdeas(n) {
-  return RES.filter(r => r.side !== 'NEUTRAL').map(r => ({r, side: r.side, s: r.side === 'LARGO' ? r.long_score : r.short_score}))
+  return RES.filter(r => r.side !== 'NEUTRAL' && inMkt(r)).map(r => ({r, side: r.side, s: r.side === 'LARGO' ? r.long_score : r.short_score}))
     .sort((a, b) => b.s - a.s).slice(0, n);
 }
 function heat() {
@@ -410,7 +507,20 @@ function histStats() {
 }
 const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${byT[t].side === 'LARGO' ? 'L' : 'S'}">${byT[t].side} ${byT[t].side === 'LARGO' ? byT[t].long_score : byT[t].short_score}</span>` : '';
 
-// ── HOY: guía en 3 pasos ──
+// ── HOY ──
+function miniList(title, rows, fmt) {
+  return `<div class="card grow" style="flex-basis:260px"><h3>${title}</h3>${rows.length ? rows.map(r => `<div class="li" style="display:flex;justify-content:space-between;gap:8px;cursor:pointer" onclick="openTicker('${esc(r.ticker)}')">
+    <span><b>${esc(r.ticker)}</b> <span class="small mut">${esc((r.name || '').slice(0, 22))}</span></span><span style="display:flex;gap:8px;align-items:center">${spark(r.spark, 60, 20)}${fmt(r)}</span></div>`).join('') : '<div class="small mut">Nada hoy</div>'}</div>`;
+}
+function highlights() {
+  const base = RES.filter(r => inMkt(r) && (r.market !== 'Acciones' || r.price >= 2));
+  const vol = base.filter(r => (r.rel_vol || 0) >= 2.5).sort((a, b) => b.rel_vol - a.rel_vol).slice(0, 6);
+  const hi = base.filter(r => r.new_high).sort((a, b) => (b.perf_3m || 0) - (a.perf_3m || 0)).slice(0, 6);
+  const sq = (sec('squeeze').data || []).filter(x => x.stage === 'Encendido').slice(0, 6).map(x => byT[x.ticker] ? {...byT[x.ticker], _sq: x} : null).filter(Boolean);
+  return `<div class="row">${miniList('Volumen inusual', vol, r => `<b class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</b> <span class="small mut">${num(r.rel_vol, 1)}x</span>`)}
+    ${miniList('Nuevos máximos 52 semanas', hi, r => `<b class="${cls(r.perf_3m)}">${pct(r.perf_3m, true)}</b> <span class="small mut">3m</span>`)}
+    ${miniList('Squeeze encendido', sq, r => `<b class="acc">${r._sq.score}</b> <span class="small mut">${num(r._sq.short_pct, 0)}% short</span>`)}</div>`;
+}
 function validatedBlock() {
   const v = validatedInsiders(); if (!BI.best) return '';
   const st = biVar(BI.best)['3m'];
@@ -423,11 +533,13 @@ function vHoy() {
   return `<div class="stack">
     ${step(1, '¿Cómo está el mercado?')}${regimeBanner()}${thermometer()}${pulse()}
     ${validatedBlock()}
-    ${step(2, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
+    ${step(2, 'Tu watchlist')}${watchHtml()}
+    ${step(3, 'Destacados del día')}${highlights()}
+    ${step(4, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
     ${btWarn()}
     ${best.map(x => ideaCard(x.r, x.side)).join('') || '<div class="empty">Hoy no hay ideas con nota suficiente. No pasa nada: no operar también es una decisión.</div>'}
     <a onclick="go('ideas')" style="cursor:pointer">Ver todas las ideas →</a>
-    ${step(3, 'Tu cartera')}
+    ${step(5, 'Tu cartera')}
     ${pos.length ? `<div class="card">${(alerts.length ? alerts : pos).map(p => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.ticker)}</b> <span class="small mut">${p.side}</span><div>${p.st}</div></div><b class="${cls(p.pnl)}">${pct(p.pp, true)}</b></div>`).join('')}
       <div class="small mut" style="margin-top:6px">${alerts.length ? 'Estas posiciones necesitan que hagas algo.' : 'Todo en curso, no hay que hacer nada.'} <a onclick="go('cartera')" style="cursor:pointer">Ir a mi cartera →</a></div></div>`
       : '<div class="empty">No tienes posiciones. Cuando entres en una idea, pulsa "He entrado" en su ficha y aquí te dirá qué hacer cada día.</div>'}
@@ -435,18 +547,18 @@ function vHoy() {
 }
 
 // ── IDEAS ──
-let rf = {market: 'Todos', side: 'Ambos', min: 50, q: ''};
+let rf = {market: ls('radarMkt', 'Todos'), side: 'Ambos', min: 50, q: ''};
 function setRF(k, v) { rf[k] = v; render(); }
 function vIdeas() {
   const q = rf.q.trim().toUpperCase();
-  const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.sector === 'Small cap')) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)));
+  const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.small)) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)));
   const L = rf.side !== 'Cortos' ? base.filter(r => q || (r.side === 'LARGO' && r.long_score >= rf.min)).sort((a, b) => b.long_score - a.long_score).slice(0, 40) : [];
   const S = rf.side !== 'Largos' ? base.filter(r => q || (r.side === 'CORTO' && r.short_score >= rf.min)).sort((a, b) => b.short_score - a.short_score).slice(0, 40) : [];
   const H = (R.history || []).slice(0, 60);
   return `<div class="stack">${help('Ideas', `Cada activo recibe una nota de 0 a 100 para comprar (LARGO) o vender en corto (CORTO). ${R.total || 0} activos analizados.`,
       'La nota mezcla tendencia, entrada de dinero (volumen), compresión y ruptura, short interest y fundamentales. A partir de 60 es interesante; a partir de 75, fuerte. Pulsa una idea para ver el plan y cuántas acciones comprar según tu capital (se configura en Mi cartera).')}
     <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <label class="small mut">Mercado <select onchange="setRF('market',this.value)">${['Todos', 'Acciones', 'Small caps', 'Cripto', 'Materias primas'].map(v => `<option ${v === rf.market ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="small mut">Mercado <select onchange="setRF('market',this.value)">${['Todos', 'Acciones', 'Small caps', 'España', 'Europa', 'Cripto', 'Materias primas', 'ETFs'].map(v => `<option ${v === rf.market ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small mut">Tipo <select onchange="setRF('side',this.value)">${['Ambos', 'Largos', 'Cortos'].map(v => `<option ${v === rf.side ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small mut">Nota mínima <select onchange="setRF('min',+this.value)">${[50, 60, 70, 80].map(v => `<option ${v === rf.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <input placeholder="Buscar ticker…" value="${esc(rf.q)}" onchange="setRF('q',this.value)" style="width:150px" aria-label="Buscar ticker"></div>
@@ -462,7 +574,7 @@ function vIdeas() {
 
 let sc = 'volumen';
 function screenRows(kind) {
-  const st = RES.filter(r => r.market === 'Acciones' && r.price >= 2);
+  const st = RES.filter(r => inMkt(r) && (r.market !== 'Acciones' || r.price >= 2));
   const by = (arr, k, d) => arr.filter(r => r[k] !== null && r[k] !== undefined).sort((a, b) => d * (b[k] - a[k]));
   if (kind === 'volumen') return by(st.filter(r => (r.rel_vol || 0) >= 2), 'rel_vol', 1);
   if (kind === 'maximos') return by(st.filter(r => r.new_high), 'perf_3m', 1);
@@ -481,7 +593,7 @@ function vScreens() {
     suben: 'Las que más suben en la última sesión.', bajan: 'Las que más caen en la última sesión.',
     analistas: 'Recomendación de compra con al menos 5 analistas y más de un 20% hasta su precio objetivo medio.', fuerza: 'Las que más han subido en 12 meses: el momentum suele seguir.'};
   const rows = screenRows(sc).slice(0, 50);
-  return `<div class="stack">${help('Screens', 'Listas rápidas del día, como en Finviz, sobre las acciones del radar. Pulsa una fila para ver la ficha completa.')}
+  return `<div class="stack">${help('Screens', `Listas rápidas del día, como en Finviz. Mercado: <b>${esc((MKTS.find(m => m[0] === MKT) || [])[1] || MKT)}</b> (cámbialo arriba). Pulsa una fila para ver la ficha completa.`)}
     ${sub('sc', opts, sc)}<div class="small mut">${desc[sc]}</div>
     ${rows.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Vol. hoy</th><th>Short</th>${sc === 'analistas' ? '<th>Hasta objetivo</th>' : ''}<th>Radar</th></tr>
     ${rows.map(r => `<tr class="click" onclick="openTicker('${esc(r.ticker)}')"><td><b>${esc(r.ticker)}</b><div class="small mut">${esc(r.name || '')}</div></td><td>${spark(r.spark, 90, 28)}</td><td>${px(r.price)}</td>
@@ -552,6 +664,7 @@ let dt = 'insiders';
 function vDinero() {
   const opts = [['insiders', 'Directivos que compran'], ['fondos', 'Fondos que entran (13D)'], ['squeeze', 'Short squeeze']];
   if (avail('congress')) opts.push(['congreso', 'Congresistas']);
+  opts.push(['cnmv', 'Cortos España (CNMV)']);
   let body = '';
   if (dt === 'insiders') {
     const g = sec('insiders');
@@ -573,6 +686,11 @@ function vDinero() {
       ${g.data.map(x => `<tr class="click" onclick="openTicker('${esc(x.ticker)}')"><td><b>${esc(x.ticker)}</b><div class="small mut">${esc(x.name || '')}</div></td><td>${spark((byT[x.ticker] || {}).spark, 90, 28)}</td><td><b>${x.score}</b></td><td><span class="tag ${st[x.stage] || 'N'}">${esc(x.stage)}</span></td>
         <td>${num(x.short_pct, 1)}%</td><td>${x.days_to_cover === null || x.days_to_cover === undefined ? '—' : num(x.days_to_cover, 1)}</td><td>${x.float_m ? num(x.float_m, 1) + ' M' : '—'}</td>
         <td class="${cls(x.short_change)}">${x.short_change === null || x.short_change === undefined ? '—' : pct(x.short_change, true)}</td><td>${x.rel_vol ? num(x.rel_vol, 1) + 'x' : '—'}</td><td class="${cls(x.perf_1m)}">${pct(x.perf_1m, true)}</td><td>${badge(x.ticker) || '—'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Ningún candidato a squeeze hoy.</div>'}`;
+  } else if (dt === 'cnmv') {
+    const g = sec('cnmv');
+    body = `<div class="small mut">Posiciones cortas netas de fondos sobre empresas españolas, publicadas por la CNMV (solo las de 0,5% o más del capital). Muchos cortos + precio girando al alza = posible squeeze; muchos cortos sin giro = los bajistas suelen tener razón.</div>
+      ${g.ok ? `<div class="card tw"><table><tr><th>Empresa</th><th>Total en corto</th><th>Fondos</th></tr>${g.data.map(x => `<tr><td><b>${esc(x.company)}</b></td><td><b class="dn">${num(x.total, 2)}%</b></td>
+        <td class="small">${x.holders.map(h => `${esc(h.holder)} <span class="mut">${num(h.pct, 2)}%${h.date ? ' · ' + esc(h.date) : ''}</span>`).join('<br>')}</td></tr>`).join('')}</table></div>` : unavailable('cnmv', 'Cortos CNMV')}`;
   } else {
     const c = sec('congress');
     body = `<div class="card">${(c.data.most_bought || []).map(x => `<div class="li" style="display:flex;justify-content:space-between"><b>${esc(x.ticker)}${badge(x.ticker)}</b><span>${x.n} compras</span></div>`).join('')}</div>`;
@@ -603,20 +721,40 @@ function vCartera() {
     ${pos.map(p => `<tr><td><b>${esc(p.ticker)}</b><div class="small mut">${esc(p.date)}</div></td><td>${p.side}</td><td>${px(p.entry)}</td><td>${px(p.cur)}</td><td class="dn">${px(p.stop)}</td><td class="up">${px(p.t1)} / ${px(p.t2)}</td><td>${num(p.units, p.market === 'Acciones' ? 0 : 4)}</td>
     <td class="${cls(p.pnl)}">${p.pnl >= 0 ? '+' : '−'}${money(Math.abs(p.pnl))} (${pct(p.pp, true)})</td><td>${p.st}</td><td><button class="btn" onclick="delPos(${p.id})">Cerrar</button></td></tr>`).join('')}</table>
     <div class="small ${cls(tot)}" style="margin-top:8px">Total: ${tot >= 0 ? '+' : '−'}${money(Math.abs(tot))} · precios del último scan</div></div>` : '<div class="empty">Abre una idea y pulsa "He entrado" para seguirla aquí.</div>'}
-    <details class="card small mut"><summary style="cursor:pointer">Pasar la cartera a otro dispositivo</summary><div style="margin-top:8px">Se guarda en este navegador. <button class="btn" onclick="exportPos()">Exportar</button> y en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></details></div>`;
+    <h3>Mi watchlist</h3>${watchHtml()}
+    <details class="card small mut"><summary style="cursor:pointer">Pasar la cartera y la watchlist a otro dispositivo</summary><div style="margin-top:8px">Se guarda en este navegador. <button class="btn" onclick="exportPos()">Exportar</button> y en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></details></div>`;
 }
 
 const VIEWS = {hoy: vHoy, ideas: vIdeas, screens: vScreens, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
 function render() {
   if (!VIEWS[view]) view = 'hoy';
   renderNav();
+  const ms = document.getElementById('mkt');
+  if (ms) ms.innerHTML = MKTS.map(([v, l]) => `<option value="${v}" ${v === MKT ? 'selected' : ''}>${l}</option>`).join('');
   document.getElementById('scanDate').textContent = 'Datos del ' + ((R.scan_date_human || I.scan_date_human || '—').slice(0, 10));
   document.getElementById('app').innerHTML = VIEWS[view]();
   const dl = document.getElementById('tickers');
   if (dl && !dl.childElementCount) dl.innerHTML = RES.map(r => `<option value="${esc(r.ticker)} · ${esc(r.name || '')}"></option>`).join('');
 }
 window.addEventListener('hashchange', () => { let v = location.hash.slice(1); v = ALIAS[v] || v; if (v !== view && VIEWS[v]) { view = v; render(); } });
-render();
+async function getJSON(path, dflt) {
+  try { const r = await fetch(path + '?v=' + VERSION); if (!r.ok) throw 0; return await r.json(); } catch (e) { return dflt; }
+}
+async function init() {
+  document.getElementById('app').innerHTML = '<div class="empty">Cargando datos…</div>';
+  const [rad, intel, bt, bi] = await Promise.all([getJSON('data/radar.json', {results: []}), getJSON('data/intel.json', {}),
+    getJSON('data/bt.json', {}), getJSON('data/bi.json', {})]);
+  R = rad; I = intel; BT = bt; BI = bi; RES = R.results || [];
+  byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
+  render();
+}
+async function ensureDetail(t) {
+  const k = /^[A-Za-z0-9]/.test(t) ? t[0].toUpperCase() : '_';
+  if (!LOADED[k]) { Object.assign(DET, await getJSON('data/detail/' + k + '.json', {})); LOADED[k] = true; }
+  const r = byT[t], d = DET[t];
+  if (r && d) { r.profile = d.p || null; r.summary = d.s || null; if (d.p && d.p.long_name && (r.name === r.ticker || /^[A-Z0-9 .]+$/.test(r.name || ''))) r.name = d.p.long_name; }
+}
+init();
 </script>
 </body>
 </html>

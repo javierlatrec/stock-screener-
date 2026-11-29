@@ -1601,7 +1601,7 @@ def generate_html():
 
     # Cargar radar de asimétricos (opcional: solo si existe radar.json)
     radar_data = {"results": [], "history": [], "history_stats": {}}
-    radar_path = os.path.join(DATA_DIR, "radar.json")
+    radar_path = os.path.join(DATA_DIR, "radar_disabled.json")   # el radar vive en la web principal
     if os.path.exists(radar_path):
         try:
             with open(radar_path) as f:

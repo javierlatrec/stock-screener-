@@ -18,7 +18,7 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 90  # semanal + mensual + ETFs tarda más que antes
+    timeout-minutes: 300  # ~6.500 activos: el radar tarda bastante (corre de madrugada)
     steps:
       # 1. Descargar el repo
       - name: Checkout repo
