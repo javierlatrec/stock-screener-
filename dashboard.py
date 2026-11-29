@@ -29,7 +29,7 @@ def build():
     radar = load("radar.json", {"results": [], "history": [], "history_stats": {}})
     intel = load("intel.json", {})
     summary = load("signals_summary.json", {})
-    data = {"radar": radar, "intel": intel, "cb": {
+    data = {"radar": radar, "intel": intel, "bt": load("radar_backtest.json", {}), "cb": {
         "date": summary.get("scan_date_human"), "active": summary.get("total_active"),
         "carvana": summary.get("total_carvana_setups"), "hunter": summary.get("total_carvana_hunter")}}
     js = json.dumps(data, default=str).replace("</", "<\\/")
@@ -121,6 +121,17 @@ const D = __DATA__;
 const PWD = "__PWD__";
 const R = D.radar || {}, I = D.intel || {};
 const RES = R.results || [];
+const BT = D.bt || {};
+function btFor(side, score) {
+  const S = (BT.sides || {})[side]; if (!S) return null;
+  const b = S.buckets.find(x => score >= x.lo && (x.lo === 70 ? true : score < x.lo + 10) && (x.lo !== 0 || score < 40));
+  return b && b['3m'] && b['3m'].n >= 30 ? b['3m'] : null;
+}
+function btLine(side, score) {
+  const x = btFor(side, score); if (!x) return '';
+  const good = x.excess > 0;
+  return `<span class="chip" style="background:${good ? 'var(--upbg)' : 'var(--dnbg)'};color:${good ? 'var(--up)' : 'var(--dn)'}">Histórico notas así: ${pct(x.excess, true)} vs S&amp;P a 3 meses · acierto ${pct(x.hit)}</span>`;
+}
 const byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
 
 // ── utilidades ──
@@ -175,6 +186,7 @@ function ideaCard(r, side) {
       <span class="tag ${L ? 'L' : 'S'}">${side}</span><span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
       ${setup ? `<div class="acc" style="font-weight:600;font-size:13px;margin:5px 0">${esc(setup)}</div>` : ''}
       <div>${reasons.slice(0, 4).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.slice(0, 2).map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}</div>
+      <div>${btLine(side, sc)}</div>
     </div>
     <div class="plan"><div><span class="small mut">Entrada</span><b>${px(p.e)}</b></div><div><span class="small mut">Stop</span><b class="dn">${px(p.stop)}</b></div>
       <div><span class="small mut">Objetivo 2R</span><b class="up">${px(p.t1)}</b></div>
@@ -195,7 +207,7 @@ function openTrade(t, side) {
       <div style="display:flex;gap:14px;align-items:center">${ring(sc, col)}<div><div class="num" style="font-size:24px;font-weight:700">${esc(r.ticker)} <span class="tag ${L ? 'L' : 'S'}">${side}</span></div>
       <div class="mut small">${esc(r.name)} · ${esc(r.market)}${r.industry ? ' · ' + esc(r.industry) : ''}</div>${setup ? `<div class="acc" style="font-weight:600">${esc(setup)}</div>` : ''}</div></div>
       <button class="btn" onclick="closeModal()" aria-label="Cerrar">✕</button></div>
-    <div style="margin:12px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}</div>
+    <div style="margin:12px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}<div>${btLine(side, sc)}</div></div>
     <div class="row">
       <div class="grow" style="flex-basis:300px"><h3>Plan de operación</h3>
         ${kv('Entrada (cierre del último scan)', px(p.e))}${kv('Mejor entrada si ' + (L ? 'retrocede' : 'rebota') + ' a', px(p.better))}
@@ -310,7 +322,7 @@ function vHoy() {
 }
 
 // ── IDEAS ──
-let rf = {market: 'Todos', side: 'Ambos', min: 60, q: ''};
+let rf = {market: 'Todos', side: 'Ambos', min: 50, q: ''};
 function setRF(k, v) { rf[k] = v; render(); }
 function vIdeas() {
   const q = rf.q.trim().toUpperCase();
@@ -328,10 +340,23 @@ function vIdeas() {
     ${L.length ? `<h3>Para comprar (${L.length})</h3>${L.map(r => ideaCard(r, 'LARGO')).join('')}` : ''}
     ${S.length ? `<h3>Para vender en corto (${S.length})</h3>${S.map(r => ideaCard(r, 'CORTO')).join('')}` : ''}
     ${!L.length && !S.length ? '<div class="empty">Nada con estos filtros. Prueba a bajar la nota mínima.</div>' : ''}
-    <details class="card"><summary style="cursor:pointer"><b>¿Funcionan las ideas?</b> <span class="small mut">historial de señales pasadas</span></summary><div style="margin-top:10px">${histStats()}
+    ${validation()}
+    <details class="card"><summary style="cursor:pointer"><b>Seguimiento en vivo</b> <span class="small mut">qué han hecho las ideas que ha dado la web</span></summary><div style="margin-top:10px">${histStats()}
     ${H.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Ticker</th><th>Tipo</th><th>Setup</th><th>Nota</th><th>Días</th><th>Resultado</th><th>S&amp;P</th></tr>
     ${H.map(e => `<tr><td>${e.date}</td><td><b>${esc(e.ticker)}</b></td><td>${e.side}</td><td>${esc(e.setup || '')}</td><td>${e.score}</td><td>${e.days}</td><td class="${cls(e.ret)}">${pct(e.ret, true)}</td><td>${pct(e.spy_ret, true)}</td></tr>`).join('')}</table></div>` : ''}</div></details>
     <a class="small" href="senales.html">Ver también la tabla clásica de señales CB →</a></div>`;
+}
+
+function validation() {
+  if (!BT.sides) return `<div class="card"><h3>¿Funcionan las notas?</h3><div class="empty">El backtest aún no se ha ejecutado. Lánzalo en GitHub → Actions → "Radar Backtest" → Run workflow.</div></div>`;
+  const tbl = side => { const S = BT.sides[side]; return `<div class="grow" style="flex-basis:340px"><h3 class="${side === 'LARGO' ? 'up' : 'dn'}">${side === 'LARGO' ? 'Compras' : 'Cortos'} · a 3 meses</h3>
+    <div class="tw"><table><tr><th>Nota</th><th>Casos</th><th>Media</th><th>vs S&amp;P</th><th>Acierto</th></tr>
+    ${S.buckets.filter(b => b['3m']).map(b => `<tr><td><b>${b.bucket}</b></td><td>${num(b['3m'].n, 0)}</td><td class="${cls(b['3m'].avg)}">${pct(b['3m'].avg, true)}</td><td class="${cls(b['3m'].excess)}"><b>${pct(b['3m'].excess, true)}</b></td><td>${pct(b['3m'].hit)}</td></tr>`).join('')}</table></div>
+    ${S.setups.length ? `<div class="small mut" style="margin-top:8px">Setups (nota ≥ 50): ${S.setups.map(x => `<b class="${cls(x['3m'].excess)}">${esc(x.setup)} ${pct(x['3m'].excess, true)}</b>`).join(' · ')}</div>` : ''}
+    ${S.factors.length ? `<div class="small mut" style="margin-top:6px">Lo que más suma: ${S.factors.slice(0, 3).map(f => esc(f.factor.replace(/#/g, ''))).join(' · ')}<br>Lo que menos: ${S.factors.slice(-2).map(f => esc(f.factor.replace(/#/g, ''))).join(' · ')}</div>` : ''}</div>`; };
+  return `<div class="card"><h3>¿Funcionan las notas? Backtest de ${esc(BT.from)} a ${esc(BT.to)}</h3>
+    <div class="small mut" style="margin-bottom:10px">${num(BT.n_obs, 0)} casos: la nota recalculada en el pasado y lo que hizo el activo en los 3 meses siguientes. "vs S&amp;P" es lo que ganó (o en cortos, cayó) por encima del mercado: si es positivo y crece con la nota, la nota funciona. ${esc(BT.note || '')}</div>
+    <div class="row">${tbl('LARGO')}${tbl('CORTO')}</div></div>`;
 }
 
 // ── MERCADO: sectores · noticias · resultados ──
