@@ -146,17 +146,28 @@ def build_events(raw):
 # ═══════════════════════════════════════════════════════════════════
 # 3. RENTABILIDAD POSTERIOR
 # ═══════════════════════════════════════════════════════════════════
-def download_closes(tickers):
+def _dl(batch, tries=4):
     import yfinance as yf
-    closes = {}
-    tickers = list(dict.fromkeys(tickers))
-    for i in range(0, len(tickers), 200):
-        batch = tickers[i:i + 200]
-        print(f"  ⬇️  precios {i + 1}-{i + len(batch)} de {len(tickers)}")
+    for k in range(tries):
         try:
-            data = yf.download([x.replace(".", "-") for x in batch], start=START - timedelta(days=120),
-                               interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=True)
-        except Exception:
+            data = yf.download([x.replace(".", "-") for x in batch], start=START - timedelta(days=120), interval="1d",
+                               group_by="ticker", auto_adjust=True, progress=False, threads=False)
+            if data is not None and not data.empty:
+                return data
+        except Exception as e:
+            print(f"    reintento {k + 1}: {str(e)[:80]}")
+        time.sleep(20 * (k + 1))       # Yahoo limita: esperar cada vez más
+    return None
+
+
+def download_closes(tickers):
+    closes = {}
+    tickers = list(dict.fromkeys(["SPY"] + list(tickers)))
+    for i in range(0, len(tickers), 80):
+        batch = tickers[i:i + 80]
+        print(f"  ⬇️  precios {i + 1}-{i + len(batch)} de {len(tickers)}")
+        data = _dl(batch)
+        if data is None:
             continue
         for t in batch:
             try:
@@ -165,6 +176,10 @@ def download_closes(tickers):
                     closes[t] = s
             except Exception:
                 pass
+        time.sleep(3)
+    print(f"  ✅ precios de {len(closes)} de {len(tickers)} empresas")
+    if "SPY" not in closes:
+        raise SystemExit("Sin precios del S&P: Yahoo no responde, se reintentará la próxima semana")
     return closes
 
 
