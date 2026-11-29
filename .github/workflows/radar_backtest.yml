@@ -12,7 +12,7 @@ permissions:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -35,6 +35,10 @@ jobs:
       - name: Run radar backtest
         run: python backtest_radar.py
 
+      - name: Backtest de insiders
+        continue-on-error: true
+        run: python insider_backtest.py
+
       - name: Rebuild web
         run: python dashboard.py
 
@@ -42,7 +46,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add data/radar_backtest.json data/radar_bt_obs.csv.gz data/profiles.csv docs/index.html
+          git add data/radar_backtest.json data/radar_bt_obs.csv.gz data/profiles.csv data/insider_trades.csv.gz data/insider_backtest.json docs/index.html
           git diff --staged --quiet || git commit -m "🧪 Radar backtest $(date +'%Y-%m-%d')"
           git pull --rebase -X theirs origin main || true
           git push

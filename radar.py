@@ -174,6 +174,19 @@ def load_universe():
                                    "sector": "Small cap", "small": True})
         except Exception as e:
             print(f"  ⚠️  Small caps no disponibles hoy: {e}")
+    # Empresas con compras recientes de insiders (del último intel.json): que tengan ficha y plan
+    try:
+        with open(os.path.join(DATA_DIR, "intel.json")) as f:
+            ins = (json.load(f).get("insiders") or {}).get("data") or []
+        known = {a["ticker"] for a in assets}
+        for x in ins:
+            t = str(x.get("ticker", "")).upper()
+            if t and t not in known and t.replace(".", "").isalpha():
+                assets.append({"ticker": t.replace(".", "-"), "name": x.get("company") or t, "market": "Acciones",
+                               "sector": "Insider", "small": True})
+                known.add(t)
+    except Exception:
+        pass
     prof = load_profiles()
     for a in assets:
         p = prof.get(a["ticker"])
@@ -684,7 +697,7 @@ def run(prices=None):
             "chg1d": _round(m["chg1d"]), "perf_1w": _round(m["perf_1w"]), "perf_1m": _round(m["perf_1m"]),
             "perf_3m": _round(m["perf_3m"]), "perf_1y": _round(m["perf_1y"]), "rel_vol": _round(m["rel_vol"], 2),
             "from_high52": _round(m["from_high52"]), "from_low52": _round(m["from_low52"]),
-            "new_high": m["new_high"], "new_low": m["new_low"], "small": bool(a.get("small")),
+            "new_high": m["new_high"], "new_low": m["new_low"], "small": bool(a.get("small")), "above50": m["above50"],
             "profile": a.get("profile"), "spark": m["spark"],
             "summary": (a.get("summary") or "")[:700] or None,
         })

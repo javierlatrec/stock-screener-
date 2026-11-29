@@ -29,7 +29,7 @@ def build():
     radar = load("radar.json", {"results": [], "history": [], "history_stats": {}})
     intel = load("intel.json", {})
     summary = load("signals_summary.json", {})
-    data = {"radar": radar, "intel": intel, "bt": load("radar_backtest.json", {}), "cb": {
+    data = {"radar": radar, "intel": intel, "bt": load("radar_backtest.json", {}), "bi": load("insider_backtest.json", {}), "cb": {
         "date": summary.get("scan_date_human"), "active": summary.get("total_active"),
         "carvana": summary.get("total_carvana_setups"), "hunter": summary.get("total_carvana_hunter")}}
     js = json.dumps(data, default=str).replace("</", "<\\/")
@@ -142,6 +142,22 @@ function toggleTheme() {
 }
 const isLight = () => document.documentElement.dataset.theme === 'light';
 const BT = D.bt || {};
+const BI = D.bi || {};
+// Mismas reglas que insider_backtest.py, aplicadas a las compras de hoy
+function insiderVariants(x) {
+  const r = byT[x.ticker] || byT[(x.ticker || '').replace('.', '-')] || {};
+  const n = /^\d+$/.test(String(x.insiders)) ? +x.insiders : (x.kind === 'Compra en grupo' ? 2 : 1);
+  const cs = /CEO|CFO|PRES|COO|COB|CHAIRMAN/i.test(String(x.insiders)), v = x.value || 0, p = r.price || x.price || 0, grp = n >= 2;
+  const M = {'Compra ≥ 100.000 $': v >= 1e5, 'Compra ≥ 1 M$': v >= 1e6, 'Compra en grupo (2+ directivos)': grp, 'Grupo de 3+ directivos': n >= 3,
+    'Grupo con CEO/CFO': grp && cs, 'Grupo + momentum (sobre su media de 50)': grp && !!r.above50, 'Grupo + subida previa >10% en 1 mes': grp && (r.perf_1m || 0) > 0.10,
+    'Grupo tras caída >20% en 3 meses': grp && (r.perf_3m || 0) < -0.20, 'Grupo, acción ≥ 5 $': grp && p >= 5, 'Grupo ≥ 500.000 $ y acción ≥ 5 $': grp && v >= 5e5 && p >= 5};
+  return Object.keys(M).filter(k => M[k]);
+}
+const biVar = name => (BI.variants || []).find(v => v.name === name);
+function validatedInsiders() {
+  if (!BI.best) return [];
+  return (sec('insiders').data || []).filter(x => insiderVariants(x).includes(BI.best));
+}
 function btFor(side, score) {
   const S = (BT.sides || {})[side]; if (!S) return null;
   const b = S.buckets.find(x => score >= x.lo && (x.lo === 70 ? true : score < x.lo + 10) && (x.lo !== 0 || score < 40));
@@ -395,10 +411,18 @@ function histStats() {
 const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${byT[t].side === 'LARGO' ? 'L' : 'S'}">${byT[t].side} ${byT[t].side === 'LARGO' ? byT[t].long_score : byT[t].short_score}</span>` : '';
 
 // ── HOY: guía en 3 pasos ──
+function validatedBlock() {
+  const v = validatedInsiders(); if (!BI.best) return '';
+  const st = biVar(BI.best)['3m'];
+  return `${step('★', 'Señales con ventaja demostrada')}<div class="small mut">Compras de directivos que cumplen <b>${esc(BI.best)}</b>. En el backtest: mediana ${pct(st.median_ex, true)} vs S&amp;P a 3 meses, batiendo al mercado el ${pct(st.beat)} de las veces (${num(st.n, 0)} casos).</div>
+    ${v.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>6 meses</th><th>Empresa</th><th>Directivos</th><th>Importe</th><th>Fecha</th><th>Radar</th></tr>${v.map(x => { const r = byT[x.ticker];
+      return `<tr class="${r ? 'click' : ''}" ${r ? `onclick="openTicker('${esc(x.ticker)}')"` : ''}><td><b>${esc(x.ticker)}</b></td><td>${spark((r || {}).spark, 90, 28)}</td><td>${esc(x.company)}</td><td>${esc(x.insiders)}</td><td class="up">${money(x.value)}</td><td>${esc(x.traded)}</td><td>${r ? `<span class="small mut">L${r.long_score} · C${r.short_score}</span>` : '—'}</td></tr>`; }).join('')}</table></div>` : '<div class="empty">Hoy no hay compras que cumplan la variante validada.</div>'}`;
+}
 function vHoy() {
   const pos = posRows(), alerts = pos.filter(p => p.st !== 'En curso'), best = bestIdeas(5);
   return `<div class="stack">
     ${step(1, '¿Cómo está el mercado?')}${regimeBanner()}${thermometer()}${pulse()}
+    ${validatedBlock()}
     ${step(2, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
     ${btWarn()}
     ${best.map(x => ideaCard(x.r, x.side)).join('') || '<div class="empty">Hoy no hay ideas con nota suficiente. No pasa nada: no operar también es una decisión.</div>'}
@@ -471,6 +495,16 @@ function btWarn() {
   const bad = S.buckets.filter(b => b.lo >= 50 && b['3m'] && b['3m'].n >= 30 && b['3m'].excess < 0);
   return bad.length ? `<div class="card" style="border-color:var(--acc)"><b class="acc">Importante:</b> el backtest (2023-2026) dice que la nota técnica sola no bate al mercado. Úsala para filtrar y dar contexto; la decisión, mejor apoyada en insiders, squeeze con chispa y el gráfico. <a onclick="go('ideas')" style="cursor:pointer">Ver el backtest →</a></div>` : '';
 }
+function insiderBacktest() {
+  if (!BI.variants) return `<div class="card"><h3>¿Funcionan las compras de insiders?</h3><div class="empty">El backtest de insiders aún no se ha ejecutado (Actions → Radar Backtest).</div></div>`;
+  return `<details class="card" ${BI.best ? '' : 'open'}><summary style="cursor:pointer"><b>¿Funcionan? Backtest ${esc(BI.from)} → ${esc(BI.to)}</b> <span class="small mut">${num(BI.n_events, 0)} eventos · comprando el día después de publicarse</span>
+    ${BI.best ? `<div style="margin-top:6px"><span class="tag L">Validada</span> <b>${esc(BI.best)}</b>: es la variante que mejor ha funcionado de forma estable. Las compras de hoy que la cumplen salen marcadas ✓.</div>` : '<div class="small acc" style="margin-top:6px">Ninguna variante ha demostrado ventaja estable: usa la lista como información, no como señal.</div>'}</summary>
+    <div class="tw" style="margin-top:10px"><table><tr><th>Variante</th><th>Casos</th><th>3 meses: media vs S&amp;P</th><th>Mediana vs S&amp;P</th><th>Bate al S&amp;P</th><th>6 meses vs S&amp;P</th><th>Por año (3m)</th></tr>
+    ${BI.variants.filter(v => v['3m']).map(v => `<tr${v.name === BI.best ? ' style="background:var(--upbg)"' : ''}><td><b>${esc(v.name)}</b></td><td>${num(v['3m'].n, 0)}</td><td class="${cls(v['3m'].excess)}">${pct(v['3m'].excess, true)}</td><td class="${cls(v['3m'].median_ex)}">${pct(v['3m'].median_ex, true)}</td><td>${pct(v['3m'].beat)}</td>
+      <td class="${cls((v['6m'] || {}).excess)}">${v['6m'] ? pct(v['6m'].excess, true) : '—'}</td><td class="small">${Object.entries(v.by_year || {}).map(([y, s]) => `${y}: <span class="${cls(s.excess)}">${pct(s.excess, true)}</span>`).join(' · ')}</td></tr>`).join('')}</table></div>
+    <div class="small mut" style="margin-top:6px">${esc(BI.note || '')} La mediana importa más que la media: la media la inflan unos pocos pelotazos.</div></details>`;
+}
+
 function validation() {
   if (!BT.sides) return `<div class="card"><h3>¿Funcionan las notas?</h3><div class="empty">El backtest aún no se ha ejecutado. Lánzalo en GitHub → Actions → "Radar Backtest" → Run workflow.</div></div>`;
   const tbl = side => { const S = BT.sides[side]; return `<div class="grow" style="flex-basis:340px"><h3 class="${side === 'LARGO' ? 'up' : 'dn'}">${side === 'LARGO' ? 'Compras' : 'Cortos'} · a 3 meses</h3>
@@ -522,8 +556,11 @@ function vDinero() {
   if (dt === 'insiders') {
     const g = sec('insiders');
     body = `<div class="small mut">Directivos comprando acciones de su propia empresa con su dinero. Las compras en grupo (varios a la vez) son la señal más fuerte. Si el ticker está en el radar, verás su nota.</div>
-      ${g.ok ? `<div class="card tw"><table><tr><th>Ticker</th><th>Empresa</th><th>Tipo</th><th>Quién</th><th>Importe</th><th>Fecha</th></tr>
-      ${g.data.map(x => `<tr><td><b>${esc(x.ticker)}</b>${badge(x.ticker)}</td><td>${esc(x.company)}</td><td>${esc(x.kind)}</td><td>${esc(x.insiders)}${/^\d+$/.test(x.insiders) ? ' directivos' : ''}</td><td class="up">${money(x.value)}</td><td>${esc(x.traded)}</td></tr>`).join('')}</table></div>` : unavailable('insiders', 'Insiders')}`;
+      ${insiderBacktest()}
+      ${g.ok ? `<div class="card tw"><table><tr><th>Ticker</th><th>6 meses</th><th>Empresa</th><th>Tipo</th><th>Quién</th><th>Importe</th><th>Fecha</th><th>Señal</th></tr>
+      ${g.data.map(x => { const vs = insiderVariants(x), ok = BI.best && vs.includes(BI.best), r = byT[x.ticker];
+        return `<tr class="${r ? 'click' : ''}" ${r ? `onclick="openTicker('${esc(x.ticker)}')"` : ''}><td><b>${esc(x.ticker)}</b>${badge(x.ticker)}</td><td>${spark((r || {}).spark, 90, 28)}</td><td>${esc(x.company)}</td><td>${esc(x.kind)}</td><td>${esc(x.insiders)}${/^\d+$/.test(x.insiders) ? ' directivos' : ''}</td><td class="up">${money(x.value)}</td><td>${esc(x.traded)}</td>
+        <td>${ok ? '<span class="tag L">✓ VALIDADA</span>' : vs.length ? `<span class="small mut">${esc(vs.slice(-1)[0])}</span>` : '—'}</td></tr>`; }).join('')}</table></div>` : unavailable('insiders', 'Insiders')}`;
   } else if (dt === 'fondos') {
     const f = sec('filings13d');
     body = `<div class="small mut">Un formulario 13D significa que un fondo o inversor activista ya tiene más del 5% de la empresa y quiere influir en ella. Suele anticipar movimientos grandes.</div>
