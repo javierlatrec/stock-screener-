@@ -41,7 +41,7 @@ def write_details():
     import pandas as pd
     det = {}
     try:
-        uf = pd.read_csv(os.path.join(DATA_DIR, "universe_full.csv"))
+        uf = pd.read_csv(os.path.join(DATA_DIR, "universe_full.csv"), keep_default_na=False, na_values=[""])
         for r in uf.to_dict("records"):
             if isinstance(r.get("long_summary"), str):
                 det.setdefault(r["ticker"], {})["s"] = r["long_summary"][:700]
@@ -52,7 +52,7 @@ def write_details():
             "debt_eq", "pe", "pe_fwd", "market_cap", "industry", "country", "website", "long_name", "updated", "currency",
             "sector", "cash", "total_debt", "fcf", "current_ratio", "roe", "ev_ebitda", "ps", "revenue", "gross_margin", "op_margin"]
     try:
-        pf = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"))
+        pf = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"), keep_default_na=False, na_values=[""])
         for r in pf.to_dict("records"):
             d = det.setdefault(r["ticker"], {})
             d["p"] = {k: _clean(r.get(k)) for k in keys if _clean(r.get(k)) is not None}

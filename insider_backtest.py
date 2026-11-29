@@ -95,7 +95,7 @@ def fetch_window(a, b):
 
 
 def update_raw():
-    old = pd.read_csv(RAW, parse_dates=["filed", "traded"]) if os.path.exists(RAW) else pd.DataFrame()
+    old = pd.read_csv(RAW, parse_dates=["filed", "traded"], keep_default_na=False, na_values=[""]) if os.path.exists(RAW) else pd.DataFrame()
     start = START if old.empty else (old["filed"].max() - timedelta(days=5)).to_pydatetime()
     end = datetime.now()
     parts, a = [old], start
@@ -253,7 +253,7 @@ SIZES = [("Micro (< 300 M$)", 0, 3e8), ("Pequeña (300 M$ - 2.000 M$)", 3e8, 2e9
 
 def add_size(d):
     try:
-        prof = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"), usecols=["ticker", "market_cap"])
+        prof = pd.read_csv(os.path.join(DATA_DIR, "profiles.csv"), usecols=["ticker", "market_cap"], keep_default_na=False, na_values=[""])
         mc = dict(zip(prof["ticker"], prof["market_cap"]))
     except Exception:
         mc = {}

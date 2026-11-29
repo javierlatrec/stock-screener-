@@ -89,7 +89,7 @@ def run():
     for r in rows:   # se recalcula todo: quita lo de la pasada anterior
         for k in ("vd", "vp", "rk", "rkv", "ld", "rb", "mc", "pc", "oi", "loss"):
             r.pop(k, None)
-    prof = pd.read_csv(PROFILES) if os.path.exists(PROFILES) else pd.DataFrame(columns=["ticker"])
+    prof = pd.read_csv(PROFILES, keep_default_na=False, na_values=[""]) if os.path.exists(PROFILES) else pd.DataFrame(columns=["ticker"])
     prof = prof.drop_duplicates("ticker").set_index("ticker")
     rot = {x["ticker"]: x for x in ((I.get("rotation") or {}).get("data") or [])}
     ins = {str(x.get("ticker", "")).upper(): x for x in ((I.get("insiders") or {}).get("data") or [])}

@@ -71,7 +71,7 @@ def run(prices=None):
     assets = radar.load_universe()
     if len(assets) > MAX_ASSETS:
         core = [a for a in assets if not a.get("small")]
-        rest = sorted([a for a in assets if a.get("small")], key=lambda a: zlib.crc32(a["ticker"].encode()))
+        rest = sorted([a for a in assets if a.get("small")], key=lambda a: zlib.crc32(str(a["ticker"]).encode()))
         assets = core + rest[:max(0, MAX_ASSETS - len(core))]
     by_t = {a["ticker"]: a for a in assets}
     if prices is None:

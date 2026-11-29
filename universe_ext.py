@@ -152,7 +152,7 @@ def build():
 
 def load(max_age_days=7):
     if os.path.exists(OUT):
-        df = pd.read_csv(OUT)
+        df = pd.read_csv(OUT, keep_default_na=False, na_values=[""])
         try:   # la fecha va dentro del archivo (en GitHub Actions la del disco no sirve)
             age = (datetime.now() - pd.to_datetime(df["built"].iloc[0])).days
         except Exception:
@@ -163,7 +163,7 @@ def load(max_age_days=7):
         return build()
     except Exception as e:
         print(f"  ⚠️  No se pudo regenerar el universo ({e})")
-        return pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame(columns=["ticker", "name", "market", "group", "bench", "tv"])
+        return pd.read_csv(OUT, keep_default_na=False, na_values=[""]) if os.path.exists(OUT) else pd.DataFrame(columns=["ticker", "name", "market", "group", "bench", "tv"])
 
 
 if __name__ == "__main__":

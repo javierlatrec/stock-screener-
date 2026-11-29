@@ -371,7 +371,7 @@ def catalysts(radar):
                         "eps_est": row.get("epsForecast"), "short_pct": rr.get("short_pct"),
                         "side": rr.get("side"), "long_score": rr.get("long_score"), "short_score": rr.get("short_score")})
     if not out:   # respaldo: fechas de los fundamentales
-        df = pd.read_csv(UNIVERSE_FULL)
+        df = pd.read_csv(UNIVERSE_FULL, keep_default_na=False, na_values=[""])
         df["next_earnings_date"] = pd.to_datetime(df["next_earnings_date"], errors="coerce")
         soon = df[(df["next_earnings_date"] >= today) & (df["next_earnings_date"] <= today + pd.Timedelta(days=14))]
         for _, r in soon.iterrows():
@@ -389,7 +389,7 @@ def catalysts(radar):
 # ═══════════════════════════════════════════════════════════════════
 def _profiles():
     try:
-        df = pd.read_csv(PROFILES_CSV)
+        df = pd.read_csv(PROFILES_CSV, keep_default_na=False, na_values=[""])
         return {r["ticker"]: r for r in df.to_dict("records")}
     except Exception:
         return {}

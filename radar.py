@@ -123,7 +123,7 @@ def load_profiles():
     if not os.path.exists(PROFILES_CSV):
         return {}
     try:
-        df = pd.read_csv(PROFILES_CSV)
+        df = pd.read_csv(PROFILES_CSV, keep_default_na=False, na_values=[""])
     except Exception:
         return {}
     out = {}
@@ -146,7 +146,7 @@ def load_profiles():
 def load_universe():
     assets = []
     if os.path.exists(UNIVERSE_FULL):
-        df = pd.read_csv(UNIVERSE_FULL)
+        df = pd.read_csv(UNIVERSE_FULL, keep_default_na=False, na_values=[""])
         for _, r in df.iterrows():
             is_crypto = str(r.get("is_crypto")).lower() == "true"
             assets.append({
@@ -252,7 +252,7 @@ def build_smallcaps(known):
     if os.path.exists(SMALL_CSV):
         age = (datetime.now().timestamp() - os.path.getmtime(SMALL_CSV)) / 86400
         if age < 7:
-            return pd.read_csv(SMALL_CSV)
+            return pd.read_csv(SMALL_CSV, keep_default_na=False, na_values=[""])
     print("  🔎 Actualizando universo de small caps (cada 7 días)…")
     js = requests.get("https://www.sec.gov/files/company_tickers_exchange.json",
                       headers={"User-Agent": SEC_UA}, timeout=60).json()

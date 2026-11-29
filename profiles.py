@@ -78,7 +78,7 @@ def fetch(ticker):
 def run():
     t0 = time.time()
     tickers = [a["ticker"] for a in radar.load_universe() if a["market"] in MARKETS]
-    old = pd.read_csv(OUT) if os.path.exists(OUT) else pd.DataFrame(columns=["ticker", "updated"])
+    old = pd.read_csv(OUT, keep_default_na=False, na_values=[""]) if os.path.exists(OUT) else pd.DataFrame(columns=["ticker", "updated"])
     # Primero las que no tienen ficha, luego las más antiguas
     age = dict(zip(old["ticker"], old["updated"].astype(str)))
     tickers.sort(key=lambda t: age.get(t, "0000"))
