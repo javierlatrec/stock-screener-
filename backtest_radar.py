@@ -25,6 +25,11 @@ import pandas as pd
 import radar
 
 OUT = os.path.join(radar.DATA_DIR, "radar_backtest.json")
+OBS_CSV = os.path.join(radar.DATA_DIR, "radar_bt_obs.csv.gz")   # cada caso con sus indicadores (para calibrar)
+CLIP = (-0.95, 3.0)   # recorta rentabilidades imposibles (contrasplits, datos erróneos)
+FEATS = ["mom12", "mom6", "mom3", "dist200", "slope200", "dd", "from_low52", "from_high52", "atr_pct", "rsi",
+         "udr", "cmf", "rs6", "above200", "above50", "reclaim200", "lost200", "obv_high", "obv_low",
+         "compressed", "breakout50", "breakdown50"]
 PERIOD = "5y"
 STEP = 20            # cada cuántas sesiones se toma una "foto"
 WARMUP = 300         # sesiones necesarias antes de la primera foto
@@ -104,14 +109,15 @@ def run(prices=None):
             if len(fut) < H1 or len(sf) < H1:
                 continue
             p0 = m["price"]
-            r1 = float(fut.iloc[H1 - 1] / p0 - 1)
-            r3 = float(fut.iloc[min(H3, len(fut)) - 1] / p0 - 1)
+            r1 = float(np.clip(fut.iloc[H1 - 1] / p0 - 1, *CLIP))
+            r3 = float(np.clip(fut.iloc[min(H3, len(fut)) - 1] / p0 - 1, *CLIP))
             b1 = float(sf.iloc[H1 - 1] / s0 - 1)
             b3 = float(sf.iloc[min(H3, len(sf)) - 1] / s0 - 1)
             obs.append({"t": t, "d": d.strftime("%Y-%m-%d"), "market": a["market"],
                         "ls": ls, "ss": ss, "lset": lset, "sset": sset,
                         "lf": _factor_keys(lr), "sf": _factor_keys(sr),
-                        "r1": r1, "r3": r3, "b1": b1, "b3": b3})
+                        "r1": r1, "r3": r3, "b1": b1, "b3": b3, "rank": rk,
+                        "small": bool(a.get("small")), **{f"f_{k}": m.get(k) for k in FEATS}})
         if k % 5 == 0:
             print(f"  {d:%Y-%m-%d}: {len(snap)} activos · {len(obs)} observaciones")
 
@@ -164,6 +170,7 @@ def run(prices=None):
 
     with open(OUT, "w") as f:
         json.dump(result, f)
+    pd.DataFrame([{k: v for k, v in o.items() if k not in ("lf", "sf")} for o in obs]).to_csv(OBS_CSV, index=False, compression="gzip")
     print(f"✅ {OUT} · {len(obs)} observaciones")
     for side in ("LARGO", "CORTO"):
         for b in result["sides"][side]["buckets"]:
