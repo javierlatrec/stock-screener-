@@ -97,8 +97,9 @@ def download(tickers, period="2y"):
 # ═══════════════════════════════════════════════════════════════════
 # 1. RÉGIMEN + PULSO
 # ═══════════════════════════════════════════════════════════════════
-PULSE = [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("IWM", "Russell 2000"),
-         ("BTC-USD", "Bitcoin"), ("GC=F", "Oro"), ("CL=F", "Petróleo"), ("^VIX", "VIX"), ("^TNX", "Bono 10 años")]
+PULSE = [("^GSPC", "S&P 500"), ("^NDX", "Nasdaq 100"), ("^RUT", "Russell 2000"),
+         ("BTC-USD", "Bitcoin"), ("GC=F", "Oro ($/onza)"), ("CL=F", "Petróleo WTI"), ("^VIX", "VIX (miedo)"),
+         ("^TNX", "Bono EE.UU. 10 años (%)")]
 
 
 def regime(prices, radar):
@@ -122,10 +123,10 @@ def regime(prices, radar):
     checks = [
         ("S&P sobre su media de 200", bool(spy.iloc[-1] > ma200.iloc[-1])),
         ("Media de 200 del S&P subiendo", bool(ma200.iloc[-1] > ma200.iloc[-21])),
-        ("VIX por debajo de 20", vix is not None and vix < 20),
-        ("Más de la mitad de acciones en tendencia", breadth is not None and breadth > 0.5),
+        ("VIX por debajo de 20", bool(vix is not None and vix < 20)),
+        ("Más de la mitad de acciones en tendencia", bool(breadth is not None and breadth > 0.5)),
     ]
-    pts = sum(ok for _, ok in checks)
+    pts = int(sum(bool(ok) for _, ok in checks))
     levels = {4: ("ALCISTA", "Riesgo normal: opera largos con tu tamaño completo", 1.0),
               3: ("ALCISTA CON DUDAS", "Largos sí, pero más selectivo", 0.75),
               2: ("MIXTO", "Reduce el tamaño a la mitad; largos y cortos", 0.5),
@@ -133,7 +134,7 @@ def regime(prices, radar):
               0: ("BAJISTA", "Prioriza cortos y liquidez; largos muy pequeños", 0.25)}
     label, advice, mult = levels[pts]
     return {"pulse": pulse, "label": label, "advice": advice, "risk_mult": mult, "points": pts,
-            "checks": [{"text": t, "ok": ok} for t, ok in checks],
+            "checks": [{"text": t, "ok": bool(ok)} for t, ok in checks],
             "vix": _r(vix, 2), "breadth": _r(breadth)}
 
 
@@ -223,6 +224,8 @@ def insiders():
             errors.append(str(e))
     if not rows and errors:
         raise RuntimeError("; ".join(errors))
+    cutoff = (NOW - timedelta(days=45)).strftime("%Y-%m-%d")
+    rows = [r for r in rows if r["traded"] >= cutoff and (r["value"] or 0) < 5e9]   # fuera filas viejas o erróneas
     seen, out = set(), []
     for r in sorted(rows, key=lambda x: -(x["value"] or 0)):
         k = (r["ticker"], r["kind"])
@@ -334,20 +337,47 @@ def news(radar):
 # ═══════════════════════════════════════════════════════════════════
 # 6. CATALIZADORES (resultados próximos)
 # ═══════════════════════════════════════════════════════════════════
+def _nasdaq_earnings(day):
+    r = requests.get("https://api.nasdaq.com/api/calendar/earnings", params={"date": day.strftime("%Y-%m-%d")},
+                     headers={"User-Agent": UA_BROWSER, "Accept": "application/json"}, timeout=20)
+    r.raise_for_status()
+    return ((r.json() or {}).get("data") or {}).get("rows") or []
+
+
 def catalysts(radar):
-    df = pd.read_csv(UNIVERSE_FULL)
-    df["next_earnings_date"] = pd.to_datetime(df["next_earnings_date"], errors="coerce")
-    today = pd.Timestamp(NOW.date())
-    soon = df[(df["next_earnings_date"] >= today) & (df["next_earnings_date"] <= today + pd.Timedelta(days=14))]
     rmap = {r["ticker"]: r for r in radar.get("results", [])}
-    out = []
-    for _, r in soon.iterrows():
-        rr = rmap.get(r["ticker"], {})
-        out.append({"ticker": r["ticker"], "name": r.get("name"), "sector": r.get("sector"),
-                    "date": r["next_earnings_date"].strftime("%Y-%m-%d"),
-                    "days": int((r["next_earnings_date"] - today).days),
-                    "short_pct": _r(r.get("short_pct_float"), 1),
-                    "side": rr.get("side"), "long_score": rr.get("long_score"), "short_score": rr.get("short_score")})
+    today = pd.Timestamp(NOW.date())
+    out, seen = [], set()
+    for k in range(0, 15):
+        day = today + pd.Timedelta(days=k)
+        if day.weekday() >= 5:
+            continue
+        try:
+            rows = _nasdaq_earnings(day)
+        except Exception:
+            continue
+        for row in rows:
+            t = (row.get("symbol") or "").strip().upper()
+            if t not in rmap or t in seen:
+                continue
+            seen.add(t)
+            rr = rmap[t]
+            tm = (row.get("time") or "").lower()
+            out.append({"ticker": t, "name": rr.get("name") or row.get("name"), "sector": rr.get("sector"),
+                        "date": day.strftime("%Y-%m-%d"), "days": k,
+                        "when": "antes de abrir" if "pre" in tm else ("tras el cierre" if "after" in tm else ""),
+                        "eps_est": row.get("epsForecast"), "short_pct": rr.get("short_pct"),
+                        "side": rr.get("side"), "long_score": rr.get("long_score"), "short_score": rr.get("short_score")})
+    if not out:   # respaldo: fechas de los fundamentales
+        df = pd.read_csv(UNIVERSE_FULL)
+        df["next_earnings_date"] = pd.to_datetime(df["next_earnings_date"], errors="coerce")
+        soon = df[(df["next_earnings_date"] >= today) & (df["next_earnings_date"] <= today + pd.Timedelta(days=14))]
+        for _, r in soon.iterrows():
+            rr = rmap.get(r["ticker"], {})
+            out.append({"ticker": r["ticker"], "name": r.get("name"), "sector": r.get("sector"),
+                        "date": r["next_earnings_date"].strftime("%Y-%m-%d"), "days": int((r["next_earnings_date"] - today).days),
+                        "when": "", "eps_est": None, "short_pct": _r(r.get("short_pct_float"), 1),
+                        "side": rr.get("side"), "long_score": rr.get("long_score"), "short_score": rr.get("short_score")})
     out.sort(key=lambda x: x["date"])
     return out
 
@@ -477,7 +507,7 @@ def crypto():
 def run(prices=None, fetchers=None):
     radar = load_radar()
     if prices is None:
-        tickers = list(dict.fromkeys([t for t, _ in PULSE] + [e["ticker"] for e in sector_etfs()] + ["SPY"]))
+        tickers = list(dict.fromkeys([t for t, _ in PULSE] + [e["ticker"] for e in sector_etfs()] + ["SPY", "^VIX"]))
         prices = download(tickers)
     f = fetchers or {}
     out = {

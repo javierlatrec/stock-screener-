@@ -1,5 +1,5 @@
 """
-dashboard.py — Web principal del CB Radar (docs/index.html)
+dashboard.py — Web principal del Radar (docs/index.html)
 ===========================================================
 Une en una sola página:  radar.json (largos/cortos) · intel.json (régimen, sectores,
 insiders, SEC, noticias, catalizadores, squeeze, congresistas, cripto) · sectors.json.
@@ -45,7 +45,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CB Radar</title>
+<title>Radar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -100,7 +100,7 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 </head>
 <body>
 <div id="gate"><div class="card" style="width:300px;text-align:center">
-  <div class="logo" style="justify-content:center;margin-bottom:14px"><i>◎</i>CB Radar</div>
+  <div class="logo" style="justify-content:center;margin-bottom:14px"><i>◎</i>Radar</div>
   <label class="small mut" for="pw">Contraseña</label><br>
   <input id="pw" type="password" style="width:100%;margin:8px 0" onkeydown="if(event.key==='Enter')login()">
   <button class="btn on" style="width:100%" onclick="login()">Entrar</button>
@@ -108,7 +108,7 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 </div></div>
 
 <header>
-  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0E14" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M21 12h-4"/></svg></i>CB Radar</div>
+  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0E14" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v4M21 12h-4"/></svg></i>Radar</div>
   <nav id="nav"></nav>
   <div class="small mut" id="scanDate"></div>
 </header>
@@ -145,10 +145,10 @@ async function login() {
 try { if (sessionStorage.getItem('cbok') === '1') document.getElementById('gate').classList.add('hide'); } catch (e) {}
 
 // ── navegación ──
-const TABS = [['inicio','Inicio'],['radar','Radar'],['sectores','Sectores'],['insiders','Insiders y SEC'],['noticias','Noticias'],
-  ['catalizadores','Catalizadores'],['squeeze','Squeeze'],['cripto','Cripto'],['cartera','Mi cartera'],['cb','Señales CB']];
-let view = (location.hash || '#inicio').slice(1);
-function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = v; location.hash = v; render(); window.scrollTo(0, 0); }
+const TABS = [['hoy','Hoy'],['ideas','Ideas'],['mercado','Mercado'],['dinero','Dinero listo'],['cripto','Cripto'],['cartera','Mi cartera']];
+const ALIAS = {inicio: 'hoy', radar: 'ideas', sectores: 'mercado', noticias: 'mercado', catalizadores: 'mercado', insiders: 'dinero', squeeze: 'dinero'};
+let view = (location.hash || '#hoy').slice(1); view = ALIAS[view] || view;
+function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = ALIAS[v] || v; location.hash = view; render(); window.scrollTo(0, 0); }
 function renderNav() { document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button class="${k === view ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join(''); }
 
 // ── ajustes y plan de operación ──
@@ -178,7 +178,7 @@ function ideaCard(r, side) {
     </div>
     <div class="plan"><div><span class="small mut">Entrada</span><b>${px(p.e)}</b></div><div><span class="small mut">Stop</span><b class="dn">${px(p.stop)}</b></div>
       <div><span class="small mut">Objetivo 2R</span><b class="up">${px(p.t1)}</b></div>
-      <div style="grid-column:span 3;display:flex;justify-content:space-between;background:none;padding:0 2px" class="small mut"><span>${L ? 'Comprar' : 'Vender'}: <b style="display:inline;color:var(--tx)">${p.frac ? num(p.u, 4) : num(p.u, 0)}</b> · ${money(p.value)}</span><a>Ver ficha →</a></div></div>
+      <div style="grid-column:span 3;display:flex;justify-content:space-between;background:none;padding:0 2px" class="small mut"><span>${!p.frac && p.u === 0 ? 'Menos de 1 acción con tu riesgo' : (L ? 'Comprar' : 'Vender') + ': <b style="display:inline;color:var(--tx)">' + (p.frac ? num(p.u, 4) : num(p.u, 0)) + '</b> · ' + money(p.value)}</span><a>Ver ficha →</a></div></div>
   </article>`;
 }
 
@@ -249,33 +249,38 @@ function saveSettings() {
 }
 
 // ═══ VISTAS ═══
+const help = (title, what, how) => `<div class="stack" style="gap:6px;margin-bottom:6px"><h2>${title}</h2><div class="mut">${what}</div>${how ? `<details class="small mut"><summary style="cursor:pointer;color:var(--acc)">¿Cómo lo uso?</summary><div style="margin-top:6px">${how}</div></details>` : ''}</div>`;
+const sub = (key, opts, cur) => `<div style="display:flex;gap:6px;flex-wrap:wrap">${opts.map(([k, l]) => `<button class="btn ${cur === k ? 'on' : ''}" onclick="${key}='${k}';render()">${l}</button>`).join('')}</div>`;
+const step = (n, t) => `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span class="num" style="width:30px;height:30px;border-radius:50%;background:var(--acc);color:#0B0E14;display:inline-flex;align-items:center;justify-content:center;font-weight:700">${n}</span><h2>${t}</h2></div>`;
+const avail = k => sec(k).ok && sec(k).data && (Array.isArray(sec(k).data) ? sec(k).data.length : true);
+
 function regimeBanner() {
   const g = sec('regime'); if (!g.ok) return unavailable('regime', 'Régimen');
   const x = g.data, col = x.points >= 3 ? 'var(--up)' : x.points === 2 ? 'var(--acc)' : 'var(--dn)';
-  return `<div class="card banner"><div><div class="small mut">Régimen de mercado</div><div class="num" style="font-size:26px;font-weight:700;color:${col}">${x.label}</div>
-    <div>${esc(x.advice)} · <span class="mut">tamaño ×${x.risk_mult}</span></div></div>
-    <div>${x.checks.map(c => `<div class="small"><span class="dot" style="background:${c.ok ? 'var(--up)' : 'var(--dn)'}"></span>${esc(c.text)}</div>`).join('')}
-    <div class="small mut">VIX ${x.vix ?? '—'} · Amplitud ${pct(x.breadth)}</div></div></div>`;
+  return `<div class="card banner"><div style="flex:1 1 320px"><div class="num" style="font-size:30px;font-weight:700;color:${col}">${x.label}</div>
+    <div style="font-size:16px;margin-top:4px">${esc(x.advice)}</div>
+    <div class="small mut" style="margin-top:6px">El tamaño de tus operaciones se multiplica por <b style="color:var(--tx)">×${x.risk_mult}</b> (lo aplica solo la ficha de cada idea).</div></div>
+    <div style="flex:1 1 280px">${x.checks.map(c => `<div style="padding:3px 0"><b class="${c.ok ? 'up' : 'dn'}">${c.ok ? '✓' : '✗'}</b> ${esc(c.text)}</div>`).join('')}
+    <div class="small mut">VIX ${x.vix ?? '—'}${x.breadth !== null && x.breadth !== undefined ? ' · ' + pct(x.breadth) + ' de acciones sobre su media de 200' : ''}</div></div></div>`;
 }
 function pulse() {
   const g = sec('regime'); if (!g.ok) return '';
-  return `<div class="grid6">${g.data.pulse.map(p => `<div class="card" style="padding:13px"><div class="small mut">${esc(p.name)}</div>
-    <div class="num" style="font-size:21px;font-weight:600">${px(p.value)}</div><div class="small ${cls(p.chg1d)}" style="font-weight:600">${pct(p.chg1d, true)} hoy · ${pct(p.chg1m, true)} 1m</div></div>`).join('')}</div>`;
+  return `<div class="grid6">${g.data.pulse.map(p => `<div class="card" style="padding:12px"><div class="small mut">${esc(p.name)}</div>
+    <div class="num" style="font-size:20px;font-weight:600">${px(p.value)}</div><div class="small"><span class="${cls(p.chg1d)}">${pct(p.chg1d, true)}</span> <span class="mut">último día ·</span> <span class="${cls(p.chg1m)}">${pct(p.chg1m, true)}</span> <span class="mut">mes</span></div></div>`).join('')}</div>`;
 }
 function topIdeas(side, n, market) {
   const k = side === 'LARGO' ? 'long_score' : 'short_score';
   return RES.filter(r => r.side === side && (!market || market === 'Todos' || r.market === market)).sort((a, b) => b[k] - a[k]).slice(0, n);
 }
+function bestIdeas(n) {
+  return RES.filter(r => r.side !== 'NEUTRAL').map(r => ({r, side: r.side, s: r.side === 'LARGO' ? r.long_score : r.short_score}))
+    .sort((a, b) => b.s - a.s).slice(0, n);
+}
 function heat() {
   const g = sec('rotation'); if (!g.ok) return unavailable('rotation', 'Sectores');
   return `<div class="heat">${g.data.map(s => { const v = (s.rs1m + s.rs3m) / 2, a = Math.min(0.95, 0.2 + Math.abs(v) * 6), dark = a > 0.55;
     const bg = v >= 0 ? `rgba(91,214,160,${a})` : `rgba(251,139,110,${a})`;
-    return `<div style="background:${bg};color:${dark ? '#0B0E14' : 'var(--tx)'}" title="${esc(s.quadrant)}"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="small">${esc(s.ticker)} · ${pct(s.ret1m, true)} 1m</div></div>`; }).join('')}</div>`;
-}
-function insidersList(n) {
-  const g = sec('insiders'); if (!g.ok) return unavailable('insiders', 'Insiders');
-  return (g.data || []).slice(0, n).map(x => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(x.ticker)}</b> <span class="small mut">${esc(x.company)}</span>
-    <div class="small mut">${esc(x.kind)} · ${esc(x.insiders)} ${/^\d+$/.test(x.insiders) ? 'insiders' : ''} · ${esc(x.traded)}</div></div><b class="up" style="white-space:nowrap">${money(x.value)}</b></div>`).join('') || '<div class="empty">Sin compras recientes.</div>';
+    return `<div style="background:${bg};color:${dark ? '#0B0E14' : 'var(--tx)'}"><div style="font-weight:600;font-size:13px">${esc(s.name)}</div><div class="small">${esc(s.ticker)} · ${pct(s.ret1m, true)} mes</div></div>`; }).join('')}</div>`;
 }
 function newsList(n, filter) {
   const g = sec('news'); if (!g.ok) return unavailable('news', 'Noticias');
@@ -285,123 +290,136 @@ function newsList(n, filter) {
 }
 function histStats() {
   const S = R.history_stats || {};
-  return ['LARGO', 'CORTO'].map(s => { const x = S[s]; return `<div class="small">${s}S: ${x ? `${x.n} señales · media <b class="${cls(x.avg)}">${pct(x.avg, true)}</b> · acierto ${pct(x.hit)} · S&P ${pct(x.avg_spy, true)}` : '<span class="mut">aún sin datos</span>'}</div>`; }).join('');
+  return ['LARGO', 'CORTO'].map(s => { const x = S[s]; return `<div class="small">${s}S: ${x ? `${x.n} señales · media <b class="${cls(x.avg)}">${pct(x.avg, true)}</b> · acierto ${pct(x.hit)} · S&P mismo periodo ${pct(x.avg_spy, true)}` : '<span class="mut">aún sin datos (se llena con los días)</span>'}</div>`; }).join('');
+}
+const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${byT[t].side === 'LARGO' ? 'L' : 'S'}">${byT[t].side} ${byT[t].side === 'LARGO' ? byT[t].long_score : byT[t].short_score}</span>` : '';
+
+// ── HOY: guía en 3 pasos ──
+function vHoy() {
+  const pos = posRows(), alerts = pos.filter(p => p.st !== 'En curso'), best = bestIdeas(5);
+  return `<div class="stack">
+    ${step(1, '¿Cómo está el mercado?')}${regimeBanner()}${pulse()}
+    ${step(2, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
+    ${best.map(x => ideaCard(x.r, x.side)).join('') || '<div class="empty">Hoy no hay ideas con nota suficiente. No pasa nada: no operar también es una decisión.</div>'}
+    <a onclick="go('ideas')" style="cursor:pointer">Ver todas las ideas →</a>
+    ${step(3, 'Tu cartera')}
+    ${pos.length ? `<div class="card">${(alerts.length ? alerts : pos).map(p => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.ticker)}</b> <span class="small mut">${p.side}</span><div>${p.st}</div></div><b class="${cls(p.pnl)}">${pct(p.pp, true)}</b></div>`).join('')}
+      <div class="small mut" style="margin-top:6px">${alerts.length ? 'Estas posiciones necesitan que hagas algo.' : 'Todo en curso, no hay que hacer nada.'} <a onclick="go('cartera')" style="cursor:pointer">Ir a mi cartera →</a></div></div>`
+      : '<div class="empty">No tienes posiciones. Cuando entres en una idea, pulsa "He entrado" en su ficha y aquí te dirá qué hacer cada día.</div>'}
+  </div>`;
 }
 
-function vInicio() {
-  const pos = posRows();
-  return `<div class="stack">${regimeBanner()}${pulse()}
-  <div class="row"><div class="grow stack">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2>Oportunidades de hoy</h2><a onclick="go('radar')" style="cursor:pointer">Ver todas →</a></div>
-    ${[...topIdeas('LARGO', 4).map(r => ideaCard(r, 'LARGO')), ...topIdeas('CORTO', 2).map(r => ideaCard(r, 'CORTO'))].join('') || '<div class="empty">Sin ideas por encima del umbral hoy.</div>'}
-  </div><aside class="side stack">
-    <div class="card"><h3>Compras de insiders</h3>${insidersList(6)}<a class="small" onclick="go('insiders')" style="cursor:pointer">Ver todo →</a></div>
-    <div class="card"><h3>Noticias que mueven sectores</h3>${newsList(5)}<a class="small" onclick="go('noticias')" style="cursor:pointer">Ver todo →</a></div>
-  </aside></div>
-  <div class="row"><div class="card grow"><h3>Mapa de sectores · dónde entra el dinero (fuerza vs S&P)</h3>${heat()}</div>
-    <div class="card side"><h3>Mi cartera</h3>${pos.length ? pos.map(p => `<div class="li" style="display:flex;justify-content:space-between"><div><b>${esc(p.ticker)}</b> <span class="small mut">${p.side}</span><div class="small mut">${p.st}</div></div><b class="${cls(p.pnl)}">${pct(p.pp, true)}</b></div>`).join('') : '<div class="empty">Aún no has marcado ninguna entrada.</div>'}
-    <h3 style="margin-top:14px">¿Funciona el radar?</h3>${histStats()}</div></div></div>`;
-}
-
+// ── IDEAS ──
 let rf = {market: 'Todos', side: 'Ambos', min: 60, q: ''};
 function setRF(k, v) { rf[k] = v; render(); }
-function vRadar() {
+function vIdeas() {
   const q = rf.q.trim().toUpperCase();
   const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.sector === 'Small cap')) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)));
   const L = rf.side !== 'Cortos' ? base.filter(r => q || (r.side === 'LARGO' && r.long_score >= rf.min)).sort((a, b) => b.long_score - a.long_score).slice(0, 40) : [];
   const S = rf.side !== 'Largos' ? base.filter(r => q || (r.side === 'CORTO' && r.short_score >= rf.min)).sort((a, b) => b.short_score - a.short_score).slice(0, 40) : [];
-  const b = (k, v) => `<button class="btn ${rf[k] === v ? 'on' : ''}" onclick="setRF('${k}','${v}')">${v}</button>`;
   const H = (R.history || []).slice(0, 60);
-  return `<div class="stack"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-    ${['Todos', 'Acciones', 'Small caps', 'Cripto', 'Materias primas'].map(v => b('market', v)).join('')}<span style="width:12px"></span>${['Ambos', 'Largos', 'Cortos'].map(v => b('side', v)).join('')}
-    <label class="small mut">Nota mín. <select onchange="setRF('min',+this.value)">${[50, 60, 70, 80].map(v => `<option ${v === rf.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <input placeholder="Buscar ticker…" value="${esc(rf.q)}" onchange="setRF('q',this.value)" style="width:150px"></div>
-    <div class="small mut">${R.total || 0} activos analizados · ${R.scan_date_human || ''} · pulsa una idea para ver la ficha completa</div>
-    ${L.length ? `<h2>Largos (${L.length})</h2>${L.map(r => ideaCard(r, 'LARGO')).join('')}` : ''}
-    ${S.length ? `<h2>Cortos (${S.length})</h2>${S.map(r => ideaCard(r, 'CORTO')).join('')}` : ''}
-    ${!L.length && !S.length ? '<div class="empty">Nada con estos filtros.</div>' : ''}
-    <div class="card"><h3>Historial: ¿funcionan las señales?</h3>${histStats()}
-    ${H.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Ticker</th><th>Lado</th><th>Setup</th><th>Nota</th><th>Días</th><th>Resultado</th><th>S&amp;P</th></tr>
-    ${H.map(e => `<tr><td>${e.date}</td><td><b>${esc(e.ticker)}</b></td><td>${e.side}</td><td>${esc(e.setup || '')}</td><td>${e.score}</td><td>${e.days}</td><td class="${cls(e.ret)}">${pct(e.ret, true)}</td><td>${pct(e.spy_ret, true)}</td></tr>`).join('')}</table></div>` : ''}</div></div>`;
+  return `<div class="stack">${help('Ideas', `Cada activo recibe una nota de 0 a 100 para comprar (LARGO) o vender en corto (CORTO). ${R.total || 0} activos analizados.`,
+      'La nota mezcla tendencia, entrada de dinero (volumen), compresión y ruptura, short interest y fundamentales. A partir de 60 es interesante; a partir de 75, fuerte. Pulsa una idea para ver el plan y cuántas acciones comprar según tu capital (se configura en Mi cartera).')}
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <label class="small mut">Mercado <select onchange="setRF('market',this.value)">${['Todos', 'Acciones', 'Small caps', 'Cripto', 'Materias primas'].map(v => `<option ${v === rf.market ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="small mut">Tipo <select onchange="setRF('side',this.value)">${['Ambos', 'Largos', 'Cortos'].map(v => `<option ${v === rf.side ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="small mut">Nota mínima <select onchange="setRF('min',+this.value)">${[50, 60, 70, 80].map(v => `<option ${v === rf.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <input placeholder="Buscar ticker…" value="${esc(rf.q)}" onchange="setRF('q',this.value)" style="width:150px" aria-label="Buscar ticker"></div>
+    ${L.length ? `<h3>Para comprar (${L.length})</h3>${L.map(r => ideaCard(r, 'LARGO')).join('')}` : ''}
+    ${S.length ? `<h3>Para vender en corto (${S.length})</h3>${S.map(r => ideaCard(r, 'CORTO')).join('')}` : ''}
+    ${!L.length && !S.length ? '<div class="empty">Nada con estos filtros. Prueba a bajar la nota mínima.</div>' : ''}
+    <details class="card"><summary style="cursor:pointer"><b>¿Funcionan las ideas?</b> <span class="small mut">historial de señales pasadas</span></summary><div style="margin-top:10px">${histStats()}
+    ${H.length ? `<div class="tw"><table><tr><th>Fecha</th><th>Ticker</th><th>Tipo</th><th>Setup</th><th>Nota</th><th>Días</th><th>Resultado</th><th>S&amp;P</th></tr>
+    ${H.map(e => `<tr><td>${e.date}</td><td><b>${esc(e.ticker)}</b></td><td>${e.side}</td><td>${esc(e.setup || '')}</td><td>${e.score}</td><td>${e.days}</td><td class="${cls(e.ret)}">${pct(e.ret, true)}</td><td>${pct(e.spy_ret, true)}</td></tr>`).join('')}</table></div>` : ''}</div></details>
+    <a class="small" href="senales.html">Ver también la tabla clásica de señales CB →</a></div>`;
 }
 
-function vSectores() {
-  const g = sec('rotation'), ns = sec('news');
-  const quads = [['Líder', 'Fuerte y sigue fuerte', 'up'], ['Mejorando', 'Estaba débil y empieza a entrar dinero', 'acc'], ['Debilitándose', 'Estaba fuerte y pierde fuerza', 'acc'], ['Rezagado', 'Débil y sigue débil', 'dn']];
-  return `<div class="stack"><h2>Rotación de sectores</h2><div class="small mut">Fuerza relativa frente al S&amp;P a 1 y 3 meses. "Mejorando" es donde suele empezar la siguiente subida.</div>
-    ${g.ok ? `<div class="quad">${quads.map(([q, d, c]) => `<div class="card"><h3 class="${c}">${q}</h3><div class="small mut" style="margin-bottom:8px">${d}</div>
-      ${g.data.filter(s => s.quadrant === q).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span><b>${esc(s.ticker)}</b> <span class="small mut">${esc(s.name)}</span></span><span class="small"><span class="${cls(s.rs1m)}">${pct(s.rs1m, true)}</span> / <span class="${cls(s.rs3m)}">${pct(s.rs3m, true)}</span></span></div>`).join('') || '<div class="small mut">—</div>'}</div>`).join('')}</div>` : unavailable('rotation', 'Sectores')}
-    <div class="card"><h3>Mapa de calor</h3>${heat()}</div>
-    <div class="card"><h3>Sectores con viento a favor por noticias</h3>${ns.ok ? (ns.data.sectors || []).slice(0, 20).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span>${esc(s.sector)} <span class="small mut">${s.n} titulares</span></span><b class="${cls(s.score)}">${s.score > 0 ? '+' : ''}${s.score}</b></div>`).join('') : unavailable('news', 'Noticias')}</div></div>`;
+// ── MERCADO: sectores · noticias · resultados ──
+let mt = 'sectores', nf = 'TODAS';
+function vMercado() {
+  let body = '';
+  if (mt === 'sectores') {
+    const g = sec('rotation'), ns = sec('news');
+    const quads = [['Mejorando', 'Estaba débil y empieza a entrar dinero: aquí suele empezar la siguiente subida', 'acc'], ['Líder', 'Fuerte y sigue fuerte', 'up'], ['Debilitándose', 'Estaba fuerte y pierde fuerza: cuidado', 'acc'], ['Rezagado', 'Débil y sigue débil', 'dn']];
+    body = `<div class="mut small">Fuerza de cada sector frente al S&amp;P en el último mes / últimos 3 meses.</div>
+      ${g.ok ? `<div class="quad">${quads.map(([q, d, c]) => `<div class="card"><h3 class="${c}">${q}</h3><div class="small mut" style="margin-bottom:8px">${d}</div>
+        ${g.data.filter(s => s.quadrant === q).map(s => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><span><b>${esc(s.ticker)}</b> <span class="small mut">${esc(s.name)}</span></span><span class="small"><span class="${cls(s.rs1m)}">${pct(s.rs1m, true)}</span> / <span class="${cls(s.rs3m)}">${pct(s.rs3m, true)}</span></span></div>`).join('') || '<div class="small mut">Ninguno</div>'}</div>`).join('')}</div>` : unavailable('rotation', 'Sectores')}
+      <div class="card"><h3>Mapa de calor</h3>${heat()}</div>
+      ${ns.ok ? `<div class="card"><h3>Sectores con las noticias a favor</h3>${(ns.data.sectors || []).slice(0, 12).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span>${esc(s.sector)} <span class="small mut">${s.n} titulares</span></span><b class="${cls(s.score)}">${s.score > 0 ? '+' : ''}${s.score}</b></div>`).join('')}</div>` : ''}`;
+  } else if (mt === 'noticias') {
+    body = `${sub('nf', [['TODAS', 'Todas'], ['POSITIVO', 'Positivas'], ['NEGATIVO', 'Negativas'], ['CATALIZADOR', 'Catalizadores']], nf)}
+      <div class="small mut">El sentimiento sale de palabras clave del titular: es orientativo, léela antes de actuar.</div><div class="card">${newsList(150, nf)}</div>`;
+  } else {
+    const g = sec('catalysts');
+    body = `<div class="small mut">Empresas del radar que presentan resultados en los próximos 14 días. Riesgo de gap: si tienes posición, valora reducirla antes.</div>
+      ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Fecha</th><th>Cuándo</th><th>Ticker</th><th>Empresa</th><th>Radar</th></tr>
+      ${g.data.map(x => `<tr><td>${x.date} <span class="small mut">(${x.days} d)</span></td><td class="small mut">${esc(x.when || '')}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${badge(x.ticker) || '<span class="mut">—</span>'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Sin resultados próximos en el universo del radar.</div>'}`;
+  }
+  return `<div class="stack">${help('Mercado', 'Dónde está entrando el dinero, qué noticias lo mueven y qué empresas presentan resultados.')}
+    ${sub('mt', [['sectores', 'Sectores'], ['noticias', 'Noticias'], ['resultados', 'Resultados próximos']], mt)}${body}</div>`;
 }
 
-function vInsiders() {
-  const g = sec('insiders'), f = sec('filings13d'), c = sec('congress');
-  const badge = t => byT[t] && byT[t].side !== 'NEUTRAL' ? ` <span class="tag ${byT[t].side === 'LARGO' ? 'L' : 'S'}">${byT[t].side} ${byT[t].side === 'LARGO' ? byT[t].long_score : byT[t].short_score}</span>` : '';
-  return `<div class="stack"><h2>Insiders, fondos y congresistas</h2>
-    <div class="card"><h3>Compras de insiders (SEC Form 4)</h3><div class="small mut" style="margin-bottom:8px">Compras en grupo (varios directivos a la vez) y las más grandes de la semana. Si el ticker sale en el radar, verás su nota.</div>
-    ${g.ok ? `<div class="tw"><table><tr><th>Ticker</th><th>Empresa</th><th>Tipo</th><th>Insiders</th><th>Importe</th><th>Δ posición</th><th>Fecha</th></tr>
-    ${g.data.map(x => `<tr><td><b>${esc(x.ticker)}</b>${badge(x.ticker)}</td><td>${esc(x.company)}</td><td>${esc(x.kind)}</td><td>${esc(x.insiders)}</td><td class="up">${money(x.value)}</td><td>${esc(x.own_change)}</td><td>${esc(x.traded)}</td></tr>`).join('')}</table></div>` : unavailable('insiders', 'Insiders')}</div>
-    <div class="row"><div class="card grow"><h3>Fondos que pasan del 5% (Schedule 13D)</h3><div class="small mut" style="margin-bottom:8px">Un 13D significa que un inversor con intención de influir ya tiene más del 5%.</div>
-      ${f.ok ? f.data.map(x => `<div class="li"><b>${esc(x.subject)}</b><div class="small mut">${esc(x.filer || '')} · ${esc(x.form)} · ${esc(x.date)} · <a href="${esc(x.url)}" target="_blank">ver en la SEC</a></div></div>`).join('') : unavailable('filings13d', 'SEC 13D')}</div>
-    <div class="card side"><h3>Congresistas: lo más comprado (60 días)</h3>
-      ${c.ok ? (c.data.most_bought || []).map(x => `<div class="li" style="display:flex;justify-content:space-between"><b>${esc(x.ticker)}${badge(x.ticker)}</b><span>${x.n} compras</span></div>`).join('') + `<h3 style="margin-top:12px">Últimas compras</h3>` + c.data.trades.slice(0, 15).map(x => `<div class="li small"><b>${esc(x.ticker)}</b> · ${esc(x.who)} <span class="mut">(${esc(x.chamber)}) · ${esc(x.amount)} · ${esc(x.date)}</span></div>`).join('') : unavailable('congress', 'Congresistas')}</div></div></div>`;
-}
-
-let nf = 'TODAS';
-function vNoticias() {
-  return `<div class="stack"><h2>Noticias</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${['TODAS', 'POSITIVO', 'NEGATIVO', 'CATALIZADOR'].map(v => `<button class="btn ${nf === v ? 'on' : ''}" onclick="nf='${v}';render()">${v}</button>`).join('')}</div>
-    <div class="small mut">Sentimiento por palabras clave del titular: orientativo, léelo antes de actuar.</div><div class="card">${newsList(150, nf)}</div></div>`;
-}
-
-function vCatalizadores() {
-  const g = sec('catalysts');
-  return `<div class="stack"><h2>Catalizadores: resultados en los próximos 14 días</h2><div class="small mut">Ojo a los gaps: si tienes posición, valora reducirla antes de resultados.</div>
-    ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Fecha</th><th>Días</th><th>Ticker</th><th>Empresa</th><th>Sector</th><th>Short</th><th>Radar</th></tr>
-    ${g.data.map(x => `<tr><td>${x.date}</td><td>${x.days}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${esc(x.sector)}</td><td>${x.short_pct ?? '—'}%</td>
-    <td>${x.side && x.side !== 'NEUTRAL' ? `<span class="tag ${x.side === 'LARGO' ? 'L' : 'S'}">${x.side} ${x.side === 'LARGO' ? x.long_score : x.short_score}</span>` : '<span class="mut">—</span>'}</td></tr>`).join('')}</table></div>` : g.ok ? '<div class="empty">Sin resultados en los próximos 14 días dentro del universo.</div>' : unavailable('catalysts', 'Catalizadores')}
-    <div class="small mut">Fechas FDA, fin de lock-ups y contratos públicos necesitan fuentes de pago: pendiente.</div></div>`;
-}
-
-function vSqueeze() {
-  const g = sec('squeeze');
-  return `<div class="stack"><h2>Radar de short squeeze</h2><div class="small mut">Mucho short interest + el precio y el volumen girando al alza = combustible para una subida violenta. Sin el giro, un short alto suele ser señal bajista.</div>
-    ${g.ok && g.data.length ? g.data.map(x => `<div class="card idea" onclick="openTrade('${esc(x.ticker)}','LARGO')">${ring(x.score, 'var(--acc)')}<div style="flex:1;min-width:0"><span class="num" style="font-size:20px;font-weight:700">${esc(x.ticker)}</span> <span class="small mut">${esc(x.name)}</span>
-      <div>${x.reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div><div class="num" style="font-size:20px">${x.short_pct}%<div class="small mut">short</div></div></div>`).join('') : unavailable('squeeze', 'Squeeze')}</div>`;
+// ── DINERO LISTO: insiders · fondos · squeeze ──
+let dt = 'insiders';
+function vDinero() {
+  const opts = [['insiders', 'Directivos que compran'], ['fondos', 'Fondos que entran (13D)'], ['squeeze', 'Short squeeze']];
+  if (avail('congress')) opts.push(['congreso', 'Congresistas']);
+  let body = '';
+  if (dt === 'insiders') {
+    const g = sec('insiders');
+    body = `<div class="small mut">Directivos comprando acciones de su propia empresa con su dinero. Las compras en grupo (varios a la vez) son la señal más fuerte. Si el ticker está en el radar, verás su nota.</div>
+      ${g.ok ? `<div class="card tw"><table><tr><th>Ticker</th><th>Empresa</th><th>Tipo</th><th>Quién</th><th>Importe</th><th>Fecha</th></tr>
+      ${g.data.map(x => `<tr><td><b>${esc(x.ticker)}</b>${badge(x.ticker)}</td><td>${esc(x.company)}</td><td>${esc(x.kind)}</td><td>${esc(x.insiders)}${/^\d+$/.test(x.insiders) ? ' directivos' : ''}</td><td class="up">${money(x.value)}</td><td>${esc(x.traded)}</td></tr>`).join('')}</table></div>` : unavailable('insiders', 'Insiders')}`;
+  } else if (dt === 'fondos') {
+    const f = sec('filings13d');
+    body = `<div class="small mut">Un formulario 13D significa que un fondo o inversor activista ya tiene más del 5% de la empresa y quiere influir en ella. Suele anticipar movimientos grandes.</div>
+      ${f.ok ? `<div class="card">${f.data.map(x => `<div class="li"><b>${esc(x.subject)}</b><div class="small mut">Comprador: ${esc(x.filer || '—')} · ${esc(x.date)} · <a href="${esc(x.url)}" target="_blank">ver en la SEC</a></div></div>`).join('')}</div>` : unavailable('filings13d', 'SEC 13D')}`;
+  } else if (dt === 'squeeze') {
+    const g = sec('squeeze');
+    body = `<div class="small mut">Mucha gente apostando en contra (short interest alto) + el precio y el volumen girando al alza = combustible para una subida violenta.</div>
+      ${g.ok && g.data.length ? g.data.map(x => `<div class="card idea" onclick="openTrade('${esc(x.ticker)}','LARGO')">${ring(x.score, 'var(--acc)')}<div style="flex:1;min-width:0"><span class="num" style="font-size:20px;font-weight:700">${esc(x.ticker)}</span> <span class="small mut">${esc(x.name)}</span>
+        <div>${x.reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div></div><div class="num" style="font-size:20px">${x.short_pct}%<div class="small mut">en corto</div></div></div>`).join('') : '<div class="empty">Ningún candidato a squeeze hoy.</div>'}`;
+  } else {
+    const c = sec('congress');
+    body = `<div class="card">${(c.data.most_bought || []).map(x => `<div class="li" style="display:flex;justify-content:space-between"><b>${esc(x.ticker)}${badge(x.ticker)}</b><span>${x.n} compras</span></div>`).join('')}</div>`;
+  }
+  return `<div class="stack">${help('Dinero listo', 'Lo que hacen los que tienen más información: directivos, fondos grandes y los cortos que pueden verse obligados a comprar.')}
+    ${sub('dt', opts, dt)}${body}</div>`;
 }
 
 function vCripto() {
   const g = sec('crypto'), ideas = [...topIdeas('LARGO', 6, 'Cripto').map(r => ideaCard(r, 'LARGO')), ...topIdeas('CORTO', 4, 'Cripto').map(r => ideaCard(r, 'CORTO'))];
-  return `<div class="stack"><h2>Cripto: posicionamiento de apalancados</h2><div class="small mut">Funding negativo durante semanas = el mercado está corto y pagando; históricamente, buena zona de compra. Funding muy alto = largos apalancados, riesgo de liquidaciones.</div>
-    ${g.ok ? `<div class="card tw"><table><tr><th>Moneda</th><th>Funding 8h</th><th>Anualizado</th><th>Media 30d anual.</th><th>Open interest</th><th>Lectura</th></tr>
-    ${g.data.map(x => `<tr><td><b>${x.coin}</b></td><td class="${cls(-x.funding_8h)}">${num(x.funding_8h * 100, 4)}%</td><td>${pct(x.funding_annual, true)}</td><td class="${cls(-(x.funding_30d_annual ?? 0))}">${pct(x.funding_30d_annual, true)}</td><td>${money(x.oi_usd)}</td>
-    <td><span class="tag ${x.signal === 'ALCISTA' ? 'L' : x.signal === 'BAJISTA' ? 'S' : 'N'}">${x.signal}</span> <span class="small mut">${esc(x.why)}</span></td></tr>`).join('')}</table><div class="small mut">Fuente: ${esc(g.data[0].source)}</div></div>` : unavailable('crypto', 'Derivados cripto')}
-    <h2>Ideas del radar en cripto</h2>${ideas.join('') || '<div class="empty">Sin ideas cripto por encima del umbral.</div>'}</div>`;
+  return `<div class="stack">${help('Cripto', 'Cómo están posicionados los apalancados en futuros y las ideas del radar en cripto.',
+      'El funding es lo que pagan los largos a los cortos (o al revés) cada 8 horas. Si lleva semanas negativo, el mercado está corto y con miedo: históricamente, buena zona para comprar. Si está muy alto, hay demasiados largos apalancados y riesgo de caída por liquidaciones.')}
+    ${g.ok ? `<div class="card tw"><table><tr><th>Moneda</th><th>Funding anual</th><th>Media 30 días</th><th>Open interest</th><th>Lectura</th></tr>
+    ${g.data.map(x => `<tr><td><b>${x.coin}</b></td><td class="${cls(-x.funding_annual)}">${pct(x.funding_annual, true)}</td><td class="${cls(-(x.funding_30d_annual ?? 0))}">${pct(x.funding_30d_annual, true)}</td><td>${money(x.oi_usd)}</td>
+    <td><span class="tag ${x.signal === 'ALCISTA' ? 'L' : x.signal === 'BAJISTA' ? 'S' : 'N'}">${x.signal}</span> <span class="small mut">${esc(x.why)}</span></td></tr>`).join('')}</table></div>` : unavailable('crypto', 'Derivados cripto')}
+    <h3>Ideas del radar en cripto</h3>${ideas.join('') || '<div class="empty">Sin ideas cripto con nota suficiente.</div>'}</div>`;
 }
 
 function vCartera() {
   const st = settings(), pos = posRows(), tot = pos.reduce((a, p) => a + p.pnl, 0);
-  return `<div class="stack"><h2>Mi cartera</h2>
+  return `<div class="stack">${help('Mi cartera', 'Tus posiciones y qué hacer con cada una. Aquí también pones tu capital para que las fichas calculen cuántas acciones comprar.')}
     <div class="card" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
       <label>Capital <input id="sCap" type="number" value="${st.capital}" style="width:120px"></label>
       <label>Riesgo por operación <input id="sRisk" type="number" step="0.1" value="${st.risk}" style="width:70px"> %</label>
-      <label><input id="sReg" type="checkbox" ${st.useRegime ? 'checked' : ''}> Ajustar el tamaño al régimen de mercado (×${sec('regime').ok ? sec('regime').data.risk_mult : 1})</label>
+      <label><input id="sReg" type="checkbox" ${st.useRegime ? 'checked' : ''}> Ajustar al semáforo del mercado</label>
       <button class="btn on" onclick="saveSettings()">Guardar</button></div>
-    ${pos.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Lado</th><th>Entrada</th><th>Actual</th><th>Stop</th><th>Obj. 2R / 3R</th><th>Uds.</th><th>P&amp;L</th><th>Qué hacer</th><th></th></tr>
+    ${pos.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Tipo</th><th>Entrada</th><th>Actual</th><th>Stop</th><th>Objetivos</th><th>Cantidad</th><th>Resultado</th><th>Qué hacer</th><th></th></tr>
     ${pos.map(p => `<tr><td><b>${esc(p.ticker)}</b><div class="small mut">${esc(p.date)}</div></td><td>${p.side}</td><td>${px(p.entry)}</td><td>${px(p.cur)}</td><td class="dn">${px(p.stop)}</td><td class="up">${px(p.t1)} / ${px(p.t2)}</td><td>${num(p.units, p.market === 'Acciones' ? 0 : 4)}</td>
     <td class="${cls(p.pnl)}">${p.pnl >= 0 ? '+' : '−'}${money(Math.abs(p.pnl))} (${pct(p.pp, true)})</td><td>${p.st}</td><td><button class="btn" onclick="delPos(${p.id})">Cerrar</button></td></tr>`).join('')}</table>
-    <div class="small ${cls(tot)}" style="margin-top:8px">P&amp;L total: ${tot >= 0 ? '+' : '−'}${money(Math.abs(tot))} · precios del último scan</div></div>` : '<div class="empty">Abre una idea y pulsa "He entrado" para seguirla aquí.</div>'}
-    <div class="card small mut">La cartera se guarda en este navegador. Para pasarla al móvil: <button class="btn" onclick="exportPos()">Exportar</button> y luego en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></div>`;
+    <div class="small ${cls(tot)}" style="margin-top:8px">Total: ${tot >= 0 ? '+' : '−'}${money(Math.abs(tot))} · precios del último scan</div></div>` : '<div class="empty">Abre una idea y pulsa "He entrado" para seguirla aquí.</div>'}
+    <details class="card small mut"><summary style="cursor:pointer">Pasar la cartera a otro dispositivo</summary><div style="margin-top:8px">Se guarda en este navegador. <button class="btn" onclick="exportPos()">Exportar</button> y en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></details></div>`;
 }
 
-const VIEWS = {inicio: vInicio, radar: vRadar, sectores: vSectores, insiders: vInsiders, noticias: vNoticias, catalizadores: vCatalizadores, squeeze: vSqueeze, cripto: vCripto, cartera: vCartera};
+const VIEWS = {hoy: vHoy, ideas: vIdeas, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
 function render() {
-  if (!VIEWS[view]) view = 'inicio';
+  if (!VIEWS[view]) view = 'hoy';
   renderNav();
-  document.getElementById('scanDate').textContent = 'Último scan: ' + (R.scan_date_human || '—') + ' UTC';
+  document.getElementById('scanDate').textContent = 'Datos del ' + ((R.scan_date_human || I.scan_date_human || '—').slice(0, 10));
   document.getElementById('app').innerHTML = VIEWS[view]();
 }
-window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v !== view && VIEWS[v]) { view = v; render(); } });
+window.addEventListener('hashchange', () => { let v = location.hash.slice(1); v = ALIAS[v] || v; if (v !== view && VIEWS[v]) { view = v; render(); } });
 render();
 </script>
 </body>

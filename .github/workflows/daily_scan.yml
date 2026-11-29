@@ -96,6 +96,8 @@ jobs:
           git add data/ docs/
           # Si no hay cambios, no commitea (evita error)
           git diff --staged --quiet || git commit -m "🤖 Auto-scan $(date +'%Y-%m-%d')"
+          # Si alguien subió cambios mientras corría el scan, los integra antes de subir
+          git pull --rebase -X theirs origin main || true
           git push
 
       # 7. Resumen al final (útil para el log de Actions)

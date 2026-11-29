@@ -385,7 +385,7 @@ def score_short(m, a, rank):
         setup = "Rotura de techo"
         R.append("Acaba de perder la media de 200 cerca de máximos")
     # Flujo (20)
-    if m["udr"] is not None and m["udr"] <= 0.77:
+    if m["udr"] is not None and 0 < m["udr"] <= 0.77:
         s += 8
         R.append(f"Volumen vendedor {1 / m['udr']:.1f}x el comprador (50 días)")
     if m["obv_low"]:
@@ -532,7 +532,7 @@ def send_alerts(results, today):
     if not new:
         return
     new.sort(key=lambda x: -x[0][x[2]])
-    lines = ["🎯 <b>Radar: ideas nuevas</b>"]
+    lines = ["🎯 <b>Radar · ideas nuevas</b>"]
     for r, side, key, setup, reasons in new[:10]:
         stop = r["stop_long"] if side == "LARGO" else r["stop_short"]
         icon = "🟢" if side == "LARGO" else "🔴"
@@ -579,8 +579,12 @@ def run(prices=None):
     results = []
     for a, m in rows:
         rk = rank_of(a["market"], m["mom12"])
-        ls, lr, lw, lset = score_long(m, a, rk)
-        ss, sr, sw, sset = score_short(m, a, rk)
+        try:
+            ls, lr, lw, lset = score_long(m, a, rk)
+            ss, sr, sw, sset = score_short(m, a, rk)
+        except Exception as e:
+            print(f"  ! {a['ticker']}: {e}")
+            continue
         side = "LARGO" if ls >= 50 and ls > ss else ("CORTO" if ss >= 50 and ss > ls else "NEUTRAL")
         atr = m["atr_pct"] or 0
         dte = None
