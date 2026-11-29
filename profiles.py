@@ -35,7 +35,7 @@ FIELDS = {
     "debtToEquity": "debt_eq", "totalCash": "cash", "freeCashflow": "fcf", "marketCap": "market_cap",
     "trailingPE": "pe", "forwardPE": "pe_fwd", "priceToSalesTrailing12Months": "ps", "beta": "beta",
     "sector": "sector", "industry": "industry", "country": "country", "averageVolume": "avg_volume",
-    "dateShortInterest": "short_date",
+    "dateShortInterest": "short_date", "longBusinessSummary": "summary", "website": "website",
 }
 PCT = {"short_pct_float", "inst_pct", "insider_pct", "rev_growth", "eps_growth", "gross_margin", "op_margin", "profit_margin"}
 
@@ -56,6 +56,8 @@ def fetch(ticker):
             ts = info.get("earningsTimestamp") or info.get("earningsTimestampStart")
             if ts:
                 row["next_earnings"] = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
+            if isinstance(row.get("summary"), str):
+                row["summary"] = row["summary"][:700]
             if row.get("short_date"):
                 row["short_date"] = datetime.fromtimestamp(row["short_date"], timezone.utc).strftime("%Y-%m-%d")
             ss, sp = row.get("shares_short"), row.get("shares_short_prior")

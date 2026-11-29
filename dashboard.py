@@ -149,8 +149,8 @@ function btFor(side, score) {
 }
 function btLine(side, score) {
   const x = btFor(side, score); if (!x) return '';
-  const good = x.excess > 0;
-  return `<span class="chip" style="background:${good ? 'var(--upbg)' : 'var(--dnbg)'};color:${good ? 'var(--up)' : 'var(--dn)'}">Histórico notas así: ${pct(x.excess, true)} vs S&amp;P a 3 meses · acierto ${pct(x.hit)}</span>`;
+  const good = x.beat > 0.5;
+  return `<span class="chip" style="background:${good ? 'var(--upbg)' : 'var(--dnbg)'};color:${good ? 'var(--up)' : 'var(--dn)'}">Histórico notas así: batieron al S&amp;P a 3 meses el ${pct(x.beat)} de las veces</span>`;
 }
 const byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
 
@@ -205,13 +205,20 @@ function plan(r, side) {
   return {L, e, stop, rps, t1: L ? e + 2 * rps : e - 2 * rps, t2: L ? e + 3 * rps : e - 3 * rps, better: L ? e - 0.5 * atr : e + 0.5 * atr,
           u, value: u * e, risk: u * rps, capped, frac, st, mult};
 }
+function spark(arr, w, h) {
+  if (!arr || arr.length < 3) return '';
+  const mn = Math.min(...arr), mx = Math.max(...arr), rg = mx - mn || 1;
+  const pts = arr.map((v, i) => (i * w / (arr.length - 1)).toFixed(1) + ',' + (h - 2 - (v - mn) / rg * (h - 4)).toFixed(1)).join(' ');
+  const up = arr[arr.length - 1] >= arr[0];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfico de 6 meses ${up ? 'al alza' : 'a la baja'}"><polyline points="${pts}" fill="none" stroke="${up ? 'var(--up)' : 'var(--dn)'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
 function ring(score, color) { return `<div class="ring" style="background:conic-gradient(${color} ${score * 3.6}deg,var(--line) 0)"><div>${score}<small>/100</small></div></div>`; }
 
 function ideaCard(r, side) {
   const L = side === 'LARGO', sc = L ? r.long_score : r.short_score, p = plan(r, side), col = L ? 'var(--up)' : 'var(--dn)';
   const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
   return `<article class="card idea" onclick="openTrade('${esc(r.ticker)}','${side}')">
-    ${ring(sc, col)}
+    ${ring(sc, col)}<div title="Últimos 6 meses">${spark(r.spark, 120, 44)}<div class="small mut" style="text-align:center">6 meses ${pct(r.spark && r.spark.length ? 1 / r.spark[0] - 1 : null, true)}</div></div>
     <div style="flex:1 1 260px;min-width:0">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="num" style="font-size:22px;font-weight:700">${esc(r.ticker)}</span>
       <span class="tag ${L ? 'L' : 'S'}">${side}</span><span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
@@ -238,6 +245,7 @@ function openTrade(t, side) {
       <div style="display:flex;gap:14px;align-items:center">${ring(sc, col)}<div><div class="num" style="font-size:24px;font-weight:700">${esc(r.ticker)} <span class="tag ${L ? 'L' : 'S'}">${side}</span></div>
       <div class="mut small">${esc(r.name)} · ${esc(r.market)}${r.industry ? ' · ' + esc(r.industry) : ''}</div>${setup ? `<div class="acc" style="font-weight:600">${esc(setup)}</div>` : ''}</div></div>
       <button class="btn" onclick="closeModal()" aria-label="Cerrar">✕</button></div>
+    ${r.summary ? `<details class="card" style="margin-top:12px" open><summary style="cursor:pointer"><b>¿A qué se dedica?</b> <span class="small mut">(descripción de Yahoo, en inglés)</span>${r.profile && r.profile.website ? ` · <a href="${esc(r.profile.website)}" target="_blank" onclick="event.stopPropagation()">web</a>` : ''}</summary><div class="small" style="margin-top:6px;line-height:1.55">${esc(r.summary)}</div></details>` : ''}
     <div style="margin:12px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}<div>${btLine(side, sc)}</div></div>
     <div class="row">
       <div class="grow" style="flex-basis:300px"><h3>Plan de operación</h3>
@@ -451,8 +459,8 @@ function vScreens() {
   const rows = screenRows(sc).slice(0, 50);
   return `<div class="stack">${help('Screens', 'Listas rápidas del día, como en Finviz, sobre las acciones del radar. Pulsa una fila para ver la ficha completa.')}
     ${sub('sc', opts, sc)}<div class="small mut">${desc[sc]}</div>
-    ${rows.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Vol. hoy</th><th>Short</th>${sc === 'analistas' ? '<th>Hasta objetivo</th>' : ''}<th>Radar</th></tr>
-    ${rows.map(r => `<tr class="click" onclick="openTicker('${esc(r.ticker)}')"><td><b>${esc(r.ticker)}</b><div class="small mut">${esc(r.name || '')}</div></td><td>${px(r.price)}</td>
+    ${rows.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Vol. hoy</th><th>Short</th>${sc === 'analistas' ? '<th>Hasta objetivo</th>' : ''}<th>Radar</th></tr>
+    ${rows.map(r => `<tr class="click" onclick="openTicker('${esc(r.ticker)}')"><td><b>${esc(r.ticker)}</b><div class="small mut">${esc(r.name || '')}</div></td><td>${spark(r.spark, 90, 28)}</td><td>${px(r.price)}</td>
       <td class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</td><td class="${cls(r.perf_1m)}">${pct(r.perf_1m, true)}</td><td class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</td>
       <td>${r.rel_vol ? num(r.rel_vol, 1) + 'x' : '—'}</td><td>${r.short_pct === null || r.short_pct === undefined ? '—' : num(r.short_pct, 1) + '%'}</td>
       ${sc === 'analistas' ? `<td class="up">${pct(r.upside, true)}</td>` : ''}<td>${badge(r.ticker) || `<span class="small mut">L${r.long_score} · C${r.short_score}</span>`}</td></tr>`).join('')}</table></div>` : '<div class="empty">Nada en esta lista hoy.</div>'}</div>`;
@@ -461,7 +469,7 @@ function vScreens() {
 function btWarn() {
   const S = (BT.sides || {}).LARGO; if (!S) return '';
   const bad = S.buckets.filter(b => b.lo >= 50 && b['3m'] && b['3m'].n >= 30 && b['3m'].excess < 0);
-  return bad.length ? `<div class="card" style="border-color:var(--acc)"><b class="acc">Aviso:</b> en el backtest, las notas altas de compra no han batido al mercado. Úsalas como lista para revisar, no como señal automática, hasta que la nota esté recalibrada. <a onclick="go('ideas')" style="cursor:pointer">Ver el backtest →</a></div>` : '';
+  return bad.length ? `<div class="card" style="border-color:var(--acc)"><b class="acc">Importante:</b> el backtest (2023-2026) dice que la nota técnica sola no bate al mercado. Úsala para filtrar y dar contexto; la decisión, mejor apoyada en insiders, squeeze con chispa y el gráfico. <a onclick="go('ideas')" style="cursor:pointer">Ver el backtest →</a></div>` : '';
 }
 function validation() {
   if (!BT.sides) return `<div class="card"><h3>¿Funcionan las notas?</h3><div class="empty">El backtest aún no se ha ejecutado. Lánzalo en GitHub → Actions → "Radar Backtest" → Run workflow.</div></div>`;
@@ -524,8 +532,8 @@ function vDinero() {
     const g = sec('squeeze');
     const st = {'Encendido': 'L', 'Calentando': 'C', 'Solo combustible': 'N'};
     body = `<div class="small mut"><b>Combustible</b>: mucho short, muchos días para cubrir y float pequeño. <b>Chispa</b>: el precio y el volumen empiezan a subir. Los "Encendido" tienen las dos cosas; "Solo combustible" sin chispa suele seguir cayendo. Pulsa una fila para ver la ficha.</div>
-      ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>Nota</th><th>Fase</th><th>Short %</th><th>Días cubrir</th><th>Float</th><th>Cambio short</th><th>Vol. hoy</th><th>Mes</th><th>Radar</th></tr>
-      ${g.data.map(x => `<tr class="click" onclick="openTicker('${esc(x.ticker)}')"><td><b>${esc(x.ticker)}</b><div class="small mut">${esc(x.name || '')}</div></td><td><b>${x.score}</b></td><td><span class="tag ${st[x.stage] || 'N'}">${esc(x.stage)}</span></td>
+      ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Ticker</th><th>6 meses</th><th>Nota</th><th>Fase</th><th>Short %</th><th>Días cubrir</th><th>Float</th><th>Cambio short</th><th>Vol. hoy</th><th>Mes</th><th>Radar</th></tr>
+      ${g.data.map(x => `<tr class="click" onclick="openTicker('${esc(x.ticker)}')"><td><b>${esc(x.ticker)}</b><div class="small mut">${esc(x.name || '')}</div></td><td>${spark((byT[x.ticker] || {}).spark, 90, 28)}</td><td><b>${x.score}</b></td><td><span class="tag ${st[x.stage] || 'N'}">${esc(x.stage)}</span></td>
         <td>${num(x.short_pct, 1)}%</td><td>${x.days_to_cover === null || x.days_to_cover === undefined ? '—' : num(x.days_to_cover, 1)}</td><td>${x.float_m ? num(x.float_m, 1) + ' M' : '—'}</td>
         <td class="${cls(x.short_change)}">${x.short_change === null || x.short_change === undefined ? '—' : pct(x.short_change, true)}</td><td>${x.rel_vol ? num(x.rel_vol, 1) + 'x' : '—'}</td><td class="${cls(x.perf_1m)}">${pct(x.perf_1m, true)}</td><td>${badge(x.ticker) || '—'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Ningún candidato a squeeze hoy.</div>'}`;
   } else {

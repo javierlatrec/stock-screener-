@@ -111,6 +111,9 @@ PROFILE_KEYS = ["float_shares", "shares_short", "days_to_cover", "short_pct_floa
                 "cash", "pe", "pe_fwd", "ps", "market_cap", "industry", "country", "next_earnings", "updated"]
 
 
+SUMMARIES = {}
+
+
 def load_profiles():
     if not os.path.exists(PROFILES_CSV):
         return {}
@@ -127,6 +130,11 @@ def load_profiles():
                 v = None
             d[k] = v
         out[r["ticker"]] = d
+        sm = r.get("summary")
+        if isinstance(sm, str):
+            SUMMARIES[r["ticker"]] = sm
+        if isinstance(r.get("website"), str):
+            d["website"] = r["website"]
     return out
 
 
@@ -152,6 +160,7 @@ def load_universe():
                 "industry": r.get("industry") if isinstance(r.get("industry"), str) else "",
                 "next_earnings": r.get("next_earnings_date") if isinstance(r.get("next_earnings_date"), str) else None,
                 "target": _f(r.get("target_price")),
+                "summary": r.get("long_summary") if isinstance(r.get("long_summary"), str) else None,
             })
     else:
         print(f"⚠️  No existe {UNIVERSE_FULL}: solo se analizarán materias primas")
@@ -184,6 +193,8 @@ def load_universe():
             a["next_earnings"] = p["next_earnings"]
         if p.get("industry") and not a.get("industry"):
             a["industry"] = p["industry"]
+        if not a.get("summary") and SUMMARIES.get(a["ticker"]):
+            a["summary"] = SUMMARIES[a["ticker"]]
     for t, (name, _) in COMMODITIES.items():
         assets.append({"ticker": t, "name": name, "market": "Materias primas", "sector": "Commodities"})
     return assets
@@ -324,7 +335,10 @@ def compute_metrics(df, bench_close=None):
             rs6 = float((1 + mom6) / (b.iloc[-1] / b.iloc[-127]) - 1)
 
     vol20 = float(v.iloc[-21:-1].mean()) if has_vol else 0.0
+    sp = c.iloc[-120:].iloc[::2]
+    spark = [round(float(x / sp.iloc[-1]), 4) for x in sp]
     return {
+        "spark": spark,
         "chg1d": float(last / c.iloc[-2] - 1),
         "perf_1w": float(last / c.iloc[-6] - 1), "perf_1m": float(last / c.iloc[-22] - 1),
         "perf_3m": mom3, "perf_1y": float(last / c.iloc[-253] - 1) if n > 253 else None,
@@ -671,7 +685,8 @@ def run(prices=None):
             "perf_3m": _round(m["perf_3m"]), "perf_1y": _round(m["perf_1y"]), "rel_vol": _round(m["rel_vol"], 2),
             "from_high52": _round(m["from_high52"]), "from_low52": _round(m["from_low52"]),
             "new_high": m["new_high"], "new_low": m["new_low"], "small": bool(a.get("small")),
-            "profile": a.get("profile"),
+            "profile": a.get("profile"), "spark": m["spark"],
+            "summary": (a.get("summary") or "")[:700] or None,
         })
 
     now = datetime.now(timezone.utc)
