@@ -1,6 +1,6 @@
 {
-  "scan_date": "2026-11-29T08:53:15.060894+00:00",
-  "scan_date_human": "2026-11-29 08:53",
+  "scan_date": "2026-11-29T09:29:26.510532+00:00",
+  "scan_date_human": "2026-11-29 09:29",
   "total": 43,
   "results": [
     {
@@ -12,13 +12,13 @@
       "fiftytwo_week_change": 11.639690098408657,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 72.2319054637813,
+        "wt2": 72.23190621104537,
         "bars_ago": 1
       },
-      "monthly_wt2": 69.02658271410907,
+      "monthly_wt2": 69.02658349182987,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 4.350294445286074,
+      "weekly_mfi": 4.3502943804797445,
       "ash_bullish": false
     },
     {
@@ -29,10 +29,10 @@
       "drawdown_from_ath_pct": -0.60249511491792,
       "fiftytwo_week_change": 5.6401947019974,
       "monthly_signal": null,
-      "monthly_wt2": 55.240473879445496,
+      "monthly_wt2": 55.24048011389727,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 10.783234333008364,
+      "weekly_mfi": 10.965041982875043,
       "ash_bullish": false
     },
     {
@@ -43,10 +43,10 @@
       "drawdown_from_ath_pct": -11.925162631306604,
       "fiftytwo_week_change": 40.66699272902973,
       "monthly_signal": null,
-      "monthly_wt2": 75.33218693789594,
+      "monthly_wt2": 75.33217975400048,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 23.067311945376954,
+      "weekly_mfi": 23.067311053929398,
       "ash_bullish": false
     },
     {
@@ -57,10 +57,10 @@
       "drawdown_from_ath_pct": -0.36241585256742526,
       "fiftytwo_week_change": 20.46765283626213,
       "monthly_signal": null,
-      "monthly_wt2": 60.23951627366883,
+      "monthly_wt2": 60.239524439608765,
       "weekly_entry": null,
       "weekly_exit": "WT_SELL_PLUS",
-      "weekly_mfi": 17.616210699064066,
+      "weekly_mfi": 17.61621105993705,
       "ash_bullish": false
     },
     {
@@ -72,13 +72,13 @@
       "fiftytwo_week_change": 7.5818655208337775,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 70.83816526340594,
+        "wt2": 70.83816718112335,
         "bars_ago": 3
       },
-      "monthly_wt2": 56.82384016457949,
+      "monthly_wt2": 56.82384057189007,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 6.771225310567977,
+      "weekly_mfi": 6.617585672570157,
       "ash_bullish": false
     },
     {
@@ -86,13 +86,13 @@
       "name": "Consumo discrecional",
       "group": "Sectorial",
       "current_price": 119.97000122070312,
-      "drawdown_from_ath_pct": -0.3748256923048657,
-      "fiftytwo_week_change": 1.0935601145615426,
+      "drawdown_from_ath_pct": -0.3748193804700229,
+      "fiftytwo_week_change": 1.0935666138291622,
       "monthly_signal": null,
-      "monthly_wt2": 29.38855264621358,
+      "monthly_wt2": 29.38856024529679,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -2.3949472392137747,
+      "weekly_mfi": -2.3949475680908736,
       "ash_bullish": false
     },
     {
@@ -103,10 +103,10 @@
       "drawdown_from_ath_pct": 0.0,
       "fiftytwo_week_change": 21.608624096776325,
       "monthly_signal": null,
-      "monthly_wt2": 57.614552828051025,
+      "monthly_wt2": 57.61453642605301,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 16.85472540177523,
+      "weekly_mfi": 16.558378116244935,
       "ash_bullish": true
     },
     {
@@ -117,10 +117,10 @@
       "drawdown_from_ath_pct": -6.468083162094938,
       "fiftytwo_week_change": 4.574327543026828,
       "monthly_signal": null,
-      "monthly_wt2": 31.450812804945766,
+      "monthly_wt2": 31.45081177804577,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 2.9067945497402987,
+      "weekly_mfi": 2.9067943578865303,
       "ash_bullish": false
     },
     {
@@ -131,10 +131,10 @@
       "drawdown_from_ath_pct": -1.1186957410143232,
       "fiftytwo_week_change": 16.471323937230192,
       "monthly_signal": null,
-      "monthly_wt2": 56.66680609555871,
+      "monthly_wt2": 56.66680796187537,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 11.387505359001636,
+      "weekly_mfi": 11.387505125893682,
       "ash_bullish": false
     },
     {
@@ -146,13 +146,13 @@
       "fiftytwo_week_change": 12.028227423855462,
       "monthly_signal": {
         "type": "SELL_PLUS",
-        "wt2": 62.754927177568476,
+        "wt2": 62.75494901468019,
         "bars_ago": 2
       },
-      "monthly_wt2": 54.116830910035844,
+      "monthly_wt2": 54.11684974136609,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 2.494373719715042,
+      "weekly_mfi": 2.4943736034581656,
       "ash_bullish": false
     },
     {
@@ -161,12 +161,12 @@
       "group": "Sectorial",
       "current_price": 107.4800033569336,
       "drawdown_from_ath_pct": -9.677073340058154,
-      "fiftytwo_week_change": -7.866315692887523,
+      "fiftytwo_week_change": -7.866321718472988,
       "monthly_signal": null,
-      "monthly_wt2": 24.48940482780523,
+      "monthly_wt2": 24.48939436348532,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 0.41347190211496737,
+      "weekly_mfi": 0.772925982045953,
       "ash_bullish": false
     },
     {
@@ -178,13 +178,13 @@
       "fiftytwo_week_change": 7.638534337219199,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 68.13087391553934,
+        "wt2": 68.13086937669793,
         "bars_ago": 1
       },
-      "monthly_wt2": 65.80830712933047,
+      "monthly_wt2": 65.80830291386222,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 10.17322559463454,
+      "weekly_mfi": 10.173225631953947,
       "ash_bullish": false
     },
     {
@@ -196,13 +196,13 @@
       "fiftytwo_week_change": 6.331835696696131,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 68.80525216755065,
+        "wt2": 68.80525778347192,
         "bars_ago": 3
       },
-      "monthly_wt2": 64.26795629907681,
+      "monthly_wt2": 64.26796125525735,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 6.3981974526082155,
+      "weekly_mfi": 6.398196935681362,
       "ash_bullish": false
     },
     {
@@ -211,16 +211,16 @@
       "group": "\u00cdndice",
       "current_price": 273.7900085449219,
       "drawdown_from_ath_pct": -8.635358215795101,
-      "fiftytwo_week_change": 11.978938618191622,
+      "fiftytwo_week_change": 11.978931629833694,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 65.93605756208176,
+        "wt2": 65.93604866031181,
         "bars_ago": 2
       },
-      "monthly_wt2": 58.95678221411102,
+      "monthly_wt2": 58.95677569149592,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -0.1783512515860791,
+      "weekly_mfi": -0.17835154095549285,
       "ash_bullish": false
     },
     {
@@ -231,7 +231,7 @@
       "drawdown_from_ath_pct": -48.58981695623858,
       "fiftytwo_week_change": -9.64638370459682,
       "monthly_signal": null,
-      "monthly_wt2": 46.10754547770023,
+      "monthly_wt2": 46.10754547668401,
       "weekly_entry": null,
       "weekly_exit": null,
       "weekly_mfi": -4.919085017883362,
@@ -246,10 +246,10 @@
       "fiftytwo_week_change": 44.25268176055196,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 61.3230685144923,
+        "wt2": 61.32306852550577,
         "bars_ago": 0
       },
-      "monthly_wt2": 61.3230685144923,
+      "monthly_wt2": 61.32306852550577,
       "weekly_entry": null,
       "weekly_exit": null,
       "weekly_mfi": 1.3213746743298103,
@@ -263,10 +263,10 @@
       "drawdown_from_ath_pct": -23.257800824503803,
       "fiftytwo_week_change": -9.503820274947419,
       "monthly_signal": null,
-      "monthly_wt2": 39.719458046503654,
+      "monthly_wt2": 39.71945804632076,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 2.501704017650268,
+      "weekly_mfi": 2.5017039102399985,
       "ash_bullish": false
     },
     {
@@ -277,10 +277,10 @@
       "drawdown_from_ath_pct": -31.27799036497907,
       "fiftytwo_week_change": -18.118834504692845,
       "monthly_signal": null,
-      "monthly_wt2": 13.548974282076761,
+      "monthly_wt2": 13.548974318905175,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -8.276377600115447,
+      "weekly_mfi": -8.276377615408274,
       "ash_bullish": false
     },
     {
@@ -291,10 +291,10 @@
       "drawdown_from_ath_pct": -29.92230267491804,
       "fiftytwo_week_change": -12.6809702172827,
       "monthly_signal": null,
-      "monthly_wt2": 47.18712466184956,
+      "monthly_wt2": 47.18712466075959,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -2.6267492268161807,
+      "weekly_mfi": -2.6267492877787593,
       "ash_bullish": false
     },
     {
@@ -317,12 +317,12 @@
       "group": "Espacio",
       "current_price": 38.470001220703125,
       "drawdown_from_ath_pct": -41.016750253779314,
-      "fiftytwo_week_change": -0.33128422051353007,
+      "fiftytwo_week_change": -0.33129407095194097,
       "monthly_signal": null,
-      "monthly_wt2": 46.658076706329716,
+      "monthly_wt2": 46.65807535913324,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -1.3860635789582592,
+      "weekly_mfi": -0.6683287194072559,
       "ash_bullish": false
     },
     {
@@ -344,13 +344,13 @@
       "name": "Cannabis global",
       "group": "Cannabis",
       "current_price": 19.239999771118164,
-      "drawdown_from_ath_pct": -94.56312607074169,
+      "drawdown_from_ath_pct": -94.56312419529955,
       "fiftytwo_week_change": -35.41457140039978,
       "monthly_signal": null,
-      "monthly_wt2": -31.09556378262667,
+      "monthly_wt2": -31.095564200733367,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -15.922943157092531,
+      "weekly_mfi": -16.206942099546847,
       "ash_bullish": false
     },
     {
@@ -361,10 +361,10 @@
       "drawdown_from_ath_pct": -32.90643435173052,
       "fiftytwo_week_change": 22.194760667551357,
       "monthly_signal": null,
-      "monthly_wt2": 71.8232481638945,
+      "monthly_wt2": 71.82324813235525,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 8.683807932040601,
+      "weekly_mfi": 8.683807908800464,
       "ash_bullish": false
     },
     {
@@ -375,10 +375,10 @@
       "drawdown_from_ath_pct": -24.59493844999834,
       "fiftytwo_week_change": -16.436288612443416,
       "monthly_signal": null,
-      "monthly_wt2": 21.55431585072527,
+      "monthly_wt2": 21.554313807185547,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -4.55450190006524,
+      "weekly_mfi": -4.554501659612612,
       "ash_bullish": false
     },
     {
@@ -389,10 +389,10 @@
       "drawdown_from_ath_pct": -35.297257103327915,
       "fiftytwo_week_change": -9.022907435767152,
       "monthly_signal": null,
-      "monthly_wt2": 40.67192555723198,
+      "monthly_wt2": 40.67192066354406,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 3.0283188898412354,
+      "weekly_mfi": 3.0283183257949613,
       "ash_bullish": false
     },
     {
@@ -403,10 +403,10 @@
       "drawdown_from_ath_pct": -0.3776020053777822,
       "fiftytwo_week_change": 54.28642001044782,
       "monthly_signal": null,
-      "monthly_wt2": 65.9483746790166,
+      "monthly_wt2": 65.94837586611747,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 15.005368199043891,
+      "weekly_mfi": 15.005368254720318,
       "ash_bullish": false
     },
     {
@@ -415,16 +415,16 @@
       "group": "Tecnolog\u00eda",
       "current_price": 97.69000244140625,
       "drawdown_from_ath_pct": -5.238135695325089,
-      "fiftytwo_week_change": 37.08448177754272,
+      "fiftytwo_week_change": 37.084467101245586,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 61.279393763472136,
+        "wt2": 61.27939555651326,
         "bars_ago": 0
       },
-      "monthly_wt2": 61.279393763472136,
+      "monthly_wt2": 61.27939555651326,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 10.170708684953125,
+      "weekly_mfi": 10.1707085013698,
       "ash_bullish": false
     },
     {
@@ -432,17 +432,17 @@
       "name": "Fintech",
       "group": "Tecnolog\u00eda",
       "current_price": 22.719999313354492,
-      "drawdown_from_ath_pct": -52.504738432467214,
+      "drawdown_from_ath_pct": -52.50473464496961,
       "fiftytwo_week_change": -22.666318253084597,
       "monthly_signal": {
         "type": "BUY",
-        "wt2": -14.252302223273508,
+        "wt2": -14.252300935020656,
         "bars_ago": 3
       },
-      "monthly_wt2": -20.866744155246245,
+      "monthly_wt2": -20.86674284650304,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -9.148748851134654,
+      "weekly_mfi": -9.148748651525962,
       "ash_bullish": false
     },
     {
@@ -453,10 +453,10 @@
       "drawdown_from_ath_pct": -34.33418483192049,
       "fiftytwo_week_change": -20.623680509933713,
       "monthly_signal": null,
-      "monthly_wt2": 33.000134819594344,
+      "monthly_wt2": 33.00013553234616,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -10.397057447770026,
+      "weekly_mfi": -10.397057567241049,
       "ash_bullish": false
     },
     {
@@ -467,10 +467,10 @@
       "drawdown_from_ath_pct": -57.84362530797207,
       "fiftytwo_week_change": -9.98424629326944,
       "monthly_signal": null,
-      "monthly_wt2": 21.473670769284382,
+      "monthly_wt2": 21.47367224387807,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -1.6180565818300148,
+      "weekly_mfi": -1.6180571130286001,
       "ash_bullish": false
     },
     {
@@ -481,10 +481,10 @@
       "drawdown_from_ath_pct": -81.95045883030534,
       "fiftytwo_week_change": -24.57247548307527,
       "monthly_signal": null,
-      "monthly_wt2": 9.006585525233417,
+      "monthly_wt2": 9.00658551458694,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -7.134414227984091,
+      "weekly_mfi": -7.13441412309276,
       "ash_bullish": false
     },
     {
@@ -492,13 +492,13 @@
       "name": "Litio y bater\u00edas",
       "group": "Energ\u00eda limpia",
       "current_price": 55.27000045776367,
-      "drawdown_from_ath_pct": -38.0282125697427,
+      "drawdown_from_ath_pct": -38.028196665609045,
       "fiftytwo_week_change": -14.419384090286739,
       "monthly_signal": null,
-      "monthly_wt2": 27.618307821555913,
+      "monthly_wt2": 27.618305529987982,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 1.7581983946578141,
+      "weekly_mfi": 1.7581986192896284,
       "ash_bullish": false
     },
     {
@@ -506,13 +506,13 @@
       "name": "Uranio",
       "group": "Energ\u00eda limpia",
       "current_price": 29.170000076293945,
-      "drawdown_from_ath_pct": -64.68944963266453,
+      "drawdown_from_ath_pct": -64.68945615484081,
       "fiftytwo_week_change": -31.73414371918971,
       "monthly_signal": null,
-      "monthly_wt2": 18.542684750744243,
+      "monthly_wt2": 18.542684654374188,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -6.463000176064341,
+      "weekly_mfi": -6.530283758407304,
       "ash_bullish": false
     },
     {
@@ -555,10 +555,10 @@
       "drawdown_from_ath_pct": -31.647097023192465,
       "fiftytwo_week_change": -7.683335193908227,
       "monthly_signal": null,
-      "monthly_wt2": 49.62250214532907,
+      "monthly_wt2": 49.62250215873482,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 8.062826289944654,
+      "weekly_mfi": 8.062826300404366,
       "ash_bullish": false
     },
     {
@@ -569,10 +569,10 @@
       "drawdown_from_ath_pct": -78.5861273784589,
       "fiftytwo_week_change": -38.55519576023636,
       "monthly_signal": null,
-      "monthly_wt2": 11.847021161924232,
+      "monthly_wt2": 11.84702153249335,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -11.333470673762706,
+      "weekly_mfi": -11.333470748702851,
       "ash_bullish": false
     },
     {
@@ -584,13 +584,13 @@
       "fiftytwo_week_change": 30.120225961071124,
       "monthly_signal": {
         "type": "SELL",
-        "wt2": 60.37576035853945,
+        "wt2": 60.37576166916663,
         "bars_ago": 1
       },
-      "monthly_wt2": 59.49917974079913,
+      "monthly_wt2": 59.49918091318185,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 10.652004053988785,
+      "weekly_mfi": 10.652004346152959,
       "ash_bullish": false
     },
     {
@@ -601,10 +601,10 @@
       "drawdown_from_ath_pct": 0.0,
       "fiftytwo_week_change": 30.23826524009777,
       "monthly_signal": null,
-      "monthly_wt2": 62.82671909312867,
+      "monthly_wt2": 62.82671897392973,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": 12.007795812675022,
+      "weekly_mfi": 12.007796028866677,
       "ash_bullish": false
     },
     {
@@ -615,10 +615,10 @@
       "drawdown_from_ath_pct": -70.50669623729617,
       "fiftytwo_week_change": -35.066076047700186,
       "monthly_signal": null,
-      "monthly_wt2": -22.030956160139027,
+      "monthly_wt2": -22.03095727918084,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -20.606128022049443,
+      "weekly_mfi": -20.606128157800363,
       "ash_bullish": false
     },
     {
@@ -629,10 +629,10 @@
       "drawdown_from_ath_pct": -13.57616487208248,
       "fiftytwo_week_change": 2.2800121004862213,
       "monthly_signal": null,
-      "monthly_wt2": 47.524915620587,
+      "monthly_wt2": 47.524915619475,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -0.353034433935731,
+      "weekly_mfi": -0.35303429333153574,
       "ash_bullish": false
     },
     {
@@ -640,13 +640,13 @@
       "name": "Bonos largos USA",
       "group": "Otros tem\u00e1ticos",
       "current_price": 81.2699966430664,
-      "drawdown_from_ath_pct": -41.86841578784398,
+      "drawdown_from_ath_pct": -41.86840309835201,
       "fiftytwo_week_change": -3.099117394275434,
       "monthly_signal": null,
-      "monthly_wt2": -32.34801779900611,
+      "monthly_wt2": -32.34798331214807,
       "weekly_entry": null,
       "weekly_exit": null,
-      "weekly_mfi": -3.4440795599694667,
+      "weekly_mfi": -3.4440802525582193,
       "ash_bullish": false
     }
   ]
