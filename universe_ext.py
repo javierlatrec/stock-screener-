@@ -64,7 +64,10 @@ CRYPTO_FALLBACK = ("BTC ETH XRP BNB SOL DOGE ADA TRX LINK AVAX XLM SUI TON SHIB 
 TV_EX = {".MC": "BME", ".DE": "XETR", ".PA": "EURONEXT", ".AS": "EURONEXT", ".BR": "EURONEXT", ".MI": "MIL", ".HE": "OMXHEX"}
 
 
-def tv_symbol(ticker, market):
+US_EX = {"Nasdaq": "NASDAQ", "NYSE": "NYSE"}
+
+
+def tv_symbol(ticker, market, group=None):
     if ticker in FUTURES:
         return FUTURES[ticker][1]
     if ticker.endswith("-USD"):
@@ -72,7 +75,10 @@ def tv_symbol(ticker, market):
     for suf, ex in TV_EX.items():
         if ticker.endswith(suf):
             return f"{ex}:{ticker[:-len(suf)].replace('-', '_')}"
-    return ticker.replace("-", ".") if market == "Acciones" else ticker
+    if market == "Acciones":
+        t = ticker.replace("-", ".")
+        return f"{US_EX[group]}:{t}" if group in US_EX else t
+    return ticker
 
 
 def us_stocks():
@@ -136,7 +142,7 @@ def build():
         rows.append({"ticker": t, "name": name, "market": "Materias primas", "group": "Futuros"})
     df = pd.DataFrame(rows).drop_duplicates("ticker")
     df["bench"] = df["market"].map(BENCH)
-    df["tv"] = [tv_symbol(t, m) for t, m in zip(df["ticker"], df["market"])]
+    df["tv"] = [tv_symbol(t, m, g) for t, m, g in zip(df["ticker"], df["market"], df["group"])]
     df["built"] = datetime.now().strftime("%Y-%m-%d")
     os.makedirs(DATA_DIR, exist_ok=True)
     df.to_csv(OUT, index=False)

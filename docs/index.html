@@ -36,7 +36,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 28px 60px}
 .mut{color:var(--mut)}.small{font-size:12px}.up{color:var(--up)}.dn{color:var(--dn)}.acc{color:var(--acc)}
 .chip{display:inline-block;font-size:12px;background:var(--chip);color:var(--soft);border-radius:999px;padding:3px 10px;margin:2px 4px 2px 0}
 .chip.w{background:var(--accbg);color:var(--acc)}
-.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;display:inline-block}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;display:inline-block;white-space:nowrap}
 .tag.L{background:var(--upbg);color:var(--up)}.tag.S{background:var(--dnbg);color:var(--dn)}.tag.N{background:var(--chip);color:var(--soft)}.tag.C{background:var(--accbg);color:var(--acc)}
 .idea{display:flex;flex-wrap:wrap;gap:18px;align-items:center;cursor:pointer}.idea:hover{border-color:#334055}
 .ring{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -61,7 +61,8 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.kv b{text-align:right}
 #gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
 .hide{display:none!important}
-@media(max-width:700px){header{padding:12px}main{padding:16px 12px}}
+.pil{display:grid;grid-template-columns:minmax(150px,200px) 46px 1fr;gap:10px;align-items:center}
+@media(max-width:700px){header{padding:12px}main{padding:16px 12px}.pil{grid-template-columns:1fr 40px;gap:4px 10px}.pil>div:last-child{grid-column:1/-1}.modal>div{padding:14px}}
 </style>
 </head>
 <body>
@@ -89,8 +90,8 @@ td{padding:8px;border-top:1px solid var(--line)}.tw{overflow-x:auto}
 <div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()"><div id="modalBody"></div></div>
 
 <script>
-const PWD = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", VERSION = "202611291259";
-let D = {}, R = {}, I = {}, RES = [], byT = {}, BT = {}, BI = {}, DET = {}, LOADED = {};
+const PWD = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4", VERSION = "202611291419";
+let D = {}, R = {}, I = {}, RES = [], byT = {}, BT = {}, BI = {}, DET = {}, LOADED = {}, IND = {};
 // tema guardado (antes de pintar)
 try { const th = localStorage.getItem('radarTheme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
 function toggleTheme() {
@@ -148,7 +149,7 @@ async function login() {
 try { if (sessionStorage.getItem('cbok') === '1') document.getElementById('gate').classList.add('hide'); } catch (e) {}
 
 // ── navegación ──
-const TABS = [['hoy','Hoy'],['ideas','Ideas'],['screens','Screens'],['mercado','Mercado'],['dinero','Dinero listo'],['cripto','Cripto'],['cartera','Mi cartera']];
+const TABS = [['hoy','Hoy'],['empresas','Empresas'],['sectores','Sectores'],['ideas','Señales'],['dinero','Dinero listo'],['mercado','Mercado'],['cripto','Cripto'],['cartera','Mi cartera']];
 function openTicker(t) {
   const r = byT[t]; if (!r) return false;
   openTrade(t, r.side !== 'NEUTRAL' ? r.side : (r.long_score >= r.short_score ? 'LARGO' : 'CORTO')); return true;
@@ -167,9 +168,8 @@ function tvWidget(name, sym, h, extra) {
   return `<div style="height:${h}px;border-radius:12px;overflow:hidden;border:1px solid var(--line)"><iframe title="${name}" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/embed-widget/${name}/?locale=es#${encodeURIComponent(JSON.stringify(cfg))}"></iframe></div>`;
 }
 function tvBlock(sym) {
-  return `<div class="row" style="margin-top:12px"><div class="grow" style="flex-basis:300px"><h3>Rating técnico (TradingView)</h3>${tvWidget('technical-analysis', sym, 420, {interval: '1D', showIntervalTabs: true})}</div>
-    <div class="grow" style="flex-basis:300px"><h3>Datos financieros (TradingView)</h3>${tvWidget('financials', sym, 420, {displayMode: 'regular'})}</div></div>
-    <h3 style="margin-top:12px">Perfil (TradingView)</h3>${tvWidget('symbol-profile', sym, 300)}`;
+  return `<div class="row" style="margin-top:12px"><div class="grow" style="flex-basis:300px"><h3>Perfil (TradingView)</h3>${tvWidget('symbol-profile', sym, 420)}</div>
+    <div class="grow" style="flex-basis:300px"><h3>Datos financieros (TradingView)</h3>${tvWidget('financials', sym, 420, {displayMode: 'regular'})}</div></div>`;
 }
 function watchBtn(sym) {
   const on = watchHas(sym);
@@ -192,12 +192,12 @@ function watchToggle(s) { const w = watchList(); lss('radarWatch', w.includes(s)
 function watchHtml() {
   const w = watchList();
   if (!w.length) return '<div class="empty">Tu watchlist está vacía. Busca cualquier ticker arriba (acción, cripto, commodity, ETF…) y pulsa "☆ Añadir a watchlist".</div>';
-  return `<div class="card tw"><table><tr><th>Activo</th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Notas</th><th>Señales</th><th></th></tr>
+  return `<div class="card tw"><table><tr><th>Activo</th><th>Veredicto</th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Señal</th><th>Alertas</th><th></th></tr>
     ${w.map(sym => { const r = byT[sym];
-      if (!r) return `<tr class="click" onclick="openTV('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">fuera del scan · TradingView</div></td><td colspan="7" class="small mut">Pulsa para ver gráfico y datos</td><td><button class="btn" onclick="event.stopPropagation();watchToggle('${esc(sym)}')" aria-label="Quitar">✕</button></td></tr>`;
+      if (!r) return `<tr class="click" onclick="openTV('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">fuera del scan · TradingView</div></td><td colspan="8" class="small mut">Pulsa para ver gráfico y datos</td><td><button class="btn" onclick="event.stopPropagation();watchToggle('${esc(sym)}')" aria-label="Quitar">✕</button></td></tr>`;
       const sq = (sec('squeeze').data || []).find(x => x.ticker === sym), ins = (sec('insiders').data || []).find(x => x.ticker === sym);
-      const sig = [sq ? `<span class="tag C">Squeeze ${sq.score}</span>` : '', ins ? `<span class="tag L">Insiders</span>` : '', r.new_high ? '<span class="tag L">Máx. 52s</span>' : '', r.new_low ? '<span class="tag S">Mín. 52s</span>' : '', (r.rel_vol || 0) >= 2 ? `<span class="tag C">Vol ${num(r.rel_vol, 1)}x</span>` : ''].join(' ');
-      return `<tr class="click" onclick="openTicker('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">${esc(r.name || '')} · ${esc(r.market)}</div></td><td>${spark(r.spark, 90, 28)}</td><td>${px(r.price)}</td>
+      const sig = [rbChip(r), ldChip(r), sq ? `<span class="tag C">Squeeze ${sq.score}</span>` : '', ins ? `<span class="tag L">Insiders</span>` : '', r.new_high ? '<span class="tag L">Máx. 52s</span>' : '', r.new_low ? '<span class="tag S">Mín. 52s</span>' : '', (r.rel_vol || 0) >= 2 ? `<span class="tag C">Vol ${num(r.rel_vol, 1)}x</span>` : ''].join(' ');
+      return `<tr class="click" onclick="openTicker('${esc(sym)}')"><td><b>${esc(sym)}</b><div class="small mut">${esc(r.name || '')} · ${esc(r.market)}</div></td><td>${vdChip(r) || '—'}</td><td>${spark(r.spark, 90, 28)}</td><td>${px(r.price)}</td>
         <td class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</td><td class="${cls(r.perf_1m)}">${pct(r.perf_1m, true)}</td><td class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</td>
         <td>${badge(sym) || `<span class="small mut">L${r.long_score} · C${r.short_score}</span>`}</td><td>${sig.trim() || '—'}</td><td><button class="btn" onclick="event.stopPropagation();watchToggle('${esc(sym)}')" aria-label="Quitar">✕</button></td></tr>`; }).join('')}</table></div>`;
 }
@@ -207,7 +207,7 @@ const MKTS = [['Todos', 'Todos los mercados'], ['Acciones', 'EE.UU.'], ['España
 let MKT = ls('radarMkt', 'Todos');
 function setMkt(v) { MKT = v; lss('radarMkt', v); rf.market = v; render(); }
 const inMkt = r => MKT === 'Todos' || r.market === MKT;
-const ALIAS = {inicio: 'hoy', radar: 'ideas', sectores: 'mercado', noticias: 'mercado', catalizadores: 'mercado', insiders: 'dinero', squeeze: 'dinero'};
+const ALIAS = {inicio: 'hoy', radar: 'ideas', screens: 'empresas', noticias: 'mercado', catalizadores: 'mercado', insiders: 'dinero', squeeze: 'dinero'};
 let view = (location.hash || '#hoy').slice(1); view = ALIAS[view] || view;
 function go(v) { if (v === 'cb') { location.href = 'senales.html'; return; } view = ALIAS[v] || v; location.hash = view; render(); window.scrollTo(0, 0); }
 function renderNav() { document.getElementById('nav').innerHTML = TABS.map(([k, l]) => `<button class="${k === view ? 'on' : ''}" onclick="go('${k}')">${l}</button>`).join(''); }
@@ -242,7 +242,7 @@ function ideaCard(r, side) {
     ${ring(sc, col)}<div title="Últimos 6 meses">${spark(r.spark, 120, 44)}<div class="small mut" style="text-align:center">6 meses ${pct(r.p6m, true)}</div></div>
     <div style="flex:1 1 260px;min-width:0">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="num" style="font-size:22px;font-weight:700">${esc(r.ticker)}</span>
-      <span class="tag ${L ? 'L' : 'S'}">${side}</span><span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
+      <span class="tag ${L ? 'L' : 'S'}">${side}</span>${vdChip(r)}${ldChip(r)}${rbChip(r)}<span class="small mut">${esc(r.name)} · ${esc(r.market)}</span></div>
       ${setup ? `<div class="acc" style="font-weight:600;font-size:13px;margin:5px 0">${esc(setup)}</div>` : ''}
       <div>${reasons.slice(0, 4).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.slice(0, 2).map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}</div>
       <div>${btLine(side, sc)}</div>
@@ -256,50 +256,59 @@ function ideaCard(r, side) {
 function openTrade(t, side) { if (!byT[t]) return; ensureDetail(t).then(() => openTradeNow(t, side)); }
 function openTradeNow(t, side) {
   const r = byT[t]; if (!r) return;
-  const p = plan(r, side), L = p.L, col = L ? 'var(--up)' : 'var(--dn)', sc = L ? r.long_score : r.short_score;
+  const hasSig = r.side !== 'NEUTRAL';
+  const p = plan(r, side), L = p.L, sc = L ? r.long_score : r.short_score;
   const reasons = (L ? r.reasons_long : r.reasons_short) || [], warns = (L ? r.warn_long : r.warn_short) || [], setup = L ? r.setup_long : r.setup_short;
   const kv = (k, v, c) => `<div class="kv"><span class="mut">${k}</span><b class="${c || ''}">${v}</b></div>`;
   const d = x => ' (' + pct((x - p.e) / p.e, true) + ')';
   const ins = (sec('insiders').data || []).filter(x => x.ticker === r.ticker);
   const nws = ((sec('news').data || {}).items || []).filter(x => x.ticker === r.ticker).slice(0, 4);
+  const vi = vdInfo(r.vd), I = indOf(r);
+  const tgt = r.profile && r.profile.target_mean ? r.profile.target_mean : r.analyst_target;
+  const earn = r.next_earnings && r.days_to_earnings !== undefined && r.days_to_earnings !== null ? esc(r.next_earnings) + ' (en ' + r.days_to_earnings + ' d)' : '—';
   document.getElementById('modalBody').innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
-      <div style="display:flex;gap:14px;align-items:center">${ring(sc, col)}<div><div class="num" style="font-size:24px;font-weight:700">${esc(r.ticker)} <span class="tag ${L ? 'L' : 'S'}">${side}</span></div>
-      <div class="mut small">${esc(r.name)} · ${esc(r.market)}${r.industry ? ' · ' + esc(r.industry) : ''}</div>${setup ? `<div class="acc" style="font-weight:600">${esc(setup)}</div>` : ''}</div></div>
+      <div style="min-width:0"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="num" style="font-size:26px;font-weight:700">${esc(r.ticker)}</span>
+        <span class="num" style="font-size:20px">${px(r.price)}</span><b class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</b> ${hasSig ? `<span class="tag ${r.side === 'LARGO' ? 'L' : 'S'}">Señal ${r.side} ${r.side === 'LARGO' ? r.long_score : r.short_score}</span>` : ''}</div>
+        <div class="mut small">${esc(r.name)} · ${esc(r.market)}${I.sector_es ? ' · ' + esc(I.sector_es) : ''}${r.industry ? ' · ' + esc(r.industry) : ''}</div></div>
       <button class="btn" onclick="closeModal()" aria-label="Cerrar">✕</button></div>
-    ${r.summary ? `<details class="card" style="margin-top:12px" open><summary style="cursor:pointer"><b>¿A qué se dedica?</b> <span class="small mut">(descripción de Yahoo, en inglés)</span>${r.profile && r.profile.website ? ` · <a href="${esc(r.profile.website)}" target="_blank" onclick="event.stopPropagation()">web</a>` : ''}</summary><div class="small" style="margin-top:6px;line-height:1.55">${esc(r.summary)}</div></details>` : ''}
-    <div style="margin:12px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}<div>${btLine(side, sc)}</div></div>
-    <div class="row">
-      <div class="grow" style="flex-basis:300px"><h3>Plan de operación</h3>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${watchBtn(r.ticker)}${hasSig ? `<button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button>` : ''}<a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
+    ${verdictCard(r)}
+    ${r.summary ? `<details class="card" style="margin-top:12px"><summary style="cursor:pointer"><b>¿A qué se dedica?</b> <span class="small mut">${esc(r.summary.slice(0, 110))}…</span></summary><div class="small" style="margin-top:6px;line-height:1.55">${esc(r.summary)}${r.profile && r.profile.website ? ` · <a href="${esc(r.profile.website)}" target="_blank">web</a>` : ''}</div></details>` : ''}
+    <div style="height:380px;border-radius:12px;overflow:hidden;margin-top:12px"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>
+    <details class="card" style="margin-top:12px" ${hasSig ? 'open' : ''}><summary style="cursor:pointer"><b>${hasSig ? `Señal del radar: ${L ? 'comprar' : 'corto'} (nota ${sc})` : 'Plan si quisieras entrar'}</b> <span class="small mut">entrada, stop, objetivos y cuántas comprar</span></summary>
+      ${setup ? `<div class="acc" style="font-weight:600;margin-top:8px">${esc(setup)}</div>` : ''}
+      <div style="margin:8px 0">${reasons.map(t => `<span class="chip">${esc(t)}</span>`).join('')}${warns.map(t => `<span class="chip w">⚠ ${esc(t)}</span>`).join('')}<div>${hasSig ? btLine(side, sc) : ''}</div></div>
+      ${hasSig ? '' : '<div class="small mut">El radar no da señal ahora mismo: nota de compra ' + r.long_score + ' y de corto ' + r.short_score + '. El plan es solo orientativo.</div>'}
+      <div class="row" style="margin-top:6px"><div class="grow" style="flex-basis:300px">
         ${kv('Entrada (cierre del último scan)', px(p.e))}${kv('Mejor entrada si ' + (L ? 'retrocede' : 'rebota') + ' a', px(p.better))}
         ${kv('Stop (2,5 ATR)', px(p.stop) + d(p.stop), 'dn')}${kv('Objetivo 1 (2R)', px(p.t1) + d(p.t1), 'up')}${kv('Objetivo 2 (3R)', px(p.t2) + d(p.t2), 'up')}
-        ${r.analyst_target ? kv('Objetivo de analistas', px(r.analyst_target) + d(r.analyst_target)) : ''}</div>
-      <div class="grow" style="flex-basis:300px"><h3>Cuánto ${L ? 'comprar' : 'vender en corto'}</h3>
+        ${tgt ? kv('Objetivo de analistas', px(tgt) + d(tgt)) : ''}</div>
+      <div class="grow" style="flex-basis:300px">
         ${kv('Capital · riesgo', money(p.st.capital) + ' · ' + p.st.risk + '%' + (p.mult < 1 ? ' × ' + p.mult + ' (régimen)' : ''))}
         ${kv(p.frac ? 'Unidades' : 'Acciones', p.frac ? num(p.u, 4) : num(p.u, 0), L ? 'up' : 'dn')}
         ${kv('Importe', money(p.value) + ' (' + pct(p.value / (p.st.capital || 1)) + ' del capital)')}
         ${kv('Pierdes si toca el stop', '−' + money(p.risk), 'dn')}${kv('Ganas en 2R / 3R', '+' + money(p.risk * 2) + ' / +' + money(p.risk * 3), 'up')}
-        ${p.capped ? '<div class="small acc">Tamaño limitado a tu capital.</div>' : ''}</div>
+        ${p.capped ? '<div class="small acc">Tamaño limitado a tu capital.</div>' : ''}</div></div>
+      <div class="small mut" style="margin-top:8px">${L ? 'Gestión: en el objetivo 1 vende la mitad y sube el stop a la entrada; el resto, a objetivo 2 o stop.' : 'Corto: necesitas cuenta con margen y acciones para préstamo (o compra puts). En el objetivo 1 cierra la mitad y baja el stop a la entrada.'} Precios del último cierre: confirma el precio real antes de entrar.</div></details>
+    <details class="card" style="margin-top:12px"><summary style="cursor:pointer"><b>Todos los datos</b> <span class="small mut">rendimiento, técnico, ficha, short, analistas</span></summary>
+      <div class="row" style="margin-top:8px">
       <div class="grow" style="flex-basis:300px"><h3>Rendimiento</h3>
         ${kv('Hoy · semana · mes', pct(r.chg1d, true) + ' · ' + pct(r.perf_1w, true) + ' · ' + pct(r.perf_1m, true))}
         ${kv('3 meses · 1 año', pct(r.perf_3m, true) + ' · ' + pct(r.perf_1y, true))}
         ${kv('Desde máx. 52s · desde mín. 52s', pct(r.from_high52) + ' · ' + pct(r.from_low52, true))}
-        ${kv('Volumen hoy vs normal', r.rel_vol ? num(r.rel_vol, 1) + 'x' : '—')}
-        ${kv('Notas del radar', 'Largo ' + r.long_score + ' · Corto ' + r.short_score)}</div>
-      <div class="grow" style="flex-basis:300px"><h3>Contexto</h3>
-        ${kv('Próximos resultados', r.next_earnings && r.days_to_earnings !== null ? esc(r.next_earnings) + ' (en ' + r.days_to_earnings + ' d)' : '—')}
-        ${kv('Short interest', r.short_pct === null || r.short_pct === undefined ? '—' : r.short_pct + '%')}
-        ${kv('Momentum 12m · 3m', pct(r.mom12, true) + ' · ' + pct(r.mom3, true))}${kv('Desde máximos · vs MA200', pct(r.dd) + ' · ' + pct(r.dist200, true))}
-        ${kv('RSI', r.rsi === null ? '—' : num(r.rsi, 0))}
-        ${ins.length ? kv('Insiders', ins.map(x => esc(x.kind) + ' ' + money(x.value)).join(' · '), 'up') : ''}</div>
-    </div>
-    ${profileHtml(r, kv)}
+        ${kv('Volumen hoy vs normal', r.rel_vol ? num(r.rel_vol, 1) + 'x' : '—')}</div>
+      <div class="grow" style="flex-basis:300px"><h3>Técnico</h3>
+        ${kv('Próximos resultados', earn)}
+        ${kv('vs media 200 días', pct(r.dist200, true), cls(r.dist200))}${kv('RSI', r.rsi === undefined ? '—' : num(r.rsi, 0) + (r.rsi >= 70 ? ' (sobrecomprada)' : r.rsi <= 30 ? ' (sobrevendida)' : ''))}
+        ${kv('Notas del radar', 'Compra ' + r.long_score + ' · Corto ' + r.short_score)}
+        ${r.pc !== undefined ? kv('Opciones put/call · open interest', num(r.pc, 2) + ' · ' + num(r.oi, 0)) : ''}
+        ${ins.length ? kv('Insiders', ins.map(x => esc(x.kind) + ' ' + money(x.value)).join(' · '), 'up') : ''}</div></div>
+      ${profileHtml(r, kv)}</details>
     ${nws.length ? `<h3 style="margin-top:14px">Noticias</h3>${nws.map(n => `<div class="li"><span class="tag ${n.tag === 'POSITIVO' ? 'L' : n.tag === 'NEGATIVO' ? 'S' : n.tag === 'CATALIZADOR' ? 'C' : 'N'}">${n.tag}</span> <a href="${esc(n.url)}" target="_blank">${esc(n.title)}</a> <span class="small mut">${esc(n.source)} · ${esc(n.date)}</span></div>`).join('')}` : ''}
-    <div class="small mut" style="margin-top:12px">${L ? 'Gestión: en el objetivo 1 vende la mitad y sube el stop a la entrada; el resto, a objetivo 2 o stop.' : 'Corto: necesitas cuenta con margen y acciones para préstamo (o compra puts). En el objetivo 1 cierra la mitad y baja el stop a la entrada.'} Precios del último cierre: confirma el precio real antes de entrar.</div>
-    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap"><button class="btn on" onclick="addPos('${esc(r.ticker)}','${side}')">✅ He entrado</button>${watchBtn(r.ticker)}<a class="btn" href="${tvUrl(r.tv)}" target="_blank">Abrir en TradingView</a></div>
-    <div style="height:400px;border-radius:12px;overflow:hidden"><iframe title="Gráfico" style="width:100%;height:100%;border:0" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(r.tv)}&interval=D&theme=${isLight() ? 'light' : 'dark'}&style=1&locale=es&hide_side_toolbar=1"></iframe></div>
-    ${tvBlock(r.tv)}`;
+    ${isStock(r) ? `<details class="card" style="margin-top:12px"><summary style="cursor:pointer"><b>Cuentas detalladas (TradingView)</b></summary><div style="margin-top:8px">${tvWidget('financials', r.tv, 460, {displayMode: 'regular'})}</div></details>` : ''}`;
   document.getElementById('modal').classList.add('open');
+  document.getElementById('modal').scrollTop = 0;
 }
 const REC = {strong_buy: 'Compra fuerte', buy: 'Compra', hold: 'Mantener', underperform: 'Peor que el mercado', sell: 'Venta', none: '—'};
 function profileHtml(r, kv) {
@@ -316,11 +325,197 @@ function profileHtml(r, kv) {
     <div class="grow" style="flex-basis:280px">${kv('Analistas', (REC[p.rec_key] || esc(p.rec_key || '—')) + (p.n_analysts ? ' (' + num(p.n_analysts, 0) + ')' : ''))}
       ${kv('Precio objetivo medio', p.target_mean ? px(p.target_mean) + ' (' + pct(up, true) + ')' : '—', up > 0 ? 'up' : up < 0 ? 'dn' : '')}
       ${kv('Crecimiento ventas · beneficio', v(p.rev_growth, '%') + ' · ' + v(p.eps_growth, '%'))}
-      ${kv('Margen neto · deuda/patrimonio', v(p.profit_margin, '%') + ' · ' + v(p.debt_eq, '%'))}${kv('PER · PER futuro', v(p.pe) + ' · ' + v(p.pe_fwd))}</div></div>
+      ${kv('Margen neto · deuda/patrimonio', v(p.profit_margin, '%') + ' · ' + v(p.debt_eq, '%'))}${kv('PER · PER futuro', v(p.pe) + ' · ' + v(p.pe_fwd))}</div>
+    <div class="grow" style="flex-basis:280px">${kv('Caja · deuda total', money(p.cash) + ' · ' + money(p.total_debt))}${kv('Flujo de caja libre', money(p.fcf), cls(p.fcf))}
+      ${kv('Ventas anuales', money(p.revenue))}${kv('ROE · liquidez (current ratio)', v(p.roe, '%') + ' · ' + v(p.current_ratio))}${kv('Precio/ventas · EV/EBITDA', v(p.ps) + ' · ' + v(p.ev_ebitda))}</div></div>
     <div class="small mut">Ficha actualizada el ${esc(p.updated || '—')} (datos de Yahoo). Short interest a fecha ${esc(p.short_date || '—')}.</div>`;
 }
 function closeModal() { document.getElementById('modal').classList.remove('open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ═══ VEREDICTO (7 pilares) ═══
+const PIL = [['salud', '💰', 'Salud financiera'], ['valoracion', '🏷️', 'Valoración'], ['crecimiento', '📈', 'Crecimiento'],
+  ['posicion', '🏆', 'Posición en su sector'], ['sector', '🌊', 'Viento del sector'], ['tendencia', '🚀', 'Tendencia'], ['dinero', '🔥', 'Dinero listo']];
+const isStock = r => ['Acciones', 'España', 'Europa'].includes(r.market);
+function vdInfo(v) {
+  if (v === null || v === undefined) return {t: 'Sin nota', c: 'var(--mut)', k: 'N'};
+  return v >= 75 ? {t: 'Excelente', c: 'var(--up)', k: 'L'} : v >= 62 ? {t: 'Buena', c: 'var(--up)', k: 'L'} : v >= 45 ? {t: 'Normal', c: 'var(--acc)', k: 'C'} : v >= 32 ? {t: 'Débil', c: 'var(--dn)', k: 'S'} : {t: 'Mala', c: 'var(--dn)', k: 'S'};
+}
+const pCol = s => s === null || s === undefined ? 'var(--line)' : s >= 65 ? 'var(--up)' : s >= 45 ? 'var(--acc)' : 'var(--dn)';
+const vdChip = r => r && r.vd !== undefined ? `<span class="tag ${vdInfo(r.vd).k}" title="Veredicto de la empresa">${r.vd} · ${vdInfo(r.vd).t}</span>` : '';
+const RB = {R: ['Rebote posible', 'L', 'Muy sobrevendida, lejos de máximos y con algo que la sostiene (tendencia de fondo, buena salud o directivos comprando).'],
+  K: ['Cuchillo cayendo', 'S', 'Cae sin freno, en mínimos y con mala salud: los rebotes suelen fallar. Mejor esperar a que se gire.'],
+  O: ['Sobrecomprada', 'C', 'Ha subido muy rápido (RSI muy alto): suele tomarse un respiro. Mejor no perseguirla.']};
+const rbChip = r => r && r.rb ? `<span class="tag ${RB[r.rb][1]}" title="${RB[r.rb][2]}">${RB[r.rb][0]}</span>` : '';
+const LD = {L: ['Líder de su sector', 'L'], A: ['Aspirante a líder', 'C']};
+const ldChip = r => r && r.ld ? `<span class="tag ${LD[r.ld][1]}">${LD[r.ld][0]}</span>` : '';
+const indOf = r => (typeof IND !== 'undefined' && IND[r.industry]) || {};
+const P1 = (x, d) => x === null || x === undefined || isNaN(x) ? null : num(x, d ?? 1);
+function pillarText(r, k) {
+  const p = r.profile || {}, I = indOf(r), m = I.med || {};
+  const out = [];
+  if (k === 'salud') {
+    if (p.fcf !== undefined) out.push(p.fcf > 0 ? `Genera caja (${money(p.fcf)} al año)` : `Quema caja (${money(p.fcf)} al año)`);
+    if (p.cash !== undefined && p.total_debt !== undefined) out.push(p.cash >= p.total_debt ? `más caja (${money(p.cash)}) que deuda (${money(p.total_debt)})` : `deuda neta de ${money(p.total_debt - p.cash)}`);
+    else if (p.debt_eq !== undefined) out.push(`deuda/patrimonio ${num(p.debt_eq, 0)}%`);
+    if (p.current_ratio !== undefined && p.current_ratio < 1) out.push('poca liquidez a corto plazo');
+  } else if (k === 'valoracion') {
+    const pe = p.pe_fwd > 0 ? p.pe_fwd : p.pe > 0 ? p.pe : null;
+    if (pe) out.push(`PER ${num(pe, 1)}${m.pe_use ? ` vs ${num(m.pe_use, 1)} su sector` : ''}`);
+    else if (p.profit_margin !== undefined && p.profit_margin < 0) out.push('Pierde dinero: no se puede valorar por beneficios');
+    if (p.ps !== undefined) out.push(`precio/ventas ${num(p.ps, 1)}${m.ps ? ` vs ${num(m.ps, 1)}` : ''}`);
+    if (p.target_mean && r.price && (p.n_analysts || 0) >= 3) out.push(`analistas ven ${pct(p.target_mean / r.price - 1, true)}`);
+  } else if (k === 'crecimiento') {
+    if (p.rev_growth !== undefined) out.push(`Ventas ${p.rev_growth > 0 ? '+' : ''}${num(p.rev_growth, 0)}%`);
+    if (p.eps_growth !== undefined) out.push(`beneficio ${p.eps_growth > 0 ? '+' : ''}${num(p.eps_growth, 0)}%`);
+    if (p.profit_margin !== undefined) out.push(`margen ${num(p.profit_margin, 1)}%${m.margin ? ` (sector ${num(m.margin, 1)}%)` : ''}`);
+    if (p.roe !== undefined) out.push(`ROE ${num(p.roe, 0)}%`);
+  } else if (k === 'posicion') {
+    if (r.rk) out.push(`Nº ${r.rk[0]} de ${r.rk[1]} por tamaño en ${esc(r.industry)}`);
+    if (r.ld === 'L') out.push('es de los líderes');
+    if (r.ld === 'A') out.push('crece más rápido que sus rivales: puede llegar a líder');
+    if (r.rkv) out.push(`nº ${r.rkv[0]} de ${r.rkv[1]} por veredicto`);
+  } else if (k === 'sector') {
+    const Q = {'Líder': 'fuerte y sigue fuerte', 'Mejorando': 'empieza a entrar dinero', 'Debilitándose': 'pierde fuerza', 'Rezagado': 'débil, el dinero sale'};
+    if (I.phase) out.push(`Su industria: ${Q[I.phase]} (${pct(I.rs3, true)} vs S&P en 3 meses)`);
+    if (I.etf_phase) out.push(`sector ${esc(I.sector_es || '')} (${esc(I.etf)}): ${Q[I.etf_phase]}`);
+  } else if (k === 'tendencia') {
+    if (r.dist200 !== undefined) out.push(r.dist200 > 0 ? `Por encima de su media de 200 días (${pct(r.dist200, true)})` : `Por debajo de su media de 200 días (${pct(r.dist200, true)})`);
+    if (r.mom12 !== undefined) out.push(`${pct(r.mom12, true)} en 12 meses`);
+    if (I.med && I.med.p1y !== null && I.med.p1y !== undefined && r.perf_1y !== undefined) out.push(r.perf_1y > I.med.p1y ? 'más fuerte que sus rivales' : 'más floja que sus rivales');
+  } else if (k === 'dinero') {
+    const ins = (sec('insiders').data || []).find(x => x.ticker === r.ticker), sq = (sec('squeeze').data || []).find(x => x.ticker === r.ticker);
+    if (ins) out.push(`Directivos comprando (${money(ins.value)})`);
+    if (sq) out.push(`squeeze: ${esc(sq.stage)}`);
+    if (p.rec_key && (p.n_analysts || 0) >= 3) out.push(`analistas: ${REC[p.rec_key] || esc(p.rec_key)} (${num(p.n_analysts, 0)})`);
+    if (p.short_change !== undefined && Math.abs(p.short_change) > 0.15) out.push(p.short_change > 0 ? 'los bajistas aumentan posiciones' : 'los bajistas cierran posiciones');
+    if (r.pc !== undefined) out.push(`opciones put/call ${num(r.pc, 2)} ${r.pc < 0.7 ? '(apuestan al alza)' : r.pc > 1.2 ? '(se cubren a la baja)' : ''}`);
+  }
+  return out.join(' · ') || '<span class="mut">Sin datos suficientes</span>';
+}
+function verdictSummary(r) {
+  const vp = r.vp || [], have = PIL.map((x, i) => [x[2], vp[i]]).filter(x => x[1] !== null && x[1] !== undefined);
+  if (!have.length) return '';
+  const good = have.filter(x => x[1] >= 65).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0].toLowerCase());
+  const bad = have.filter(x => x[1] < 40).sort((a, b) => a[1] - b[1]).slice(0, 2).map(x => x[0].toLowerCase());
+  return (good.length ? 'Fuerte en ' + good.join(', ') : 'Sin puntos fuertes claros') + (bad.length ? '. Flojo en ' + bad.join(' y ') : '') + '.'
+    + (r.loss ? ' <b class="dn">Pierde dinero y quema caja: depende de conseguir financiación (más riesgo).</b>' : '');
+}
+function verdictCard(r) {
+  if (!r.vp) return isStock(r) ? `<div class="empty" style="margin-top:12px">Aún sin veredicto: falta la ficha de esta empresa (se completa con "Fichas semanales").</div>` : '';
+  const vi = vdInfo(r.vd), vp = r.vp;
+  return `<div class="card" style="margin-top:12px;border-color:${vi.c}">
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${r.vd !== undefined ? ring(r.vd, vi.c) : ''}
+      <div style="flex:1 1 300px"><div class="small mut">Veredicto de la empresa</div><div class="num" style="font-size:26px;font-weight:700;color:${vi.c}">${vi.t}</div>
+      <div>${verdictSummary(r)}</div><div style="margin-top:6px">${ldChip(r)} ${rbChip(r)}</div></div></div>
+    <div style="margin-top:12px;display:grid;gap:10px">${PIL.map(([k, ic, name], i) => `<div class="pil">
+      <div><b>${ic} ${name}</b><div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px"><div style="height:6px;border-radius:3px;width:${vp[i] ?? 0}%;background:${pCol(vp[i])}"></div></div></div>
+      <b class="num" style="color:${pCol(vp[i])}">${vp[i] ?? '—'}</b><div class="small">${pillarText(r, k)}</div></div>`).join('')}</div>
+    <details class="small mut" style="margin-top:10px"><summary style="cursor:pointer;color:var(--acc)">¿Cómo se calcula y cuánto fiarse?</summary><div style="margin-top:6px;line-height:1.55">
+      Cada pilar va de 0 a 100 comparando la empresa con las de su misma industria (o con todas, si su industria es pequeña). El veredicto es la media ponderada: salud 20%, crecimiento 20%, valoración 15%, tendencia 15%, posición 10%, sector 10%, dinero listo 10%.<br>
+      <b>Te dice si la empresa es buena, está barata y tiene el viento a favor. No predice si sube mañana.</b> Las mejores operaciones suelen juntar un veredicto alto con una señal del radar o compras de directivos. Datos fundamentales de Yahoo (semanales); la parte fundamental no se puede validar con histórico gratis.</div></details></div>`;
+}
+
+// ═══ EMPRESAS (explorador de todo el universo) ═══
+let ef = {sector: 'Todos', ind: '', min: 0, tag: 'todas', sort: 'vd', q: '', n: 100};
+function setEF(k, v) { ef[k] = v; if (k !== 'n') ef.n = 100; render(); }
+const ELISTS = [['todas', 'Todas'], ['top', 'Mejor veredicto'], ['lideres', 'Líderes'], ['aspirantes', 'Aspirantes a líder'], ['baratas', 'Buenas y baratas'], ['crecen', 'Crecen rápido'],
+  ['rebote', 'Rebote posible'], ['cuchillo', 'Cuchillo cayendo'], ['volumen', 'Volumen inusual'], ['maximos', 'Máximos 52s'], ['minimos', 'Mínimos 52s'],
+  ['suben', 'Más suben hoy'], ['bajan', 'Más bajan hoy'], ['analistas', 'Favoritas de analistas'], ['fuerza', 'Más fuertes del año']];
+const EDESC = {top: 'Las de mejor nota global: sanas, bien de precio y con viento a favor.', lideres: 'Las más grandes de su industria.',
+  aspirantes: 'Medianas que crecen más rápido y suben más que su industria: candidatas a quitarle el puesto al líder.',
+  baratas: 'Valoración ≥ 70 y salud ≥ 60: baratas frente a su sector y sin problemas de deuda o caja.', crecen: 'Crecimiento ≥ 80: las que más rápido aumentan ventas y beneficios.',
+  rebote: RB.R[2], cuchillo: RB.K[2], volumen: 'Hoy han negociado el doble o más de lo normal: alguien grande se está moviendo.', maximos: 'Tocan máximos de 52 semanas: tendencia fuerte.',
+  minimos: 'Tocan mínimos de 52 semanas.', suben: 'Las que más suben en la última sesión.', bajan: 'Las que más caen en la última sesión.',
+  analistas: 'Compra con al menos 5 analistas y más de un 20% hasta su precio objetivo medio (de las que tienen ficha cargada).', fuerza: 'Las que más han subido en 12 meses.'};
+const vpk = (r, k) => (r.vp || [])[PIL.findIndex(x => x[0] === k)];
+function empresasRows() {
+  const q = ef.q.trim().toUpperCase();
+  let st = RES.filter(r => inMkt(r) && (r.market !== 'Acciones' || r.price >= 1));
+  if (q) st = st.filter(r => r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q));
+  if (ef.sector !== 'Todos') st = st.filter(r => indOf(r).sector_es === ef.sector);
+  if (ef.ind) st = st.filter(r => r.industry === ef.ind);
+  if (ef.min) st = st.filter(r => (r.vd || 0) >= ef.min);
+  const T = ef.tag;
+  if (T === 'top') st = st.filter(r => r.vd !== undefined);
+  if (T === 'lideres') st = st.filter(r => r.ld === 'L');
+  if (T === 'aspirantes') st = st.filter(r => r.ld === 'A');
+  if (T === 'baratas') st = st.filter(r => (vpk(r, 'valoracion') || 0) >= 70 && (vpk(r, 'salud') || 0) >= 60);
+  if (T === 'crecen') st = st.filter(r => (vpk(r, 'crecimiento') || 0) >= 80);
+  if (T === 'rebote') st = st.filter(r => r.rb === 'R');
+  if (T === 'cuchillo') st = st.filter(r => r.rb === 'K');
+  if (T === 'volumen') st = st.filter(r => (r.rel_vol || 0) >= 2);
+  if (T === 'maximos') st = st.filter(r => r.new_high);
+  if (T === 'minimos') st = st.filter(r => r.new_low);
+  if (T === 'analistas') st = st.filter(r => r.analyst_target && r.analyst_target / r.price - 1 >= 0.2 && (r.vp && vpk(r, 'dinero') >= 55));
+  const key = {vd: r => r.vd ?? -1, mc: r => r.mc ?? -1, y: r => r.perf_1y ?? -9, m: r => r.perf_1m ?? -9, d: r => r.chg1d ?? -9, vol: r => r.rel_vol ?? 0}[ef.sort];
+  const preset = {volumen: 'vol', maximos: 'y', minimos: 'y', suben: 'd', bajan: 'd', fuerza: 'y', analistas: 'vd'}[T];
+  const kf = preset ? {vd: r => r.vd ?? -1, y: r => r.perf_1y ?? -9, d: r => r.chg1d ?? -9, vol: r => r.rel_vol ?? 0}[preset] : key;
+  const dir = (T === 'bajan' || T === 'minimos') ? -1 : 1;
+  return st.sort((a, b) => dir * (kf(b) - kf(a)));
+}
+function companyRow(r) {
+  const I = indOf(r);
+  return `<tr class="click" onclick="openTicker('${esc(r.ticker)}')"><td><b>${esc(r.ticker)}</b><div class="small mut">${esc((r.name || '').slice(0, 34))}</div></td>
+    <td>${vdChip(r) || '<span class="small mut">—</span>'}</td>
+    <td class="small">${r.vp ? `<span style="display:inline-flex;gap:2px">${r.vp.map((s, i) => `<span title="${PIL[i][2]}: ${s ?? '—'}" style="width:9px;height:18px;border-radius:2px;background:${pCol(s)}"></span>`).join('')}</span>` : ''}</td>
+    <td class="small">${r.industry ? esc(r.industry) : esc(r.sector || r.market)}${r.rk ? `<div class="mut">nº ${r.rk[0]} de ${r.rk[1]}</div>` : ''}</td>
+    <td>${ldChip(r)} ${rbChip(r)}</td>
+    <td>${spark(r.spark, 80, 26)}</td><td>${px(r.price)}</td><td class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</td><td class="${cls(r.perf_1m)}">${pct(r.perf_1m, true)}</td><td class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</td>
+    <td class="small">${r.mc ? money(r.mc * 1e6) : '—'}</td><td>${badge(r.ticker) || ''}</td></tr>`;
+}
+function vEmpresas() {
+  const rows = empresasRows(), sectors = [...new Set(Object.values(IND).map(x => x.sector_es).filter(Boolean))].sort();
+  const inds = Object.entries(IND).filter(([k, x]) => ef.sector === 'Todos' || x.sector_es === ef.sector).map(([k]) => k).sort();
+  return `<div class="stack">${help('Empresas', `Todas las empresas y activos del scan (${RES.length}). Filtra por sector o industria, elige una lista y pulsa una fila para ver su ficha completa con el veredicto.`,
+      'La columna Veredicto es la nota global de la empresa (0-100). Las 7 barritas de colores son sus 7 pilares, en este orden: salud, valoración, crecimiento, posición, sector, tendencia y dinero listo (verde bien, amarillo normal, rojo mal). "Señal" es la nota del radar si hay idea de compra o de corto.')}
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${ELISTS.map(([k, l]) => `<button class="btn ${ef.tag === k ? 'on' : ''}" onclick="setEF('tag','${k}')">${l}</button>`).join('')}</div>
+    ${EDESC[ef.tag] ? `<div class="small mut">${EDESC[ef.tag]}</div>` : ''}
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <label class="small mut">Sector <select onchange="ef.ind='';setEF('sector',this.value)"><option>Todos</option>${sectors.map(s => `<option ${s === ef.sector ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+      <label class="small mut">Industria <select onchange="setEF('ind',this.value)"><option value="">Todas</option>${inds.map(s => `<option value="${esc(s)}" ${s === ef.ind ? 'selected' : ''}>${esc(s)} (${IND[s].n})</option>`).join('')}</select></label>
+      <label class="small mut">Veredicto mínimo <select onchange="setEF('min',+this.value)">${[0, 50, 60, 70, 80].map(v => `<option value="${v}" ${v === ef.min ? 'selected' : ''}>${v || 'Cualquiera'}</option>`).join('')}</select></label>
+      <label class="small mut">Ordenar <select onchange="setEF('sort',this.value)">${[['vd', 'Veredicto'], ['mc', 'Tamaño'], ['y', '1 año'], ['m', '1 mes'], ['d', 'Hoy'], ['vol', 'Volumen']].map(([v, l]) => `<option value="${v}" ${v === ef.sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <input placeholder="Buscar…" value="${esc(ef.q)}" onchange="setEF('q',this.value)" style="width:140px" aria-label="Buscar en la tabla">
+      <span class="small mut">${rows.length} resultados · mercado: ${esc((MKTS.find(m => m[0] === MKT) || [])[1] || MKT)}</span></div>
+    ${ef.ind && IND[ef.ind] ? indCard(ef.ind) : ''}
+    ${rows.length ? `<div class="card tw"><table><tr><th>Empresa</th><th>Veredicto</th><th>Pilares</th><th>Industria · puesto</th><th></th><th>6 meses</th><th>Precio</th><th>Hoy</th><th>Mes</th><th>Año</th><th>Tamaño</th><th>Señal</th></tr>
+      ${rows.slice(0, ef.n).map(companyRow).join('')}</table>
+      ${rows.length > ef.n ? `<div style="text-align:center;margin-top:10px"><button class="btn" onclick="setEF('n',${ef.n + 200})">Ver más (${rows.length - ef.n} restantes)</button></div>` : ''}</div>` : '<div class="empty">Nada con estos filtros.</div>'}</div>`;
+}
+
+// ═══ SECTORES ═══
+const PH = {'Líder': ['up', 'Fuerte y sigue fuerte'], 'Mejorando': ['acc', 'Empieza a entrar dinero'], 'Debilitándose': ['acc', 'Pierde fuerza'], 'Rezagado': ['dn', 'Débil, el dinero sale']};
+const phTag = ph => ph ? `<span class="tag ${{up: 'L', acc: 'C', dn: 'S'}[PH[ph][0]]}">${ph}</span>` : '<span class="small mut">—</span>';
+const tk = t => byT[t] ? `<a style="cursor:pointer" onclick="event.stopPropagation();openTicker('${esc(t)}')">${esc(t)}</a>` : esc(t);
+function indCard(name) {
+  const x = IND[name]; if (!x) return '';
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(name)}</h3><div class="small mut">${esc(x.sector_es || '')} · ${x.n} empresas</div></div>
+    <div>${phTag(x.phase)} <span class="small mut">${x.phase ? PH[x.phase][1] : ''} · ${pct(x.rs3, true)} vs S&amp;P en 3 meses</span></div></div>
+    <div class="small" style="margin-top:8px">Líderes: <b>${(x.leaders || []).map(tk).join(', ') || '—'}</b> · Aspirantes: <b>${(x.aspirants || []).map(tk).join(', ') || '—'}</b> · Mejor veredicto: <b>${(x.best || []).map(tk).join(', ') || '—'}</b></div>
+    <div class="small mut" style="margin-top:4px">Medianas del sector: PER ${P1(x.med.pe_use) ?? '—'} · precio/ventas ${P1(x.med.ps) ?? '—'} · crecimiento ventas ${P1(x.med.rev_g, 0) ?? '—'}% · margen ${P1(x.med.margin) ?? '—'}%</div></div>`;
+}
+let so = 'fase', INDL = [];
+function pickInd(i) { ef.ind = INDL[i]; ef.sector = 'Todos'; ef.tag = 'todas'; ef.q = ''; go('empresas'); }
+function vSectores() {
+  const g = sec('rotation');
+  const quads = [['Mejorando', 'Estaba débil y empieza a entrar dinero: aquí suele empezar la siguiente subida', 'acc'], ['Líder', 'Fuerte y sigue fuerte', 'up'], ['Debilitándose', 'Estaba fuerte y pierde fuerza: cuidado', 'acc'], ['Rezagado', 'Débil y sigue débil', 'dn']];
+  const order = {'Mejorando': 0, 'Líder': 1, 'Debilitándose': 2, 'Rezagado': 3};
+  INDL = Object.keys(IND);
+  const list = Object.entries(IND).filter(([k, x]) => x.n >= 5 && x.phase).sort((a, b) => so === 'fase' ? (order[a[1].phase] - order[b[1].phase]) || (b[1].rs1 - a[1].rs1) : so === 'vd' ? (b[1].vd_med || 0) - (a[1].vd_med || 0) : (b[1].rs3 || 0) - (a[1].rs3 || 0));
+  return `<div class="stack">${help('Sectores', 'Hacia dónde va el dinero: primero los grandes sectores (ETFs) y después cada industria, con sus líderes y sus mejores empresas.',
+      'Las fases: <b>Mejorando</b> (estaba débil y empieza a entrar dinero: suele ser el mejor momento), <b>Líder</b> (fuerte), <b>Debilitándose</b> (pierde fuerza) y <b>Rezagado</b> (débil). Cuando un sector mejora, suelen subir primero sus líderes y después el resto. Pulsa una industria para ver todas sus empresas.')}
+    ${g.ok ? `<div class="quad">${quads.map(([q, d, c]) => `<div class="card"><h3 class="${c}">${q}</h3><div class="small mut" style="margin-bottom:8px">${d}</div>
+      ${g.data.filter(s => s.quadrant === q).map(s => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><span><b>${esc(s.ticker)}</b> <span class="small mut">${esc(s.name)}</span></span><span class="small"><span class="${cls(s.rs1m)}">${pct(s.rs1m, true)}</span> / <span class="${cls(s.rs3m)}">${pct(s.rs3m, true)}</span></span></div>`).join('') || '<div class="small mut">Ninguno</div>'}</div>`).join('')}</div>
+      <div class="small mut">Fuerza frente al S&amp;P en el último mes / últimos 3 meses.</div>` : unavailable('rotation', 'Sectores')}
+    <h3 style="margin-top:8px">Industrias (${list.length})</h3>
+    ${sub('so', [['fase', 'Por fase'], ['vd', 'Por calidad de sus empresas'], ['rs', 'Por fuerza 3 meses']], so)}
+    <div class="card tw"><table><tr><th>Industria</th><th>Fase</th><th>vs S&amp;P 1m / 3m</th><th>Empresas</th><th>Veredicto medio</th><th>Líderes</th><th>Aspirantes</th><th>Mejor veredicto</th></tr>
+      ${list.map(([k, x]) => `<tr class="click" onclick="pickInd(${INDL.indexOf(k)})"><td><b>${esc(k)}</b><div class="small mut">${esc(x.sector_es || '')}</div></td><td>${phTag(x.phase)}</td>
+        <td class="small"><span class="${cls(x.rs1)}">${pct(x.rs1, true)}</span> / <span class="${cls(x.rs3)}">${pct(x.rs3, true)}</span></td><td>${x.n}</td><td>${x.vd_med ?? '—'}</td>
+        <td class="small">${(x.leaders || []).map(tk).join(', ')}</td><td class="small">${(x.aspirants || []).map(tk).join(', ') || '—'}</td><td class="small">${(x.best || []).slice(0, 3).map(tk).join(', ') || '—'}</td></tr>`).join('')}</table></div>
+    <div class="card"><h3>Mapa de calor de ETFs</h3>${heat()}</div></div>`;
+}
 
 // ── cartera ──
 function addPos(t, side) {
@@ -429,7 +624,11 @@ function highlights() {
   const sq = (sec('squeeze').data || []).filter(x => x.stage === 'Encendido').slice(0, 6).map(x => byT[x.ticker] ? {...byT[x.ticker], _sq: x} : null).filter(Boolean);
   return `<div class="row">${miniList('Volumen inusual', vol, r => `<b class="${cls(r.chg1d)}">${pct(r.chg1d, true)}</b> <span class="small mut">${num(r.rel_vol, 1)}x</span>`)}
     ${miniList('Nuevos máximos 52 semanas', hi, r => `<b class="${cls(r.perf_3m)}">${pct(r.perf_3m, true)}</b> <span class="small mut">3m</span>`)}
-    ${miniList('Squeeze encendido', sq, r => `<b class="acc">${r._sq.score}</b> <span class="small mut">${num(r._sq.short_pct, 0)}% short</span>`)}</div>`;
+    ${miniList('Squeeze encendido', sq, r => `<b class="acc">${r._sq.score}</b> <span class="small mut">${num(r._sq.short_pct, 0)}% short</span>`)}</div>
+    <div class="row">${miniList('Mejores empresas con viento a favor', base.filter(r => (r.vd || 0) >= 65 && (vpk(r, 'tendencia') || 0) >= 60 && (vpk(r, 'sector') || 0) >= 60).sort((a, b) => b.vd - a.vd).slice(0, 6), r => vdChip(r))}
+    ${miniList('Aspirantes a líder', base.filter(r => r.ld === 'A').sort((a, b) => (b.vd || 0) - (a.vd || 0)).slice(0, 6), r => vdChip(r) || `<b class="${cls(r.perf_1y)}">${pct(r.perf_1y, true)}</b>`)}
+    ${miniList('Rebote posible', base.filter(r => r.rb === 'R').sort((a, b) => (b.vd || 0) - (a.vd || 0)).slice(0, 6), r => `<span class="small mut">RSI ${num(r.rsi, 0)}</span> ${vdChip(r)}`)}</div>
+    <a onclick="go('empresas')" style="cursor:pointer">Explorar todas las empresas →</a>`;
 }
 function validatedBlock() {
   const v = validatedInsiders(); if (!BI.best) return '';
@@ -448,7 +647,7 @@ function vHoy() {
     ${step(4, 'Las 5 mejores ideas de hoy')}<div class="mut small">Pulsa una para ver el plan completo: entrada, stop, objetivo y cuántas comprar.</div>
     ${btWarn()}
     ${best.map(x => ideaCard(x.r, x.side)).join('') || '<div class="empty">Hoy no hay ideas con nota suficiente. No pasa nada: no operar también es una decisión.</div>'}
-    <a onclick="go('ideas')" style="cursor:pointer">Ver todas las ideas →</a>
+    <a onclick="go('ideas')" style="cursor:pointer">Ver todas las señales →</a>
     ${step(5, 'Tu cartera')}
     ${pos.length ? `<div class="card">${(alerts.length ? alerts : pos).map(p => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><div><b>${esc(p.ticker)}</b> <span class="small mut">${p.side}</span><div>${p.st}</div></div><b class="${cls(p.pnl)}">${pct(p.pp, true)}</b></div>`).join('')}
       <div class="small mut" style="margin-top:6px">${alerts.length ? 'Estas posiciones necesitan que hagas algo.' : 'Todo en curso, no hay que hacer nada.'} <a onclick="go('cartera')" style="cursor:pointer">Ir a mi cartera →</a></div></div>`
@@ -457,20 +656,21 @@ function vHoy() {
 }
 
 // ── IDEAS ──
-let rf = {market: ls('radarMkt', 'Todos'), side: 'Ambos', min: 50, q: ''};
+let rf = {market: ls('radarMkt', 'Todos'), side: 'Ambos', min: 50, q: '', vd: 0};
 function setRF(k, v) { rf[k] = v; render(); }
 function vIdeas() {
   const q = rf.q.trim().toUpperCase();
-  const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.small)) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)));
+  const base = RES.filter(r => (rf.market === 'Todos' || r.market === rf.market || (rf.market === 'Small caps' && r.small)) && (!q || r.ticker.includes(q) || (r.name || '').toUpperCase().includes(q)) && (!rf.vd || (r.vd || 0) >= rf.vd));
   const L = rf.side !== 'Cortos' ? base.filter(r => q || (r.side === 'LARGO' && r.long_score >= rf.min)).sort((a, b) => b.long_score - a.long_score).slice(0, 40) : [];
   const S = rf.side !== 'Largos' ? base.filter(r => q || (r.side === 'CORTO' && r.short_score >= rf.min)).sort((a, b) => b.short_score - a.short_score).slice(0, 40) : [];
   const H = (R.history || []).slice(0, 60);
-  return `<div class="stack">${help('Ideas', `Cada activo recibe una nota de 0 a 100 para comprar (LARGO) o vender en corto (CORTO). ${R.total || 0} activos analizados.`,
+  return `<div class="stack">${help('Señales del radar', `Momentos de entrada: cada activo recibe una nota técnica de 0 a 100 para comprar (LARGO) o vender en corto (CORTO). ${R.total || 0} activos analizados. Consejo: quédate con las que además tienen buen veredicto de empresa (filtro de abajo).`,
       'La nota mezcla tendencia, entrada de dinero (volumen), compresión y ruptura, short interest y fundamentales. A partir de 60 es interesante; a partir de 75, fuerte. Pulsa una idea para ver el plan y cuántas acciones comprar según tu capital (se configura en Mi cartera).')}
     <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
       <label class="small mut">Mercado <select onchange="setRF('market',this.value)">${['Todos', 'Acciones', 'Small caps', 'España', 'Europa', 'Cripto', 'Materias primas', 'ETFs'].map(v => `<option ${v === rf.market ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small mut">Tipo <select onchange="setRF('side',this.value)">${['Ambos', 'Largos', 'Cortos'].map(v => `<option ${v === rf.side ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small mut">Nota mínima <select onchange="setRF('min',+this.value)">${[50, 60, 70, 80].map(v => `<option ${v === rf.min ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="small mut">Veredicto empresa ≥ <select onchange="setRF('vd',+this.value)">${[0, 50, 60, 70].map(v => `<option value="${v}" ${v === rf.vd ? 'selected' : ''}>${v || 'Cualquiera'}</option>`).join('')}</select></label>
       <input placeholder="Buscar ticker…" value="${esc(rf.q)}" onchange="setRF('q',this.value)" style="width:150px" aria-label="Buscar ticker"></div>
     ${L.length ? `<h3>Para comprar (${L.length})</h3>${L.map(r => ideaCard(r, 'LARGO')).join('')}` : ''}
     ${S.length ? `<h3>Para vender en corto (${S.length})</h3>${S.map(r => ideaCard(r, 'CORTO')).join('')}` : ''}
@@ -540,18 +740,11 @@ function validation() {
 }
 
 // ── MERCADO: sectores · noticias · resultados ──
-let mt = 'sectores', nf = 'TODAS';
+let mt = 'noticias', nf = 'TODAS';
 function vMercado() {
   let body = '';
-  if (mt === 'sectores') {
-    const g = sec('rotation'), ns = sec('news');
-    const quads = [['Mejorando', 'Estaba débil y empieza a entrar dinero: aquí suele empezar la siguiente subida', 'acc'], ['Líder', 'Fuerte y sigue fuerte', 'up'], ['Debilitándose', 'Estaba fuerte y pierde fuerza: cuidado', 'acc'], ['Rezagado', 'Débil y sigue débil', 'dn']];
-    body = `<div class="mut small">Fuerza de cada sector frente al S&amp;P en el último mes / últimos 3 meses.</div>
-      ${g.ok ? `<div class="quad">${quads.map(([q, d, c]) => `<div class="card"><h3 class="${c}">${q}</h3><div class="small mut" style="margin-bottom:8px">${d}</div>
-        ${g.data.filter(s => s.quadrant === q).map(s => `<div class="li" style="display:flex;justify-content:space-between;gap:8px"><span><b>${esc(s.ticker)}</b> <span class="small mut">${esc(s.name)}</span></span><span class="small"><span class="${cls(s.rs1m)}">${pct(s.rs1m, true)}</span> / <span class="${cls(s.rs3m)}">${pct(s.rs3m, true)}</span></span></div>`).join('') || '<div class="small mut">Ninguno</div>'}</div>`).join('')}</div>` : unavailable('rotation', 'Sectores')}
-      <div class="card"><h3>Mapa de calor</h3>${heat()}</div>
-      ${ns.ok ? `<div class="card"><h3>Sectores con las noticias a favor</h3>${(ns.data.sectors || []).slice(0, 12).map(s => `<div class="li" style="display:flex;justify-content:space-between"><span>${esc(s.sector)} <span class="small mut">${s.n} titulares</span></span><b class="${cls(s.score)}">${s.score > 0 ? '+' : ''}${s.score}</b></div>`).join('')}</div>` : ''}`;
-  } else if (mt === 'noticias') {
+  if (mt === 'sectores') { mt = 'noticias'; }
+  if (false) {  } else if (mt === 'noticias') {
     body = `${sub('nf', [['TODAS', 'Todas'], ['POSITIVO', 'Positivas'], ['NEGATIVO', 'Negativas'], ['CATALIZADOR', 'Catalizadores']], nf)}
       <div class="small mut">El sentimiento sale de palabras clave del titular: es orientativo, léela antes de actuar.</div><div class="card">${newsList(150, nf)}</div>`;
   } else if (mt === 'macro') {
@@ -565,8 +758,8 @@ function vMercado() {
       ${g.ok && g.data.length ? `<div class="card tw"><table><tr><th>Fecha</th><th>Cuándo</th><th>Ticker</th><th>Empresa</th><th>Radar</th></tr>
       ${g.data.map(x => `<tr><td>${x.date} <span class="small mut">(${x.days} d)</span></td><td class="small mut">${esc(x.when || '')}</td><td><b>${esc(x.ticker)}</b></td><td>${esc(x.name)}</td><td>${badge(x.ticker) || '<span class="mut">—</span>'}</td></tr>`).join('')}</table></div>` : '<div class="empty">Sin resultados próximos en el universo del radar.</div>'}`;
   }
-  return `<div class="stack">${help('Mercado', 'Dónde está entrando el dinero, qué noticias lo mueven y qué empresas presentan resultados.')}
-    ${thermometer()}${sub('mt', [['sectores', 'Sectores'], ['noticias', 'Noticias'], ['resultados', 'Resultados próximos'], ['macro', 'Calendario macro']], mt)}${body}</div>`;
+  return `<div class="stack">${help('Mercado', 'Termómetro del mercado, noticias, resultados de empresas y datos macro que pueden moverlo todo. Los sectores están en su propia pestaña.')}
+    ${thermometer()}${sub('mt', [['noticias', 'Noticias'], ['resultados', 'Resultados próximos'], ['macro', 'Calendario macro']], mt)}${body}</div>`;
 }
 
 // ── DINERO LISTO: insiders · fondos · squeeze ──
@@ -635,7 +828,7 @@ function vCartera() {
     <details class="card small mut"><summary style="cursor:pointer">Pasar la cartera y la watchlist a otro dispositivo</summary><div style="margin-top:8px">Se guarda en este navegador. <button class="btn" onclick="exportPos()">Exportar</button> y en el otro dispositivo <label class="btn">Importar<input type="file" accept=".json" onchange="importPos(event)" class="hide"></label></div></details></div>`;
 }
 
-const VIEWS = {hoy: vHoy, ideas: vIdeas, screens: vScreens, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
+const VIEWS = {hoy: vHoy, empresas: vEmpresas, sectores: vSectores, ideas: vIdeas, mercado: vMercado, dinero: vDinero, cripto: vCripto, cartera: vCartera};
 function render() {
   if (!VIEWS[view]) view = 'hoy';
   renderNav();
@@ -652,9 +845,9 @@ async function getJSON(path, dflt) {
 }
 async function init() {
   document.getElementById('app').innerHTML = '<div class="empty">Cargando datos…</div>';
-  const [rad, intel, bt, bi] = await Promise.all([getJSON('data/radar.json', {results: []}), getJSON('data/intel.json', {}),
-    getJSON('data/bt.json', {}), getJSON('data/bi.json', {})]);
-  R = rad; I = intel; BT = bt; BI = bi; RES = R.results || [];
+  const [rad, intel, bt, bi, ind] = await Promise.all([getJSON('data/radar.json', {results: []}), getJSON('data/intel.json', {}),
+    getJSON('data/bt.json', {}), getJSON('data/bi.json', {}), getJSON('data/ind.json', {})]);
+  R = rad; I = intel; BT = bt; BI = bi; IND = ind; RES = R.results || [];
   byT = Object.fromEntries(RES.map(r => [r.ticker, r]));
   render();
 }

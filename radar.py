@@ -92,10 +92,10 @@ def _round(v, n=4):
     return None if v is None else round(v, n)
 
 
-def tv_symbol(ticker, market):
+def tv_symbol(ticker, market, group=None):
     try:
         import universe_ext
-        return universe_ext.tv_symbol(ticker, market)
+        return universe_ext.tv_symbol(ticker, market, group)
     except Exception:
         pass
     if market == "Materias primas":
@@ -187,6 +187,10 @@ def load_universe():
         sp500 = set(known)
         for r in ext.itertuples():
             if r.ticker in known:
+                for a in assets:
+                    if a["ticker"] == r.ticker and not a.get("group"):
+                        a["group"] = r.group
+                        break
                 continue
             assets.append({"ticker": r.ticker, "name": r.name if isinstance(r.name, str) else r.ticker,
                            "market": r.market, "sector": r.group if r.market != "Acciones" else "",
@@ -216,13 +220,14 @@ def load_universe():
         # Los perfiles (semanales) completan o actualizan los fundamentales (mensuales)
         if p.get("short_pct_float") is not None:
             a["short_pct"] = _f(p["short_pct_float"])
+        # La ficha semanal es más reciente que universe_full: manda ella
         for k_a, k_p in (("rev_growth", "rev_growth"), ("debt_eq", "debt_eq"), ("fcf", "fcf"),
                          ("market_cap", "market_cap"), ("insider_pct", "insider_pct"), ("target", "target_mean")):
-            if a.get(k_a) is None and p.get(k_p) is not None:
+            if _f(p.get(k_p)) is not None:
                 a[k_a] = _f(p[k_p])
         if a.get("runway") is None and _f(p.get("fcf")) is not None and _f(p["fcf"]) < 0 and _f(p.get("cash")):
             a["runway"] = _f(p["cash"]) / abs(_f(p["fcf"]))
-        if p.get("next_earnings") and not a.get("next_earnings"):
+        if isinstance(p.get("next_earnings"), str) and p["next_earnings"] > (a.get("next_earnings") or ""):
             a["next_earnings"] = p["next_earnings"]
         if p.get("industry") and not a.get("industry"):
             a["industry"] = p["industry"]
@@ -710,6 +715,7 @@ def run(prices=None):
                 dte = (pd.Timestamp(a["next_earnings"]).normalize() - pd.Timestamp.now().normalize()).days
                 if dte < 0:
                     dte = None
+                    a["next_earnings"] = None
             except Exception:
                 dte = None
         if dte is not None and dte <= 10:
@@ -718,7 +724,7 @@ def run(prices=None):
             sw.append(w)
         results.append({
             "ticker": a["ticker"], "name": a["name"], "market": a["market"], "sector": a.get("sector", ""),
-            "tv": tv_symbol(a["ticker"], a["market"]),
+            "tv": tv_symbol(a["ticker"], a["market"], a.get("group")),
             "price": _round(m["price"], 6), "side": side,
             "long_score": ls, "short_score": ss,
             "setup_long": lset, "setup_short": sset,

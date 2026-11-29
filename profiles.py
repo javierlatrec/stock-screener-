@@ -39,8 +39,10 @@ FIELDS = {
     "sector": "sector", "industry": "industry", "country": "country", "averageVolume": "avg_volume",
     "dateShortInterest": "short_date", "longBusinessSummary": "summary", "website": "website",
     "longName": "long_name", "currency": "currency",
+    "totalDebt": "total_debt", "currentRatio": "current_ratio", "returnOnEquity": "roe",
+    "enterpriseToEbitda": "ev_ebitda", "totalRevenue": "revenue",
 }
-PCT = {"short_pct_float", "inst_pct", "insider_pct", "rev_growth", "eps_growth", "gross_margin", "op_margin", "profit_margin"}
+PCT = {"roe", "short_pct_float", "inst_pct", "insider_pct", "rev_growth", "eps_growth", "gross_margin", "op_margin", "profit_margin"}
 
 
 def fetch(ticker):
@@ -56,9 +58,11 @@ def fetch(ticker):
                 if dst in PCT and isinstance(v, (int, float)):
                     v = round(v * 100, 2)
                 row[dst] = v
-            ts = info.get("earningsTimestamp") or info.get("earningsTimestampStart")
-            if ts:
-                row["next_earnings"] = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
+            now = time.time() - 86400
+            fut = [t for t in (info.get("earningsTimestamp"), info.get("earningsTimestampStart"),
+                               info.get("earningsTimestampEnd")) if isinstance(t, (int, float)) and t > now]
+            if fut:
+                row["next_earnings"] = datetime.fromtimestamp(min(fut), timezone.utc).strftime("%Y-%m-%d")
             if isinstance(row.get("summary"), str):
                 row["summary"] = row["summary"][:700]
             if row.get("short_date"):
