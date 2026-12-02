@@ -1,448 +1,443 @@
 ticker,name,sector,industry,market_cap,avg_volume_usd,cap_tier,is_crypto,source
-AOS,A. O. Smith,Industrials,Building Products,8472127488.0,114352217.0,mid,False,sp500
-AES,AES Corporation,Utilities,Independent Power Producers & Energy Traders,10576129024.0,144741838.1,large,False,sp500
-A,Agilent Technologies,Health Care,Life Sciences Tools & Services,49300897792.0,369631462.5,large,False,sp500
-AKAM,Akamai Technologies,Information Technology,Internet Services & Infrastructure,13325404160.0,397113269.6,large,False,sp500
-ALB,Albemarle Corporation,Materials,Specialty Chemicals,10738459648.0,214719050.0,large,False,sp500
-ARE,Alexandria Real Estate Equities,Real Estate,Office REITs,7001257984.0,125531334.00000001,mid,False,sp500
-ALGN,Align Technology,Health Care,Health Care Supplies,10648164352.0,160572660.29999998,large,False,sp500
-ALLE,Allegion,Industrials,Building Products,15854258176.0,264439038.4,large,False,sp500
-LNT,Alliant Energy,Utilities,Electric Utilities,18583263232.0,227062432.50000003,large,False,sp500
-AMCR,Amcor,Materials,Paper & Plastic Packaging Products & Materials,21891606528.0,153546917.3,large,False,sp500
-AEE,Ameren,Utilities,Multi-Utilities,30602254336.0,177140350.0,large,False,sp500
-AIG,American International Group,Financials,Multi-line Insurance,42824953856.0,326011140.0,large,False,sp500
-AWK,American Water Works,Utilities,Water Utilities,28744738816.0,281094164.8,large,False,sp500
-AMP,Ameriprise Financial,Financials,Asset Management & Custody Banks,42610163712.0,326289059.09999996,large,False,sp500
-APA,APA Corporation,Energy,Oil & Gas Exploration & Production,18505566208.0,283095656.6,large,False,sp500
-APTV,Aptiv,Consumer Discretionary,Automotive Parts & Equipment,9296489472.0,109619407.6,mid,False,sp500
-ACGL,Arch Capital Group,Financials,Property & Casualty Insurance,34715906048.0,229200482.0,large,False,sp500
-ADM,Archer Daniels Midland,Consumer Staples,Agricultural Products & Services,37067276288.0,189050163.7,large,False,sp500
-ARES,Ares Management,Financials,Asset Management & Custody Banks,42517086208.0,288868041.0,large,False,sp500
-AIZ,Assurant,Financials,Multi-line Insurance,14441998336.0,95066304.0,large,False,sp500
-ATO,Atmos Energy,Utilities,Gas Utilities,29135319040.0,167217010.79999998,large,False,sp500
-AVY,Avery Dennison,Materials,Paper & Plastic Packaging Products & Materials,13826162688.0,125604246.0,large,False,sp500
-AXON,Axon Enterprise,Industrials,Aerospace & Defense,34750926848.0,395439143.4,large,False,sp500
-BALL,Ball Corporation,Materials,"Metal, Glass & Plastic Containers",17697406976.0,146351651.9,large,False,sp500
-BAX,Baxter International,Health Care,Health Care Equipment,11899008000.0,189727690.0,large,False,sp500
-BBY,Best Buy,Consumer Discretionary,Computer & Electronics Retail,20060454912.0,258529515.50000003,large,False,sp500
-TECH,Bio-Techne,Health Care,Life Sciences Tools & Services,11411657728.0,208841551.79999998,large,False,sp500
-BIIB,Biogen,Health Care,Biotechnology,37490163712.0,353952072.0,large,False,sp500
-XYZ,"Block, Inc.",Financials,Transaction & Payment Processing Services,45792595968.0,320216988.4,large,False,sp500
-BR,Broadridge Financial Solutions,Industrials,Data Processing & Outsourced Services,20188784640.0,141103285.6,large,False,sp500
-BRO,Brown & Brown,Financials,Insurance Brokers,23138824192.0,224203059.20000002,large,False,sp500
-BF-B,Brown–Forman,Consumer Staples,Distillers & Vintners,13173992448.0,63314163.0,large,False,sp500
-BG,Bunge Global,Consumer Staples,Agricultural Products & Services,18568773632.0,138316966.4,large,False,sp500
-BXP,"BXP, Inc.",Real Estate,Office REITs,11359101952.0,97290388.0,large,False,sp500
-CHRW,C.H. Robinson,Industrials,Air Freight & Logistics,14447486976.0,263719619.6,large,False,sp500
-CPT,Camden Property Trust,Real Estate,Multi-Family Residential REITs,10123308032.0,90802242.0,large,False,sp500
-CCL,Carnival Corporation,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",38765109248.0,578067735.3,large,False,sp500
-CARR,Carrier Global,Industrials,Building Products,43877933056.0,345500549.0,large,False,sp500
-CASY,Casey's,Consumer Staples,Food Retail,25139937280.0,320240253.90000004,large,False,sp500
-CBOE,Cboe Global Markets,Financials,Financial Exchanges & Data,35005923328.0,434306676.7,large,False,sp500
-CBRE,CBRE Group,Real Estate,Real Estate Services,37134090240.0,405814363.5,large,False,sp500
-CDW,CDW Corporation,Information Technology,Technology Distributors,19226429440.0,213209842.29999998,large,False,sp500
-CNC,Centene Corporation,Health Care,Managed Health Care,33887404032.0,365830340.5,large,False,sp500
-CNP,CenterPoint Energy,Utilities,Multi-Utilities,28132610048.0,313029376.4,large,False,sp500
-CF,CF Industries,Materials,Fertilizers & Agricultural Chemicals,18659991552.0,215031501.0,large,False,sp500
-CRL,Charles River Laboratories,Health Care,Life Sciences Tools & Services,17157828608.0,504370835.3,large,False,sp500
-CHTR,Charter Communications,Communication Services,Cable & Satellite,14488972288.0,272075736.4,large,False,sp500
-CMG,Chipotle Mexican Grill,Consumer Discretionary,Restaurants,40340049920.0,815491080.0,large,False,sp500
-CHD,Church & Dwight,Consumer Staples,Household Products,25309716480.0,235741938.1,large,False,sp500
-CIEN,Ciena,Information Technology,Communications Equipment,45480833024.0,902041036.0000001,large,False,sp500
-CINF,Cincinnati Financial,Financials,Property & Casualty Insurance,27814535168.0,134709329.3,large,False,sp500
-CFG,Citizens Financial Group,Financials,Regional Banks,26748835840.0,305060933.7,large,False,sp500
-CLX,Clorox,Consumer Staples,Household Products,10642560000.0,226648400.0,large,False,sp500
-CMS,CMS Energy,Utilities,Multi-Utilities,21985157120.0,302066508.0,large,False,sp500
-CTSH,Cognizant,Information Technology,IT Consulting & Other Services,29106151424.0,472110656.7,large,False,sp500
-COHR,Coherent Corp.,Information Technology,Electronic Components,41418563584.0,1628097636.0,large,False,sp500
-COIN,Coinbase,Financials,Financial Exchanges & Data,38004142080.0,1164389303.0,large,False,sp500
-FIX,Comfort Systems USA,Industrials,Construction & Engineering,43382640640.0,881203980.8000001,large,False,sp500
-ED,Consolidated Edison,Utilities,Multi-Utilities,43136811008.0,252740217.6,large,False,sp500
-STZ,Constellation Brands,Consumer Staples,Distillers & Vintners,22901114880.0,283255163.1,large,False,sp500
-COO,Cooper Companies (The),Health Care,Health Care Supplies,11323747328.0,179300881.5,large,False,sp500
-CPRT,Copart,Industrials,Diversified Support Services,27910334464.0,380591313.2,large,False,sp500
-CPAY,Corpay,Financials,Transaction & Payment Processing Services,26325559296.0,157000085.2,large,False,sp500
-CSGP,CoStar Group,Real Estate,Real Estate Services,12138517504.0,226431884.0,large,False,sp500
-CCI,Crown Castle,Real Estate,Telecom Tower REITs,37733642240.0,576978116.4,large,False,sp500
-DRI,Darden Restaurants,Consumer Discretionary,Restaurants,24910743552.0,196017351.0,large,False,sp500
-DVA,DaVita,Health Care,Health Care Services,11793750016.0,196801875.0,large,False,sp500
-DECK,Deckers Brands,Consumer Discretionary,Footwear,10944023552.0,347282583.29999995,large,False,sp500
-DXCM,Dexcom,Health Care,Health Care Equipment,30690129920.0,494790020.40000004,large,False,sp500
-DG,Dollar General,Consumer Staples,Consumer Staples Merchandise Retail,29187600384.0,300530034.0,large,False,sp500
-DLTR,Dollar Tree,Consumer Staples,Consumer Staples Merchandise Retail,25118068736.0,249046393.20000002,large,False,sp500
-DPZ,Domino's,Consumer Discretionary,Restaurants,10319821824.0,213614550.29999998,large,False,sp500
-DOV,Dover Corporation,Industrials,Industrial Machinery & Supplies & Components,27629557760.0,327140642.40000004,large,False,sp500
-DOW,Dow Inc.,Materials,Commodity Chemicals,25118703616.0,329671167.0,large,False,sp500
-DHI,D. R. Horton,Consumer Discretionary,Homebuilding,39629598720.0,470247020.0,large,False,sp500
-DTE,DTE Energy,Utilities,Multi-Utilities,28193853440.0,154174071.0,large,False,sp500
-DD,DuPont,Industrials,Industrial Conglomerates,18909468672.0,116528602.50000001,large,False,sp500
-ECHO,EchoStar,Communication Services,Wireless Telecommunication Services,28191688704.0,401895790.8,large,False,sp500
-EIX,Edison International,Utilities,Electric Utilities,22621640704.0,182806329.2,large,False,sp500
-EME,Emcor,Industrials,Construction & Engineering,29752059904.0,333360048.0,large,False,sp500
-EQT,EQT Corporation,Energy,Oil & Gas Exploration & Production,34642927616.0,669480513.0,large,False,sp500
-EFX,Equifax,Industrials,Research & Consulting Services,21687711744.0,427116404.0,large,False,sp500
-ERIE,Erie Indemnity,Financials,Insurance Brokers,13668048896.0,56653668.599999994,large,False,sp500
-ESS,Essex Property Trust,Real Estate,Multi-Family Residential REITs,18208921600.0,176395627.8,large,False,sp500
-EL,Estée Lauder Companies (The),Consumer Staples,Personal Care Products,39576518656.0,399588462.90000004,large,False,sp500
-EG,Everest Group,Financials,Reinsurance,15223560192.0,208719333.9,large,False,sp500
-EVRG,Evergy,Utilities,Electric Utilities,19812636672.0,167718174.0,large,False,sp500
-P,Everpure,Information Technology,"Technology Hardware, Storage & Peripherals",42313199616.0,349132779.8,large,False,sp500
-ES,Eversource Energy,Utilities,Electric Utilities,25821054976.0,220885237.5,large,False,sp500
-EXC,Exelon,Utilities,Electric Utilities,47770832896.0,387668759.2,large,False,sp500
-EXE,Expand Energy,Energy,Oil & Gas Exploration & Production,20913188864.0,307716970.5,large,False,sp500
-EXPE,Expedia Group,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",34317129728.0,352920539.7,large,False,sp500
-EXPD,Expeditors International,Industrials,Air Freight & Logistics,25848635392.0,227512239.0,large,False,sp500
-EXR,Extra Space Storage,Real Estate,Self-Storage REITs,33396711424.0,187839568.79999998,large,False,sp500
-FFIV,"F5, Inc.",Information Technology,Communications Equipment,19221434368.0,446419329.59999996,large,False,sp500
-FDS,FactSet,Financials,Financial Exchanges & Data,11623891968.0,228382122.9,large,False,sp500
-FICO,Fair Isaac,Information Technology,Application Software,15360885760.0,587426193.9,large,False,sp500
-FRT,Federal Realty Investment Trust,Real Estate,Retail REITs,9577538560.0,112745306.1,mid,False,sp500
-FDXF,FedEx Freight,Industrials,Cargo Ground Transportation,18845661184.0,206366552.4,large,False,sp500
-FERG,Ferguson Enterprises,Industrials,Trading Companies & Distributors,46173294592.0,309973716.0,large,False,sp500
-FIS,Fidelity National Information Services,Financials,Transaction & Payment Processing Services,19925690368.0,205801873.49999997,large,False,sp500
-FITB,Fifth Third Bancorp,Financials,Regional Banks,48837087232.0,429073472.59999996,large,False,sp500
-FSLR,First Solar,Information Technology,Semiconductors,18744713216.0,367657872.0,large,False,sp500
-FE,FirstEnergy,Utilities,Electric Utilities,27155886080.0,218286302.99999997,large,False,sp500
-FISV,Fiserv,Financials,Transaction & Payment Processing Services,26598971392.0,275016962.8,large,False,sp500
-FLEX,Flex Ltd.,Information Technology,Electronic Manufacturing Services,31950970880.0,697434391.2,large,False,sp500
-F,Ford Motor Company,Consumer Discretionary,Automobile Manufacturers,48916914176.0,538985790.0,large,False,sp500
-FTV,Fortive,Industrials,Industrial Machinery & Supplies & Components,19415349248.0,220964015.8,large,False,sp500
-FOXA,Fox Corporation (Class A),Communication Services,Broadcasting,26666641408.0,389074614.0,large,False,sp500
-FOX,Fox Corporation (Class B),Communication Services,Broadcasting,23698059264.0,41473914.0,large,False,sp500
-BEN,Franklin Resources,Financials,Asset Management & Custody Banks,16075552768.0,98249160.8,large,False,sp500
-IT,Gartner,Information Technology,IT Consulting & Other Services,14447853568.0,255373110.1,large,False,sp500
-GEHC,GE HealthCare,Health Care,Health Care Equipment,34620194816.0,298089307.09999996,large,False,sp500
-GEN,Gen Digital,Information Technology,Systems Software,17282131968.0,198021370.5,large,False,sp500
-GNRC,Generac,Industrials,Heavy Electrical Equipment,11675566080.0,245340172.9,large,False,sp500
-GIS,General Mills,Consumer Staples,Packaged Foods & Meats,18334423040.0,271379975.4,large,False,sp500
-GPC,Genuine Parts Company,Consumer Discretionary,Distributors,16667245568.0,152153859.0,large,False,sp500
-GPN,Global Payments,Financials,Transaction & Payment Processing Services,25625643008.0,328107477.6,large,False,sp500
-GL,Globe Life,Financials,Life & Health Insurance,12225210368.0,129150688.80000001,large,False,sp500
-GDDY,GoDaddy,Information Technology,Internet Services & Infrastructure,14848176128.0,216763863.6,large,False,sp500
-HAL,Halliburton,Energy,Oil & Gas Equipment & Services,29917157376.0,437023663.3,large,False,sp500
-HIG,Hartford (The),Financials,Property & Casualty Insurance,35456339968.0,273851386.0,large,False,sp500
-HAS,Hasbro,Consumer Discretionary,Leisure Products,16656235520.0,432091865.2,large,False,sp500
-DOC,Healthpeak Properties,Real Estate,Health Care REITs,13491266560.0,107813132.9,large,False,sp500
-HSIC,Henry Schein,Health Care,Health Care Distributors,9669254144.0,96992376.0,mid,False,sp500
-HSY,Hershey Company (The),Consumer Staples,Packaged Foods & Meats,33284362240.0,311159660.70000005,large,False,sp500
-HONA,Honeywell Aerospace,Industrials,Aerospace & Defense,48870457344.0,568602314.5,large,False,sp500
-HRL,Hormel Foods,Consumer Staples,Packaged Foods & Meats,11711465472.0,97095107.2,large,False,sp500
-HST,Host Hotels & Resorts,Real Estate,Hotel & Resort REITs,17576579072.0,205542260.0,large,False,sp500
-HPQ,HP Inc.,Information Technology,"Technology Hardware, Storage & Peripherals",25953544192.0,371914154.8,large,False,sp500
-HUBB,Hubbell Incorporated,Industrials,Industrial Machinery & Supplies & Components,22319632384.0,356339545.88,large,False,sp500
-HUM,Humana,Health Care,Managed Health Care,49773285376.0,532325770.0,large,False,sp500
-HBAN,Huntington Bancshares,Financials,Regional Banks,31802810368.0,342470499.59999996,large,False,sp500
-HII,Huntington Ingalls Industries,Industrials,Aerospace & Defense,12486992896.0,209245370.4,large,False,sp500
-IEX,IDEX Corporation,Industrials,Industrial Machinery & Supplies & Components,17176202240.0,207172886.4,large,False,sp500
-IDXX,Idexx Laboratories,Health Care,Health Care Equipment,43481100288.0,286193744.1,large,False,sp500
-ILMN,"Illumina, Inc.",Health Care,Life Sciences Tools & Services,35681689600.0,519439948.90000004,large,False,sp500
-INCY,Incyte,Health Care,Biotechnology,24539394048.0,238844128.8,large,False,sp500
-IR,Ingersoll Rand,Industrials,Industrial Machinery & Supplies & Components,30740785152.0,417674483.5,large,False,sp500
-PODD,Insulet Corporation,Health Care,Health Care Equipment,10380936192.0,185565780.0,large,False,sp500
-IFF,International Flavors & Fragrances,Materials,Specialty Chemicals,23748327424.0,205570479.2,large,False,sp500
-IP,International Paper,Materials,Paper & Plastic Packaging Products & Materials,19260456960.0,227442340.89999998,large,False,sp500
-IVZ,Invesco,Financials,Asset Management & Custody Banks,12200519680.0,161853847.20000002,large,False,sp500
-INVH,Invitation Homes,Real Estate,Single-Family Residential REITs,15451657216.0,157078230.4,large,False,sp500
-IQV,IQVIA,Health Care,Life Sciences Tools & Services,44055982080.0,401564412.9,large,False,sp500
-IRM,Iron Mountain,Real Estate,Other Specialized REITs,34697265152.0,146353000.5,large,False,sp500
-JBHT,J.B. Hunt,Industrials,Cargo Ground Transportation,20759412736.0,198649223.20000002,large,False,sp500
-JBL,Jabil,Information Technology,Electronic Manufacturing Services,28083197952.0,328993044.8,large,False,sp500
-JKHY,Jack Henry & Associates,Financials,Transaction & Payment Processing Services,11311869952.0,122023055.4,large,False,sp500
-J,Jacobs Solutions,Industrials,Construction & Engineering,18257666048.0,149432499.0,large,False,sp500
-KVUE,Kenvue,Consumer Staples,Personal Care Products,37109346304.0,388024988.09999996,large,False,sp500
-KDP,Keurig Dr Pepper,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,48772001792.0,585850675.2,large,False,sp500
-KEY,KeyCorp,Financials,Regional Banks,22348677120.0,413766566.40000004,large,False,sp500
-KMB,Kimberly-Clark,Consumer Staples,Household Products,35829641216.0,503320981.8,large,False,sp500
-KIM,Kimco Realty,Real Estate,Retail REITs,16293292032.0,148880781.2,large,False,sp500
-KHC,Kraft Heinz,Consumer Staples,Packaged Foods & Meats,28862949376.0,280935931.0,large,False,sp500
-KR,Kroger,Consumer Staples,Food Retail,39427702784.0,408015089.20000005,large,False,sp500
-LH,Labcorp,Health Care,Health Care Services,29344868352.0,310892975.3,large,False,sp500
-LVS,Las Vegas Sands,Consumer Discretionary,Casinos & Gaming,23945512960.0,258236928.79999998,large,False,sp500
-LDOS,Leidos,Industrials,Diversified Support Services,17984804864.0,118664821.19999999,large,False,sp500
-LEN,Lennar,Consumer Discretionary,Homebuilding,20683046912.0,319231508.4,large,False,sp500
-LII,Lennox International,Industrials,Building Products,11770436608.0,300178832.8,large,False,sp500
-LYV,Live Nation Entertainment,Communication Services,Movies & Entertainment,41441165312.0,305552758.5,large,False,sp500
-L,Loews Corporation,Financials,Multi-line Insurance,22756892672.0,65603102.4,large,False,sp500
-LULU,Lululemon Athletica,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",12421178368.0,402557512.0,large,False,sp500
-LYB,LyondellBasell,Materials,Specialty Chemicals,22187364352.0,232387584.0,large,False,sp500
-MTB,M&T Bank,Financials,Regional Banks,31719229440.0,194787607.2,large,False,sp500
-MLM,Martin Marietta Materials,Materials,Construction Materials,38379581440.0,495458696.2,large,False,sp500
-MAS,Masco,Industrials,Building Products,15544900608.0,208985011.2,large,False,sp500
-MKC,McCormick & Company,Consumer Staples,Packaged Foods & Meats,12724059136.0,164030566.9,large,False,sp500
-MTD,Mettler Toledo,Health Care,Life Sciences Tools & Services,33557432320.0,286693975.8,large,False,sp500
-MGM,MGM Resorts,Consumer Discretionary,Casinos & Gaming,7580195840.0,184395710.8,mid,False,sp500
-MCHP,Microchip Technology,Information Technology,Semiconductors,41996292096.0,855809637.0,large,False,sp500
-MAA,Mid-America Apartment Communities,Real Estate,Multi-Family Residential REITs,13986275328.0,110300470.5,large,False,sp500
-MOS,Mosaic Company (The),Materials,Fertilizers & Agricultural Chemicals,5846100992.0,204615599.4,mid,False,sp500
-MSCI,MSCI,Financials,Financial Exchanges & Data,45319725056.0,447231513.4,large,False,sp500
-NTAP,NetApp,Information Technology,"Technology Hardware, Storage & Peripherals",39122735104.0,355514390.2,large,False,sp500
-NWSA,News Corp (Class A),Communication Services,Publishing,15671933952.0,94465571.2,large,False,sp500
-NWS,News Corp (Class B),Communication Services,Publishing,17081975808.0,27318618.0,large,False,sp500
-NI,NiSource,Utilities,Multi-Utilities,21378830336.0,298767418.1,large,False,sp500
-NDSN,Nordson Corporation,Industrials,Industrial Machinery & Supplies & Components,17978511360.0,115506179.9,large,False,sp500
-NTRS,Northern Trust,Financials,Asset Management & Custody Banks,30637889536.0,219633960.79999998,large,False,sp500
-NCLH,Norwegian Cruise Line Holdings,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",8069469696.0,418836646.90000004,mid,False,sp500
-NRG,NRG Energy,Utilities,Independent Power Producers & Energy Traders,20192819200.0,284100331.8,large,False,sp500
-NVR,"NVR, Inc.",Consumer Discretionary,Homebuilding,15878728704.0,276775112.0,large,False,sp500
-ODFL,Old Dominion,Industrials,Cargo Ground Transportation,35781459968.0,385493863.2,large,False,sp500
-OMC,Omnicom Group,Communication Services,Advertising,23159605248.0,254929684.60000002,large,False,sp500
-ON,ON Semiconductor,Information Technology,Semiconductors,27902466048.0,718992006.6,large,False,sp500
-OTIS,Otis Worldwide,Industrials,Industrial Machinery & Supplies & Components,28838821888.0,379243132.5,large,False,sp500
-PKG,Packaging Corporation of America,Materials,Paper & Plastic Packaging Products & Materials,22882224128.0,210384375.79999998,large,False,sp500
-PAYX,Paychex,Industrials,Human Resource & Employment Services,39912534016.0,317004724.40000004,large,False,sp500
-PYPL,PayPal,Financials,Transaction & Payment Processing Services,47355830272.0,742936646.9,large,False,sp500
-PNR,Pentair,Industrials,Industrial Machinery & Supplies & Components,10578719744.0,268643218.8,large,False,sp500
-PCG,PG&E Corporation,Utilities,Multi-Utilities,39571197952.0,458632236.2,large,False,sp500
-PNW,Pinnacle West Capital,Utilities,Multi-Utilities,12880841728.0,154943486.4,large,False,sp500
-PPG,PPG Industries,Materials,Specialty Chemicals,26401968128.0,249719112.0,large,False,sp500
-PPL,PPL Corporation,Utilities,Electric Utilities,26828224512.0,232026955.5,large,False,sp500
-PFG,Principal Financial Group,Financials,Life & Health Insurance,23707584512.0,159031446.9,large,False,sp500
-PRU,Prudential Financial,Financials,Life & Health Insurance,40175247360.0,200542038.5,large,False,sp500
-PTC,PTC Inc.,Information Technology,Application Software,21241944064.0,360718504.2,large,False,sp500
-PEG,Public Service Enterprise Group,Utilities,Electric Utilities,37020299264.0,228663877.10000002,large,False,sp500
-PHM,PulteGroup,Consumer Discretionary,Homebuilding,23761266688.0,311543139.59999996,large,False,sp500
-Q,Qnity Electronics,Information Technology,Semiconductor Materials & Equipment,24423604224.0,225832285.5,large,False,sp500
-DGX,Quest Diagnostics,Health Care,Health Care Services,27794221056.0,263645467.2,large,False,sp500
-RL,Ralph Lauren Corporation,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",23408074752.0,200795857.0,large,False,sp500
-RJF,Raymond James Financial,Financials,Investment Banking & Brokerage,30243108864.0,210229867.4,large,False,sp500
-RDDT,Reddit,Communication Services,Interactive Media & Services,17712488448.0,789288950.4,large,False,sp500
-REG,Regency Centers,Real Estate,Retail REITs,13945251840.0,82487589.2,large,False,sp500
-RF,Regions Financial Corporation,Financials,Regional Banks,24339625984.0,307426627.9,large,False,sp500
-RMD,ResMed,Health Care,Health Care Equipment,32342687744.0,316540002.8,large,False,sp500
-RVTY,Revvity,Health Care,Health Care Equipment,17519065088.0,268049240.0,large,False,sp500
-ROK,Rockwell Automation,Industrials,Electrical Components & Equipment,48439431168.0,348244632.0,large,False,sp500
-ROL,"Rollins, Inc.",Industrials,Environmental & Facilities Services,16676499456.0,255131913.39999998,large,False,sp500
-ROP,Roper Technologies,Information Technology,Electronic Equipment & Instruments,46147145728.0,570007892.0,large,False,sp500
-SBAC,SBA Communications,Real Estate,Telecom Tower REITs,19854389248.0,240508336.5,large,False,sp500
-SKYD,Skydance,Communication Services,Movies & Entertainment,40085315584.0,200710629.0,large,False,sp500
-SWKS,Skyworks Solutions,Information Technology,Semiconductors,20595800064.0,330556697.2,large,False,sp500
-SJM,J.M. Smucker Company (The),Consumer Staples,Packaged Foods & Meats,13876330496.0,134402334.0,large,False,sp500
-SW,Smurfit Westrock,Materials,Paper & Plastic Packaging Products & Materials,22601828352.0,237848182.00000003,large,False,sp500
-SNA,Snap-on,Industrials,Industrial Machinery & Supplies & Components,18397270016.0,205511017.8,large,False,sp500
-SOLV,Solventum,Health Care,Health Care Technology,13844295680.0,88728590.1,large,False,sp500
-LUV,Southwest Airlines,Industrials,Passenger Airlines,20768481280.0,305992431.0,large,False,sp500
-SWK,Stanley Black & Decker,Industrials,Industrial Machinery & Supplies & Components,15621161984.0,149697333.6,large,False,sp500
-STT,State Street Corporation,Financials,Asset Management & Custody Banks,46190690304.0,306416175.3,large,False,sp500
-STLD,Steel Dynamics,Materials,Steel,35668148224.0,292342512.0,large,False,sp500
-STE,Steris,Health Care,Health Care Equipment,22144225280.0,171866246.4,large,False,sp500
-SMCI,Supermicro,Information Technology,"Technology Hardware, Storage & Peripherals",21314465792.0,1242878942.5,large,False,sp500
-SYF,Synchrony Financial,Financials,Consumer Finance,24516691968.0,274124053.5,large,False,sp500
-SYY,Sysco,Consumer Staples,Food Distributors,40779665408.0,214614836.0,large,False,sp500
-TROW,T. Rowe Price,Financials,Asset Management & Custody Banks,22164566016.0,224902979.0,large,False,sp500
-TTWO,Take-Two Interactive,Communication Services,Interactive Home Entertainment,35558072320.0,393667113.59999996,large,False,sp500
-TPR,"Tapestry, Inc.",Consumer Discretionary,"Apparel, Accessories & Luxury Goods",23076046848.0,302292366.3,large,False,sp500
-TDY,Teledyne Technologies,Information Technology,Electronic Equipment & Instruments,30495225856.0,302522508.0,large,False,sp500
-TER,Teradyne,Information Technology,Semiconductor Materials & Equipment,42835947520.0,1141019775.3,large,False,sp500
-TPL,Texas Pacific Land Corporation,Energy,Oil & Gas Exploration & Production,22877521920.0,101261904.0,large,False,sp500
-TXT,Textron,Industrials,Aerospace & Defense,14517577728.0,149867018.0,large,False,sp500
-TKO,TKO Group Holdings,Communication Services,Movies & Entertainment,34197250048.0,172289220.8,large,False,sp500
-TSCO,Tractor Supply,Consumer Discretionary,Other Specialty Retail,17684101120.0,617450056.0,large,False,sp500
-TRMB,Trimble Inc.,Information Technology,Application Software,15142699008.0,113196914.0,large,False,sp500
-TWLO,Twilio,Information Technology,Systems Software,31725117440.0,591384431.4,large,False,sp500
-TYL,Tyler Technologies,Information Technology,Application Software,15677179904.0,368023848.0,large,False,sp500
-TSN,Tyson Foods,Consumer Staples,Packaged Foods & Meats,20066758656.0,179427876.0,large,False,sp500
-UDR,"UDR, Inc.",Real Estate,Multi-Family Residential REITs,13160716288.0,184974662.4,large,False,sp500
-ULTA,Ulta Beauty,Consumer Discretionary,Other Specialty Retail,27383166976.0,303121923.29999995,large,False,sp500
-UAL,United Airlines Holdings,Industrials,Passenger Airlines,33866987520.0,585655761.6,large,False,sp500
-UHS,Universal Health Services,Health Care,Health Care Facilities,10375774208.0,127194364.50000001,large,False,sp500
-VTR,Ventas,Real Estate,Health Care REITs,44843937792.0,313508992.0,large,False,sp500
-VLTO,Veralto,Industrials,Environmental & Facilities Services,27013056512.0,212297657.0,large,False,sp500
-VRSN,Verisign,Information Technology,Internet Services & Infrastructure,27556737024.0,316398651.09999996,large,False,sp500
-VRSK,Verisk Analytics,Industrials,Research & Consulting Services,25719586816.0,239024695.0,large,False,sp500
-VTRS,Viatris,Health Care,Pharmaceuticals,21863426048.0,167326025.4,large,False,sp500
-VICI,Vici Properties,Real Estate,Hotel & Resort REITs,26932551680.0,229700191.0,large,False,sp500
-VST,Vistra Corp.,Utilities,Electric Utilities,46441840640.0,777372345.9,large,False,sp500
-VMRK,Vivmark Residential,Real Estate,Multi-Family Residential REITs,47896928256.0,232765665.0,large,False,sp500
-VMC,Vulcan Materials Company,Materials,Construction Materials,36096868352.0,393854062.5,large,False,sp500
-VYLR,Vylor,Consumer Staples,Agricultural Products & Services,48312733696.0,229158308.00000003,large,False,sp500
-WRB,W. R. Berkley Corporation,Financials,Property & Casualty Insurance,27418865664.0,192035261.4,large,False,sp500
-WAB,Wabtec,Industrials,Construction Machinery & Heavy Transportation Equipment,47227473920.0,337941336.0,large,False,sp500
-WAT,Waters Corporation,Health Care,Life Sciences Tools & Services,45432557568.0,424656652.8,large,False,sp500
-WEC,WEC Energy Group,Utilities,Electric Utilities,38186139648.0,336235058.09999996,large,False,sp500
-WST,West Pharmaceutical Services,Health Care,Health Care Supplies,28743538688.0,330207407.4,large,False,sp500
-WY,Weyerhaeuser,Real Estate,Timber REITs,14659000320.0,164622139.0,large,False,sp500
-WSM,"Williams-Sonoma, Inc.",Consumer Discretionary,Homefurnishing Retail,29762328576.0,235840831.2,large,False,sp500
-WTW,Willis Towers Watson,Financials,Insurance Brokers,29916790784.0,190473470.4,large,False,sp500
-WDAY,"Workday, Inc.",Information Technology,Application Software,47674621952.0,437872591.8,large,False,sp500
-WYNN,Wynn Resorts,Consumer Discretionary,Casinos & Gaming,7688030720.0,169873151.4,mid,False,sp500
-XYL,Xylem Inc.,Industrials,Industrial Machinery & Supplies & Components,21190516736.0,392811804.0,large,False,sp500
-YUM,Yum! Brands,Consumer Discretionary,Restaurants,42408828928.0,343350084.0,large,False,sp500
-ZBRA,Zebra Technologies,Information Technology,Electronic Equipment & Instruments,17208039424.0,187739596.79999998,large,False,sp500
-ZBH,Zimmer Biomet,Health Care,Health Care Equipment,18028525568.0,191699792.79999998,large,False,sp500
-ZTS,Zoetis,Health Care,Pharmaceuticals,32942186496.0,262588910.79999998,large,False,sp500
-AAL,"American Airlines Group, Inc.",Industrials,Airlines,8348992512.0,799855686.0,mid,False,carvana_curated
-ACB,Aurora Cannabis Inc.,Healthcare,Drug Manufacturers - Specialty & Generic,257038832.0,2566447.8,micro,False,carvana_curated
-ACHR,Archer Aviation Inc.,Industrials,Aerospace & Defense,3234112512.0,80418156.0,mid,False,carvana_curated
-AFRM,"Affirm Holdings, Inc.",Financial Services,Credit Services,24790339584.0,207711445.2,large,False,carvana_curated
-AG,First Majestic Silver Corp.,Basic Materials,Silver,7031333888.0,131342585.6,mid,False,carvana_curated
-AI,"C3.ai, Inc.",Technology,Software - Infrastructure,1905241344.0,52950895.5,small,False,carvana_curated
-ALT,"Altimmune, Inc.",Healthcare,Biotechnology,396816096.0,6955359.600000001,small,False,carvana_curated
-AMC,"AMC Entertainment Holdings, Inc",Communication Services,Entertainment,2731369984.0,60208437.6,mid,False,carvana_curated
-AMWL,American Well Corporation,Healthcare,Health Information Services,212698976.0,1780035.9000000001,micro,False,carvana_curated
-ARWR,"Arrowhead Pharmaceuticals, Inc.",Healthcare,Biotechnology,8437336064.0,80352256.0,mid,False,carvana_curated
-ASAN,"Asana, Inc.",Technology,Software - Application,2571334144.0,48099662.2,mid,False,carvana_curated
-ASTS,"AST SpaceMobile, Inc.",Technology,Communication Equipment,15944192000.0,543485486.5,large,False,carvana_curated
-BB,BlackBerry Limited,Technology,Software - Infrastructure,4942811648.0,106661192.0,mid,False,carvana_curated
-BBAI,"BigBear.ai, Inc.",Technology,Information Technology Services,1251616384.0,51199382.0,small,False,carvana_curated
-BBBY,"Bed Bath & Beyond, Inc.",,,414399584.0,9003282.0,small,False,carvana_curated
-BBWI,"Bath & Body Works, Inc.",Consumer Cyclical,Specialty Retail,4591463936.0,133225903.8,mid,False,carvana_curated
-BEAM,Beam Therapeutics Inc.,Healthcare,Biotechnology,2812523008.0,53348199.1,mid,False,carvana_curated
-BEKE,KE Holdings Inc,Real Estate,Real Estate Services,19422144512.0,61696681.2,large,False,carvana_curated
-BIDU,"Baidu, Inc.",Communication Services,Internet Content & Information,26013964288.0,149498756.0,large,False,carvana_curated
-BILI,Bilibili Inc.,Communication Services,Internet Content & Information,5241141248.0,33182926.0,mid,False,carvana_curated
-BILL,"BILL Holdings, Inc.",Technology,Software - Application,4148377856.0,66194845.1,mid,False,carvana_curated
-BMBL,Bumble Inc.,Communication Services,Internet Content & Information,917768384.0,20127418.3,small,False,carvana_curated
-BTBT,"Bit Digital, Inc.",Financial Services,Capital Markets,288506816.0,20881504.0,micro,False,carvana_curated
-BURL,"Burlington Stores, Inc.",Consumer Cyclical,Apparel Retail,14892854272.0,293790073.5,large,False,carvana_curated
-BYND,"Beyond Meat, Inc.",Consumer Defensive,Packaged Foods,118810288.0,6716036.3,micro,False,carvana_curated
-CAN,Canaan Inc.,Technology,Computer Hardware,146746832.0,1169532.54,micro,False,carvana_curated
-CGC,Canopy Growth Corporation,Healthcare,Drug Manufacturers - Specialty & Generic,293167680.0,1239058.3499999999,micro,False,carvana_curated
-CHPT,"ChargePoint Holdings, Inc.",Consumer Cyclical,Specialty Retail,256152096.0,7871740.199999999,micro,False,carvana_curated
-CHWY,"Chewy, Inc.",Consumer Cyclical,Internet Retail,8557031936.0,147844147.0,mid,False,carvana_curated
-CIFR,Cipher Digital Inc.,Technology,Information Technology Services,3025573888.0,340045913.7,mid,False,carvana_curated
-CLOV,"Clover Health Investments, Corp",Healthcare,Healthcare Plans,2368956928.0,15245528.8,mid,False,carvana_curated
-CLSK,"CleanSpark, Inc.",Financial Services,Capital Markets,1969787008.0,131712691.5,small,False,carvana_curated
-COMP,"Compass, Inc.",Real Estate,Real Estate Services,6908801536.0,120695130.0,mid,False,carvana_curated
-CRI,"Carter's, Inc.",Consumer Cyclical,Apparel Retail,1157281536.0,41519886.8,small,False,carvana_curated
-CRON,Cronos Group Inc. Common Share,Healthcare,Drug Manufacturers - Specialty & Generic,1215762432.0,2803713.0,small,False,carvana_curated
-CRSP,CRISPR Therapeutics AG,Healthcare,Biotechnology,4971936256.0,67743793.2,mid,False,carvana_curated
-CURLF,"Curaleaf Holdings, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,2190451456.0,1083948.9,mid,False,carvana_curated
-DKNG,DraftKings Inc.,Consumer Cyclical,Gambling,10380854272.0,226643699.1,large,False,carvana_curated
-DKS,Dick's Sporting Goods Inc,Consumer Cyclical,Specialty Retail,14172059648.0,351031451.2,large,False,carvana_curated
-DLO,DLocal Limited,Technology,Software - Infrastructure,3813727744.0,35368488.0,mid,False,carvana_curated
-DNLI,Denali Therapeutics Inc.,Healthcare,Biotechnology,3027510016.0,27102193.0,mid,False,carvana_curated
-DOCN,"DigitalOcean Holdings, Inc.",Technology,Software - Infrastructure,10480811008.0,220971113.0,large,False,carvana_curated
-DOCS,"Doximity, Inc.",Healthcare,Health Information Services,5839337984.0,81561916.8,mid,False,carvana_curated
-EDIT,"Editas Medicine, Inc.",Healthcare,Biotechnology,410058688.0,6083862.0,small,False,carvana_curated
-EDU,New Oriental Education & Techno,Consumer Defensive,Education & Training Services,7546840064.0,56564212.8,mid,False,carvana_curated
-ENPH,"Enphase Energy, Inc.",Technology,Solar,3393861120.0,216523449.0,mid,False,carvana_curated
-EOSE,"Eos Energy Enterprises, Inc.",Industrials,Electrical Equipment & Parts,688277056.0,46731176.099999994,small,False,carvana_curated
-ESTC,Elastic N.V.,Technology,Software - Application,10213551104.0,171347046.4,large,False,carvana_curated
-ETSY,"Etsy, Inc.",Consumer Cyclical,Internet Retail,7668875776.0,307990195.2,mid,False,carvana_curated
-EVGO,EVgo Inc.,Consumer Cyclical,Specialty Retail,396289792.0,3668704.2,small,False,carvana_curated
-EVTL,Vertical Aerospace Ltd.,Industrials,Aerospace & Defense,70795464.0,1030340.328,micro,False,carvana_curated
-FIGS,"FIGS, Inc.",Consumer Cyclical,Apparel Manufacturing,3540448512.0,67641988.89999999,mid,False,carvana_curated
-FINV,FinVolution Group,Financial Services,Credit Services,668145984.0,2847574.3000000003,small,False,carvana_curated
-FIVE,"Five Below, Inc.",Consumer Cyclical,Specialty Retail,13265545216.0,191870056.95000002,large,False,carvana_curated
-FLYW,Flywire Corporation - Voting,Technology,Software - Infrastructure,2432522240.0,21958091.1,mid,False,carvana_curated
-FNV,Franco-Nevada Corporation,Basic Materials,Gold,43382853632.0,109114247.0,large,False,carvana_curated
-FOUR,"Shift4 Payments, Inc.",Technology,Software - Infrastructure,3160773632.0,73113193.8,mid,False,carvana_curated
-FSLY,"Fastly, Inc.",Technology,Software - Application,3682219520.0,106358124.89999999,mid,False,carvana_curated
-FUBO,fuboTV Inc.,Communication Services,Broadcasting,230156576.0,8116138.2,micro,False,carvana_curated
-FUTU,Futu Holdings Limited,Financial Services,Capital Markets,13802147840.0,87286754.5,large,False,carvana_curated
-GDRX,"GoodRx Holdings, Inc.",Healthcare,Health Information Services,1190597376.0,4322190.5,small,False,carvana_curated
-GLBE,Global-E Online Ltd.,Consumer Cyclical,Internet Retail,6953850368.0,57969936.0,mid,False,carvana_curated
-GLXY,Galaxy Digital Inc.,Financial Services,Capital Markets,9428757504.0,136875360.0,mid,False,carvana_curated
-GME,GameStop Corporation,Consumer Cyclical,Specialty Retail,12224058368.0,183715979.1,large,False,carvana_curated
-GOLD,"Gold.com, Inc.",Financial Services,Capital Markets,1106537984.0,14748034.0,small,False,carvana_curated
-GOTU,Gaotu Techedu Inc.,Consumer Defensive,Education & Training Services,531226144.0,1235474.2,small,False,carvana_curated
-GTBIF,Green Thumb Industries Inc.,Healthcare,Drug Manufacturers - Specialty & Generic,1370551680.0,1799489.9999999998,small,False,carvana_curated
-GTLB,GitLab Inc.,Technology,Software - Infrastructure,9012205568.0,154255484.70000002,mid,False,carvana_curated
-HIMS,"Hims & Hers Health, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,6458115072.0,238679104.0,mid,False,carvana_curated
-HIVE,HIVE Digital Technologies Ltd,Financial Services,Capital Markets,523869728.0,22088118.599999998,small,False,carvana_curated
-HUT,Hut 8 Corp.,Financial Services,Capital Markets,7321612800.0,287032680.0,mid,False,carvana_curated
-IBRX,"ImmunityBio, Inc.",Healthcare,Biotechnology,8786042880.0,90111636.8,mid,False,carvana_curated
-INO,"Inovio Pharmaceuticals, Inc.",Healthcare,Biotechnology,62286668.0,7488723.552,micro,False,carvana_curated
-IONS,"Ionis Pharmaceuticals, Inc.",Healthcare,Biotechnology,7232341504.0,115472921.60000001,mid,False,carvana_curated
-IREN,IREN LIMITED,Financial Services,Capital Markets,9690494976.0,1314510359.5,mid,False,carvana_curated
-JBLU,JetBlue Airways Corporation,Industrials,Airlines,1075452672.0,117034309.5,small,False,carvana_curated
-JD,"JD.com, Inc.",Consumer Cyclical,Internet Retail,34680840192.0,211038240.0,large,False,carvana_curated
-JFIN,Jiayin Group Inc.,Financial Services,Credit Services,84773864.0,1935414.0000000002,micro,False,carvana_curated
-JOBY,"Joby Aviation, Inc.",Industrials,Airports & Air Services,4881842176.0,84469728.0,mid,False,carvana_curated
-KSS,Kohl's Corporation,Consumer Cyclical,Department Stores,2756181504.0,108960337.19999999,mid,False,carvana_curated
+AOS,A. O. Smith,Industrials,Building Products,8748845056.0,86519343.3,mid,False,sp500
+AES,AES Corporation,Utilities,Independent Power Producers & Energy Traders,10732012544.0,335158579.2,large,False,sp500
+AKAM,Akamai Technologies,Information Technology,Internet Services & Infrastructure,13918114816.0,544038050.0,large,False,sp500
+ALB,Albemarle Corporation,Materials,Specialty Chemicals,9812518912.0,194192667.5,mid,False,sp500
+ARE,Alexandria Real Estate Equities,Real Estate,Office REITs,7654360064.0,76586830.5,mid,False,sp500
+ALGN,Align Technology,Health Care,Health Care Supplies,11277928448.0,151558400.0,large,False,sp500
+ALLE,Allegion,Industrials,Building Products,16016856064.0,138067057.0,large,False,sp500
+LNT,Alliant Energy,Utilities,Electric Utilities,18855591936.0,189216290.0,large,False,sp500
+AMCR,Amcor,Materials,Paper & Plastic Packaging Products & Materials,20736872448.0,150777792.0,large,False,sp500
+AEE,Ameren,Utilities,Multi-Utilities,31543181312.0,218141280.0,large,False,sp500
+AIG,American International Group,Financials,Multi-line Insurance,41895043072.0,266819266.1,large,False,sp500
+AWK,American Water Works,Utilities,Water Utilities,30052857856.0,320149777.6,large,False,sp500
+AMP,Ameriprise Financial,Financials,Asset Management & Custody Banks,43822067712.0,284590506.2,large,False,sp500
+APA,APA Corporation,Energy,Oil & Gas Exploration & Production,15981984768.0,227632244.0,large,False,sp500
+APTV,Aptiv,Consumer Discretionary,Automotive Parts & Equipment,7755096576.0,145849234.8,mid,False,sp500
+ACGL,Arch Capital Group,Financials,Property & Casualty Insurance,34381987840.0,193565549.20000002,large,False,sp500
+ADM,Archer Daniels Midland,Consumer Staples,Agricultural Products & Services,32295876608.0,256603768.2,large,False,sp500
+ARES,Ares Management,Financials,Asset Management & Custody Banks,45491277824.0,285862699.2,large,False,sp500
+AIZ,Assurant,Financials,Multi-line Insurance,15673423872.0,106798226.2,large,False,sp500
+ATO,Atmos Energy,Utilities,Gas Utilities,29208154112.0,228518004.0,large,False,sp500
+AVY,Avery Dennison,Materials,Paper & Plastic Packaging Products & Materials,14047392768.0,106210107.9,large,False,sp500
+AXON,Axon Enterprise,Industrials,Aerospace & Defense,28618713088.0,576312398.4,large,False,sp500
+BKR,Baker Hughes,Energy,Oil & Gas Equipment & Services,49177247744.0,399098516.8,large,False,sp500
+BALL,Ball Corporation,Materials,"Metal, Glass & Plastic Containers",17179241472.0,119702220.0,large,False,sp500
+BAX,Baxter International,Health Care,Health Care Equipment,13357930496.0,136669907.6,large,False,sp500
+BBY,Best Buy,Consumer Discretionary,Computer & Electronics Retail,21725691904.0,388716295.5,large,False,sp500
+TECH,Bio-Techne,Health Care,Life Sciences Tools & Services,11466051584.0,291773875.5,large,False,sp500
+BIIB,Biogen,Health Care,Biotechnology,37781368832.0,297133598.6,large,False,sp500
+XYZ,"Block, Inc.",Financials,Transaction & Payment Processing Services,48065544192.0,486861992.8,large,False,sp500
+BR,Broadridge Financial Solutions,Industrials,Data Processing & Outsourced Services,20433774592.0,203347282.79999998,large,False,sp500
+BRO,Brown & Brown,Financials,Insurance Brokers,24462272512.0,168754750.0,large,False,sp500
+BF-B,Brown–Forman,Consumer Staples,Distillers & Vintners,13137283072.0,66286466.4,large,False,sp500
+BG,Bunge Global,Consumer Staples,Agricultural Products & Services,17709758464.0,167584415.70000002,large,False,sp500
+BXP,"BXP, Inc.",Real Estate,Office REITs,11405682688.0,73025198.4,large,False,sp500
+CHRW,C.H. Robinson,Industrials,Air Freight & Logistics,16867187712.0,301694969.2,large,False,sp500
+CPT,Camden Property Trust,Real Estate,Multi-Family Residential REITs,9810831360.0,86422260.0,mid,False,sp500
+CCL,Carnival Corporation,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",40176951296.0,442489932.0,large,False,sp500
+CARR,Carrier Global,Industrials,Building Products,43665207296.0,402629684.4,large,False,sp500
+CASY,Casey's,Consumer Staples,Food Retail,25559803904.0,282304541.0,large,False,sp500
+CBOE,Cboe Global Markets,Financials,Financial Exchanges & Data,37967859712.0,415760404.0,large,False,sp500
+CBRE,CBRE Group,Real Estate,Real Estate Services,39335907328.0,309998817.8,large,False,sp500
+CDW,CDW Corporation,Information Technology,Technology Distributors,21573292032.0,224100025.0,large,False,sp500
+CNC,Centene Corporation,Health Care,Managed Health Care,31600191488.0,346868815.8,large,False,sp500
+CNP,CenterPoint Energy,Utilities,Multi-Utilities,27105146880.0,265107043.8,large,False,sp500
+CF,CF Industries,Materials,Fertilizers & Agricultural Chemicals,17620017152.0,218027749.5,large,False,sp500
+CRL,Charles River Laboratories,Health Care,Life Sciences Tools & Services,16521942016.0,251376440.0,large,False,sp500
+CHTR,Charter Communications,Communication Services,Cable & Satellite,26295511040.0,533342650.40000004,large,False,sp500
+CMG,Chipotle Mexican Grill,Consumer Discretionary,Restaurants,48499142656.0,533928591.00000006,large,False,sp500
+CHD,Church & Dwight,Consumer Staples,Household Products,26183034880.0,239931606.3,large,False,sp500
+CIEN,Ciena,Information Technology,Communications Equipment,41990922240.0,847662252.6,large,False,sp500
+CINF,Cincinnati Financial,Financials,Property & Casualty Insurance,28864544768.0,110811719.9,large,False,sp500
+CFG,Citizens Financial Group,Financials,Regional Banks,25721808896.0,240550221.6,large,False,sp500
+CLX,Clorox,Consumer Staples,Household Products,13194163200.0,264688329.4,large,False,sp500
+CMS,CMS Energy,Utilities,Multi-Utilities,22120015872.0,242265612.9,large,False,sp500
+CTSH,Cognizant,Information Technology,IT Consulting & Other Services,28028809216.0,366132261.0,large,False,sp500
+COIN,Coinbase,Financials,Financial Exchanges & Data,29015422976.0,1049771377.2,large,False,sp500
+FIX,Comfort Systems USA,Industrials,Construction & Engineering,42754875392.0,750173751.6,large,False,sp500
+ED,Consolidated Edison,Utilities,Multi-Utilities,43781152768.0,452561175.5,large,False,sp500
+STZ,Constellation Brands,Consumer Staples,Distillers & Vintners,24300599296.0,298313204.0,large,False,sp500
+COO,Cooper Companies (The),Health Care,Health Care Supplies,11162116096.0,204464427.0,large,False,sp500
+CPRT,Copart,Industrials,Diversified Support Services,28004405248.0,314986926.4,large,False,sp500
+CPAY,Corpay,Financials,Transaction & Payment Processing Services,28725909504.0,202032076.8,large,False,sp500
+CSGP,CoStar Group,Real Estate,Real Estate Services,12919052288.0,161632749.2,large,False,sp500
+CCI,Crown Castle,Real Estate,Telecom Tower REITs,35748929536.0,293876754.0,large,False,sp500
+DRI,Darden Restaurants,Consumer Discretionary,Restaurants,27523219456.0,252199805.0,large,False,sp500
+DVA,DaVita,Health Care,Health Care Services,10084128768.0,123008726.39999999,large,False,sp500
+DECK,Deckers Brands,Consumer Discretionary,Footwear,10899976192.0,418222506.59999996,large,False,sp500
+DXCM,Dexcom,Health Care,Health Care Equipment,31633696768.0,323554372.0,large,False,sp500
+DG,Dollar General,Consumer Staples,Consumer Staples Merchandise Retail,29657511936.0,312664015.5,large,False,sp500
+DLTR,Dollar Tree,Consumer Staples,Consumer Staples Merchandise Retail,26510264320.0,409669625.40000004,large,False,sp500
+DPZ,Domino's,Consumer Discretionary,Restaurants,11569214464.0,236550210.9,large,False,sp500
+DOV,Dover Corporation,Industrials,Industrial Machinery & Supplies & Components,28116494336.0,208815269.79999998,large,False,sp500
+DOW,Dow Inc.,Materials,Commodity Chemicals,21434144768.0,228436412.4,large,False,sp500
+DHI,D. R. Horton,Consumer Discretionary,Homebuilding,39646961664.0,368799872.0,large,False,sp500
+DTE,DTE Energy,Utilities,Multi-Utilities,28676546560.0,138199454.39999998,large,False,sp500
+DD,DuPont,Industrials,Industrial Conglomerates,20867215360.0,243891624.49999997,large,False,sp500
+EBAY,eBay Inc.,Consumer Discretionary,Broadline Retail,47850999808.0,558169380.0,large,False,sp500
+ECHO,EchoStar,Communication Services,Wireless Telecommunication Services,27226824704.0,356191047.59999996,large,False,sp500
+EIX,Edison International,Utilities,Electric Utilities,24056897536.0,214556761.20000002,large,False,sp500
+EME,Emcor,Industrials,Construction & Engineering,29634723840.0,271668543.2,large,False,sp500
+EQT,EQT Corporation,Energy,Oil & Gas Exploration & Production,32828833792.0,375864384.0,large,False,sp500
+EFX,Equifax,Industrials,Research & Consulting Services,20593854464.0,208271845.70000002,large,False,sp500
+ERIE,Erie Indemnity,Financials,Insurance Brokers,14246375424.0,47223758.5,large,False,sp500
+ESS,Essex Property Trust,Real Estate,Multi-Family Residential REITs,18883768320.0,142286506.4,large,False,sp500
+EL,Estée Lauder Companies (The),Consumer Staples,Personal Care Products,42197004288.0,423346075.2,large,False,sp500
+EG,Everest Group,Financials,Reinsurance,15734012928.0,180816075.0,large,False,sp500
+EVRG,Evergy,Utilities,Electric Utilities,20487972864.0,160180663.20000002,large,False,sp500
+P,Everpure,Information Technology,"Technology Hardware, Storage & Peripherals",37151506432.0,483788557.0,large,False,sp500
+ES,Eversource Energy,Utilities,Electric Utilities,27022645248.0,203478314.2,large,False,sp500
+EXC,Exelon,Utilities,Electric Utilities,47367221248.0,375975376.5,large,False,sp500
+EXE,Expand Energy,Energy,Oil & Gas Exploration & Production,20273434624.0,272997555.6,large,False,sp500
+EXPE,Expedia Group,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",29484093440.0,337705815.15,large,False,sp500
+EXPD,Expeditors International,Industrials,Air Freight & Logistics,26267566080.0,341045269.5,large,False,sp500
+EXR,Extra Space Storage,Real Estate,Self-Storage REITs,34341615616.0,184367155.6,large,False,sp500
+FFIV,"F5, Inc.",Information Technology,Communications Equipment,18976229376.0,257353206.4,large,False,sp500
+FDS,FactSet,Financials,Financial Exchanges & Data,11379821568.0,134234518.6,large,False,sp500
+FICO,Fair Isaac,Information Technology,Application Software,14866372608.0,355247785.2,large,False,sp500
+FRT,Federal Realty Investment Trust,Real Estate,Retail REITs,9744435200.0,99505916.10000001,mid,False,sp500
+FDXF,FedEx Freight,Industrials,Cargo Ground Transportation,19585792000.0,167667200.0,large,False,sp500
+FIS,Fidelity National Information Services,Financials,Transaction & Payment Processing Services,13768209408.0,214044858.6,large,False,sp500
+FITB,Fifth Third Bancorp,Financials,Regional Banks,45778694144.0,297057575.0,large,False,sp500
+FSLR,First Solar,Information Technology,Semiconductors,16730516480.0,469170136.2,large,False,sp500
+FE,FirstEnergy,Utilities,Electric Utilities,27435479040.0,221525814.4,large,False,sp500
+FISV,Fiserv,Financials,Transaction & Payment Processing Services,30608703488.0,395093028.0,large,False,sp500
+FLEX,Flex Ltd.,Information Technology,Electronic Manufacturing Services,29885683712.0,475153522.3,large,False,sp500
+F,Ford Motor Company,Consumer Discretionary,Automobile Manufacturers,49196437504.0,611547182.4,large,False,sp500
+FTV,Fortive,Industrials,Industrial Machinery & Supplies & Components,20129693696.0,161002006.89999998,large,False,sp500
+FOXA,Fox Corporation (Class A),Communication Services,Broadcasting,38645989376.0,427981421.0,large,False,sp500
+FOX,Fox Corporation (Class B),Communication Services,Broadcasting,25738321920.0,59738580.0,large,False,sp500
+BEN,Franklin Resources,Financials,Asset Management & Custody Banks,17947750400.0,118965041.20000002,large,False,sp500
+IT,Gartner,Information Technology,IT Consulting & Other Services,11304809472.0,165944875.8,large,False,sp500
+GEHC,GE HealthCare,Health Care,Health Care Equipment,37871067136.0,249329229.60000002,large,False,sp500
+GEN,Gen Digital,Information Technology,Systems Software,18065258496.0,368697430.5,large,False,sp500
+GNRC,Generac,Industrials,Heavy Electrical Equipment,13599320064.0,289738061.2,large,False,sp500
+GIS,General Mills,Consumer Staples,Packaged Foods & Meats,17965486080.0,289773456.0,large,False,sp500
+GPC,Genuine Parts Company,Consumer Discretionary,Distributors,17092464640.0,116342832.0,large,False,sp500
+GPN,Global Payments,Financials,Transaction & Payment Processing Services,24751386624.0,308973549.1,large,False,sp500
+GL,Globe Life,Financials,Life & Health Insurance,11429120000.0,84599115.0,large,False,sp500
+GDDY,GoDaddy,Information Technology,Internet Services & Infrastructure,12309382144.0,150510290.0,large,False,sp500
+HAL,Halliburton,Energy,Oil & Gas Equipment & Services,27262083072.0,301540492.8,large,False,sp500
+HIG,Hartford (The),Financials,Property & Casualty Insurance,36156964864.0,219397154.4,large,False,sp500
+HAS,Hasbro,Consumer Discretionary,Leisure Products,15482788864.0,248717439.0,large,False,sp500
+DOC,Healthpeak Properties,Real Estate,Health Care REITs,14745440256.0,126846714.3,large,False,sp500
+HSIC,Henry Schein,Health Care,Health Care Distributors,9307344896.0,148530484.0,mid,False,sp500
+HSY,Hershey Company (The),Consumer Staples,Packaged Foods & Meats,35308232704.0,389679321.6,large,False,sp500
+HRL,Hormel Foods,Consumer Staples,Packaged Foods & Meats,12217787392.0,125930388.0,large,False,sp500
+HST,Host Hotels & Resorts,Real Estate,Hotel & Resort REITs,17697230848.0,171437084.0,large,False,sp500
+HPQ,HP Inc.,Information Technology,"Technology Hardware, Storage & Peripherals",27540697088.0,527122843.2,large,False,sp500
+HUBB,Hubbell Incorporated,Industrials,Industrial Machinery & Supplies & Components,23747764224.0,240059679.65,large,False,sp500
+HUM,Humana,Health Care,Managed Health Care,49319198720.0,768077481.6,large,False,sp500
+HBAN,Huntington Bancshares,Financials,Regional Banks,29626191872.0,288962751.0,large,False,sp500
+HII,Huntington Ingalls Industries,Industrials,Aerospace & Defense,11923879936.0,105501029.39999999,large,False,sp500
+IEX,IDEX Corporation,Industrials,Industrial Machinery & Supplies & Components,17569175552.0,190988431.2,large,False,sp500
+ILMN,"Illumina, Inc.",Health Care,Life Sciences Tools & Services,31502520320.0,343771249.5,large,False,sp500
+INCY,Incyte,Health Care,Biotechnology,23974778880.0,178356615.6,large,False,sp500
+IR,Ingersoll Rand,Industrials,Industrial Machinery & Supplies & Components,33536448512.0,360227517.0,large,False,sp500
+PODD,Insulet Corporation,Health Care,Health Care Equipment,9515625472.0,227223476.7,mid,False,sp500
+IFF,International Flavors & Fragrances,Materials,Specialty Chemicals,20955248640.0,202032681.4,large,False,sp500
+IP,International Paper,Materials,Paper & Plastic Packaging Products & Materials,17074385920.0,240185098.4,large,False,sp500
+IVZ,Invesco,Financials,Asset Management & Custody Banks,13023242240.0,168020470.6,large,False,sp500
+INVH,Invitation Homes,Real Estate,Single-Family Residential REITs,15974057984.0,187343421.8,large,False,sp500
+IQV,IQVIA,Health Care,Life Sciences Tools & Services,41593872384.0,395618801.09999996,large,False,sp500
+IRM,Iron Mountain,Real Estate,Other Specialized REITs,31790778368.0,177635640.6,large,False,sp500
+JBHT,J.B. Hunt,Industrials,Cargo Ground Transportation,22368763904.0,213067682.8,large,False,sp500
+JBL,Jabil,Information Technology,Electronic Manufacturing Services,26623021056.0,285425574.6,large,False,sp500
+JKHY,Jack Henry & Associates,Financials,Transaction & Payment Processing Services,12250108928.0,137702776.8,large,False,sp500
+J,Jacobs Solutions,Industrials,Construction & Engineering,17440184320.0,161669508.0,large,False,sp500
+KDP,Keurig Dr Pepper,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,49109958656.0,706824712.0,large,False,sp500
+KEY,KeyCorp,Financials,Regional Banks,21045678080.0,292847234.7,large,False,sp500
+KIM,Kimco Realty,Real Estate,Retail REITs,16731824128.0,191061559.4,large,False,sp500
+KHC,Kraft Heinz,Consumer Staples,Packaged Foods & Meats,29370796032.0,406559981.4,large,False,sp500
+KR,Kroger,Consumer Staples,Food Retail,39161933824.0,433300042.6,large,False,sp500
+LHX,L3Harris,Industrials,Aerospace & Defense,49886904320.0,385065340.8,large,False,sp500
+LH,Labcorp,Health Care,Health Care Services,30193408000.0,251404742.39999998,large,False,sp500
+LVS,Las Vegas Sands,Consumer Discretionary,Casinos & Gaming,23737847808.0,236720785.79999998,large,False,sp500
+LDOS,Leidos,Industrials,Diversified Support Services,15827592192.0,122891025.4,large,False,sp500
+LEN,Lennar,Consumer Discretionary,Homebuilding,19093874688.0,278652286.2,large,False,sp500
+LII,Lennox International,Industrials,Building Products,11543976960.0,288470931.8,large,False,sp500
+LYV,Live Nation Entertainment,Communication Services,Movies & Entertainment,44567859200.0,497051428.5,large,False,sp500
+L,Loews Corporation,Financials,Multi-line Insurance,22030417920.0,114954577.39999999,large,False,sp500
+LULU,Lululemon Athletica,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",12033161216.0,298861401.9,large,False,sp500
+LYB,LyondellBasell,Materials,Specialty Chemicals,18415124480.0,265844808.0,large,False,sp500
+MTB,M&T Bank,Financials,Regional Banks,30093977600.0,175329824.6,large,False,sp500
+MLM,Martin Marietta Materials,Materials,Construction Materials,38406119424.0,445605754.5,large,False,sp500
+MAS,Masco,Industrials,Building Products,16601275392.0,154316705.6,large,False,sp500
+MKC,McCormick & Company,Consumer Staples,Packaged Foods & Meats,13098058752.0,329987602.8,large,False,sp500
+MTD,Mettler Toledo,Health Care,Life Sciences Tools & Services,33542979584.0,258523587.00000003,large,False,sp500
+MGM,MGM Resorts,Consumer Discretionary,Casinos & Gaming,8688381952.0,139802947.60000002,mid,False,sp500
+MCHP,Microchip Technology,Information Technology,Semiconductors,35058884608.0,1128796229.0,large,False,sp500
+MAA,Mid-America Apartment Communities,Real Estate,Multi-Family Residential REITs,13823633408.0,229453110.39999998,large,False,sp500
+MOS,Mosaic Company (The),Materials,Fertilizers & Agricultural Chemicals,6828570112.0,176779755.6,mid,False,sp500
+MSCI,MSCI,Financials,Financial Exchanges & Data,46143238144.0,361253167.2,large,False,sp500
+NTAP,NetApp,Information Technology,"Technology Hardware, Storage & Peripherals",35304353792.0,365190339.8,large,False,sp500
+NWSA,News Corp (Class A),Communication Services,Publishing,13807948800.0,101956610.0,large,False,sp500
+NWS,News Corp (Class B),Communication Services,Publishing,15298670592.0,31373870.400000002,large,False,sp500
+NI,NiSource,Utilities,Multi-Utilities,21570699264.0,241441681.5,large,False,sp500
+NDSN,Nordson Corporation,Industrials,Industrial Machinery & Supplies & Components,18658729984.0,90608095.2,large,False,sp500
+NTRS,Northern Trust,Financials,Asset Management & Custody Banks,30875152384.0,164825738.3,large,False,sp500
+NCLH,Norwegian Cruise Line Holdings,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",8749197312.0,292304724.0,mid,False,sp500
+NRG,NRG Energy,Utilities,Independent Power Producers & Energy Traders,21323460608.0,314200829.8,large,False,sp500
+NVR,"NVR, Inc.",Consumer Discretionary,Homebuilding,15187722240.0,255961760.6,large,False,sp500
+OKTA,"Okta, Inc.",Information Technology,Application Software,36062060544.0,741498213.6,large,False,sp500
+ODFL,Old Dominion,Industrials,Cargo Ground Transportation,37707358208.0,376193525.9,large,False,sp500
+OMC,Omnicom Group,Communication Services,Advertising,24987371520.0,250768935.0,large,False,sp500
+ON,ON Semiconductor,Information Technology,Semiconductors,28191981568.0,755486888.4,large,False,sp500
+OTIS,Otis Worldwide,Industrials,Industrial Machinery & Supplies & Components,29836285952.0,231734604.10000002,large,False,sp500
+PKG,Packaging Corporation of America,Materials,Paper & Plastic Packaging Products & Materials,22045583360.0,172965508.8,large,False,sp500
+PAYX,Paychex,Industrials,Human Resource & Employment Services,40692129792.0,272539045.1,large,False,sp500
+PYPL,PayPal,Financials,Transaction & Payment Processing Services,49540460544.0,606064065.6,large,False,sp500
+PNR,Pentair,Industrials,Industrial Machinery & Supplies & Components,11262042112.0,187233616.60000002,large,False,sp500
+PCG,PG&E Corporation,Utilities,Multi-Utilities,31781060608.0,339800526.0,large,False,sp500
+PNW,Pinnacle West Capital,Utilities,Multi-Utilities,12489785344.0,171841027.5,large,False,sp500
+PPG,PPG Industries,Materials,Specialty Chemicals,27442407424.0,179359547.1,large,False,sp500
+PPL,PPL Corporation,Utilities,Electric Utilities,26496724992.0,213932576.00000003,large,False,sp500
+PFG,Principal Financial Group,Financials,Life & Health Insurance,23340173312.0,117460021.0,large,False,sp500
+PRU,Prudential Financial,Financials,Life & Health Insurance,41444691968.0,219020082.9,large,False,sp500
+PTC,PTC Inc.,Information Technology,Application Software,21407195136.0,333425862.0,large,False,sp500
+PEG,Public Service Enterprise Group,Utilities,Electric Utilities,37543194624.0,195103357.70000002,large,False,sp500
+PHM,PulteGroup,Consumer Discretionary,Homebuilding,23406630912.0,237771771.5,large,False,sp500
+Q,Qnity Electronics,Information Technology,Semiconductor Materials & Equipment,25039212544.0,261201850.4,large,False,sp500
+DGX,Quest Diagnostics,Health Care,Health Care Services,29028532224.0,262332862.50000003,large,False,sp500
+RL,Ralph Lauren Corporation,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",24113496064.0,246395280.0,large,False,sp500
+RJF,Raymond James Financial,Financials,Investment Banking & Brokerage,31129044992.0,199300761.6,large,False,sp500
+RDDT,Reddit,Communication Services,Interactive Media & Services,19077660672.0,443912352.0,large,False,sp500
+REG,Regency Centers,Real Estate,Retail REITs,13797889024.0,249636618.0,large,False,sp500
+RF,Regions Financial Corporation,Financials,Regional Banks,22969808896.0,314023723.2,large,False,sp500
+RMD,ResMed,Health Care,Health Care Equipment,33071290368.0,292428148.8,large,False,sp500
+RVTY,Revvity,Health Care,Health Care Equipment,16969091072.0,173266320.0,large,False,sp500
+ROK,Rockwell Automation,Industrials,Electrical Components & Equipment,44752998400.0,450401836.2,large,False,sp500
+ROL,"Rollins, Inc.",Industrials,Environmental & Facilities Services,17893234688.0,174836652.9,large,False,sp500
+ROP,Roper Technologies,Information Technology,Electronic Equipment & Instruments,47816769536.0,390977979.6,large,False,sp500
+SBAC,SBA Communications,Real Estate,Telecom Tower REITs,18410655744.0,161273951.0,large,False,sp500
+SKYD,Skydance,Communication Services,Movies & Entertainment,33140541440.0,94800566.7,large,False,sp500
+SWKS,Skyworks Solutions,Information Technology,Semiconductors,19809986560.0,296461571.0,large,False,sp500
+SJM,J.M. Smucker Company (The),Consumer Staples,Packaged Foods & Meats,13803141120.0,214639686.0,large,False,sp500
+SW,Smurfit Westrock,Materials,Paper & Plastic Packaging Products & Materials,21815076864.0,219096951.8,large,False,sp500
+SNA,Snap-on,Industrials,Industrial Machinery & Supplies & Components,18562021376.0,169001051.8,large,False,sp500
+SOLV,Solventum,Health Care,Health Care Technology,14408945664.0,69788352.6,large,False,sp500
+LUV,Southwest Airlines,Industrials,Passenger Airlines,22653900800.0,198633408.4,large,False,sp500
+SWK,Stanley Black & Decker,Industrials,Industrial Machinery & Supplies & Components,16585577472.0,213421751.4,large,False,sp500
+STT,State Street Corporation,Financials,Asset Management & Custody Banks,45107818496.0,261225355.6,large,False,sp500
+STLD,Steel Dynamics,Materials,Steel,32394299392.0,245676674.6,large,False,sp500
+STE,Steris,Health Care,Health Care Equipment,24778799104.0,210201390.89999998,large,False,sp500
+SMCI,Supermicro,Information Technology,"Technology Hardware, Storage & Peripherals",16892701696.0,1021924231.25,large,False,sp500
+SYF,Synchrony Financial,Financials,Consumer Finance,20882808832.0,266036408.4,large,False,sp500
+SYY,Sysco,Consumer Staples,Food Distributors,39721328640.0,292077627.5,large,False,sp500
+TROW,T. Rowe Price,Financials,Asset Management & Custody Banks,22350157824.0,240153794.0,large,False,sp500
+TTWO,Take-Two Interactive,Communication Services,Interactive Home Entertainment,45077262336.0,1689358228.2,large,False,sp500
+TPR,"Tapestry, Inc.",Consumer Discretionary,"Apparel, Accessories & Luxury Goods",26109181952.0,383532276.40000004,large,False,sp500
+TDY,Teledyne Technologies,Information Technology,Electronic Equipment & Instruments,30596722688.0,192088472.4,large,False,sp500
+TER,Teradyne,Information Technology,Semiconductor Materials & Equipment,38823542784.0,914314829.4,large,False,sp500
+TPL,Texas Pacific Land Corporation,Energy,Oil & Gas Exploration & Production,18965966848.0,194299301.4,large,False,sp500
+TXT,Textron,Industrials,Aerospace & Defense,14114406400.0,255183330.79999998,large,False,sp500
+TKO,TKO Group Holdings,Communication Services,Movies & Entertainment,38234644480.0,221184511.89999998,large,False,sp500
+TSCO,Tractor Supply,Consumer Discretionary,Other Specialty Retail,20022130688.0,459224637.3,large,False,sp500
+TRMB,Trimble Inc.,Information Technology,Application Software,12729864192.0,157342589.1,large,False,sp500
+TWLO,Twilio,Information Technology,Systems Software,29679534080.0,398228249.6,large,False,sp500
+TYL,Tyler Technologies,Information Technology,Application Software,16342755328.0,241925812.8,large,False,sp500
+TSN,Tyson Foods,Consumer Staples,Packaged Foods & Meats,21240285184.0,293922540.0,large,False,sp500
+UDR,"UDR, Inc.",Real Estate,Multi-Family Residential REITs,13154713600.0,113480486.4,large,False,sp500
+ULTA,Ulta Beauty,Consumer Discretionary,Other Specialty Retail,27563177984.0,292176633.59999996,large,False,sp500
+UAL,United Airlines Holdings,Industrials,Passenger Airlines,34822176768.0,498526334.00000006,large,False,sp500
+UHS,Universal Health Services,Health Care,Health Care Facilities,10179634176.0,110780018.0,large,False,sp500
+VEEV,Veeva Systems,Health Care,Health Care Technology,43020800000.0,449161498.2,large,False,sp500
+VTR,Ventas,Real Estate,Health Care REITs,46060220416.0,328356548.0,large,False,sp500
+VLTO,Veralto,Industrials,Environmental & Facilities Services,28515672064.0,279213187.2,large,False,sp500
+VRSN,Verisign,Information Technology,Internet Services & Infrastructure,29409939456.0,372017695.5,large,False,sp500
+VRSK,Verisk Analytics,Industrials,Research & Consulting Services,25862541312.0,254606688.0,large,False,sp500
+VTRS,Viatris,Health Care,Pharmaceuticals,22275616768.0,201765588.9,large,False,sp500
+VICI,Vici Properties,Real Estate,Hotel & Resort REITs,26954573824.0,218619129.6,large,False,sp500
+VST,Vistra Corp.,Utilities,Electric Utilities,44464095232.0,629949794.0999999,large,False,sp500
+VMRK,Vivmark Residential,Real Estate,Multi-Family Residential REITs,49749811200.0,360333677.99999994,large,False,sp500
+VMC,Vulcan Materials Company,Materials,Construction Materials,36875919360.0,296313116.0,large,False,sp500
+VYLR,Vylor,Consumer Staples,Agricultural Products & Services,45009588224.0,343296892.5,large,False,sp500
+WRB,W. R. Berkley Corporation,Financials,Property & Casualty Insurance,28550987776.0,124161165.49999999,large,False,sp500
+WEC,WEC Energy Group,Utilities,Electric Utilities,38643437568.0,344252942.59999996,large,False,sp500
+WST,West Pharmaceutical Services,Health Care,Health Care Supplies,25753688064.0,288916853.0,large,False,sp500
+WY,Weyerhaeuser,Real Estate,Timber REITs,14918323200.0,259013549.9,large,False,sp500
+WSM,"Williams-Sonoma, Inc.",Consumer Discretionary,Homefurnishing Retail,23380662272.0,358531352.4,large,False,sp500
+WTW,Willis Towers Watson,Financials,Insurance Brokers,32211128320.0,218857408.0,large,False,sp500
+WDAY,"Workday, Inc.",Information Technology,Application Software,41221599232.0,458760035.99999994,large,False,sp500
+WYNN,Wynn Resorts,Consumer Discretionary,Casinos & Gaming,8596901888.0,142293042.0,mid,False,sp500
+XYL,Xylem Inc.,Industrials,Industrial Machinery & Supplies & Components,22454151168.0,262798272.79999998,large,False,sp500
+YUM,Yum! Brands,Consumer Discretionary,Restaurants,43801272320.0,300768291.2,large,False,sp500
+ZBRA,Zebra Technologies,Information Technology,Electronic Equipment & Instruments,15583594496.0,175426666.5,large,False,sp500
+ZBH,Zimmer Biomet,Health Care,Health Care Equipment,19941683200.0,264432337.20000002,large,False,sp500
+ZTS,Zoetis,Health Care,Pharmaceuticals,32115228672.0,323420614.40000004,large,False,sp500
+AAL,"American Airlines Group, Inc.",Industrials,Airlines,8342366208.0,727828277.7,mid,False,carvana_curated
+ACB,Aurora Cannabis Inc.,Healthcare,Drug Manufacturers - Specialty & Generic,282720320.0,4036023.0,micro,False,carvana_curated
+ACHR,Archer Aviation Inc.,Industrials,Aerospace & Defense,2746775552.0,105365215.8,mid,False,carvana_curated
+AFRM,"Affirm Holdings, Inc.",Financial Services,Credit Services,22215583744.0,318596375.2,large,False,carvana_curated
+AG,First Majestic Silver Corp.,Basic Materials,Silver,6049748480.0,230924590.2,mid,False,carvana_curated
+AI,"C3.ai, Inc.",Technology,Software - Infrastructure,1734814592.0,46998326.699999996,small,False,carvana_curated
+ALT,"Altimmune, Inc.",Healthcare,Biotechnology,299667744.0,7891668.4,micro,False,carvana_curated
+AMC,"AMC Entertainment Holdings, Inc",Communication Services,Entertainment,2695665920.0,64308816.2,mid,False,carvana_curated
+AMWL,American Well Corporation,Healthcare,Health Information Services,186324144.0,1086328.0,micro,False,carvana_curated
+ARWR,"Arrowhead Pharmaceuticals, Inc.",Healthcare,Biotechnology,7628217344.0,135045152.4,mid,False,carvana_curated
+ASAN,"Asana, Inc.",Technology,Software - Application,2204982272.0,40311372.6,mid,False,carvana_curated
+ASTS,"AST SpaceMobile, Inc.",Technology,Communication Equipment,11841512448.0,639775230.0,large,False,carvana_curated
+BB,BlackBerry Limited,Technology,Software - Infrastructure,5893804032.0,105989267.99999999,mid,False,carvana_curated
+BBAI,"BigBear.ai, Inc.",Technology,Information Technology Services,986851392.0,38013560.0,small,False,carvana_curated
+BBBY,"Bed Bath & Beyond, Inc.",,,414687136.0,9003282.0,small,False,carvana_curated
+BBWI,"Bath & Body Works, Inc.",Consumer Cyclical,Specialty Retail,3598432256.0,151588365.9,mid,False,carvana_curated
+BEAM,Beam Therapeutics Inc.,Healthcare,Biotechnology,2709516032.0,83241666.2,mid,False,carvana_curated
+BEKE,KE Holdings Inc,Real Estate,Real Estate Services,20419880960.0,90430866.0,large,False,carvana_curated
+BIDU,"Baidu, Inc.",Communication Services,Internet Content & Information,22261458944.0,229059234.29999998,large,False,carvana_curated
+BILI,Bilibili Inc.,Communication Services,Internet Content & Information,4695077376.0,62444289.15,mid,False,carvana_curated
+BILL,"BILL Holdings, Inc.",Technology,Software - Application,5343562752.0,528982083.0,mid,False,carvana_curated
+BMBL,Bumble Inc.,Communication Services,Internet Content & Information,930696640.0,15383496.5,small,False,carvana_curated
+BTBT,"Bit Digital, Inc.",Financial Services,Capital Markets,224589168.0,14759574.84,micro,False,carvana_curated
+BURL,"Burlington Stores, Inc.",Consumer Cyclical,Apparel Retail,14929848320.0,452509890.0,large,False,carvana_curated
+BYND,"Beyond Meat, Inc.",Consumer Defensive,Packaged Foods,102968976.0,7905325.5,micro,False,carvana_curated
+CAN,Canaan Inc.,Technology,Computer Hardware,97362880.0,968102.538,micro,False,carvana_curated
+CGC,Canopy Growth Corporation,Healthcare,Drug Manufacturers - Specialty & Generic,220221008.0,1267955.056,micro,False,carvana_curated
+CHPT,"ChargePoint Holdings, Inc.",Consumer Cyclical,Specialty Retail,256957600.0,6359839.2,micro,False,carvana_curated
+CHWY,"Chewy, Inc.",Consumer Cyclical,Internet Retail,7805427712.0,133393067.00000001,mid,False,carvana_curated
+CIFR,Cipher Digital Inc.,Technology,Information Technology Services,3135228416.0,319562927.7,mid,False,carvana_curated
+CLOV,"Clover Health Investments, Corp",Healthcare,Healthcare Plans,2056015744.0,19606080.0,mid,False,carvana_curated
+CLSK,"CleanSpark, Inc.",Financial Services,Capital Markets,1404147456.0,111117113.8,small,False,carvana_curated
+COMP,"Compass, Inc.",Real Estate,Real Estate Services,8527758336.0,142667709.6,mid,False,carvana_curated
+CRI,"Carter's, Inc.",Consumer Cyclical,Apparel Retail,1350651008.0,47734839.900000006,small,False,carvana_curated
+CRON,Cronos Group Inc. Common Share,Healthcare,Drug Manufacturers - Specialty & Generic,1224014080.0,3919623.5999999996,small,False,carvana_curated
+CRSP,CRISPR Therapeutics AG,Healthcare,Biotechnology,4423237120.0,123889728.0,mid,False,carvana_curated
+CURLF,"Curaleaf Holdings, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,1950371712.0,1291238.4000000001,small,False,carvana_curated
+DKNG,DraftKings Inc.,Consumer Cyclical,Gambling,8819752960.0,243978747.0,mid,False,carvana_curated
+DKS,Dick's Sporting Goods Inc,Consumer Cyclical,Specialty Retail,13342540800.0,442807050.4,large,False,carvana_curated
+DLO,DLocal Limited,Technology,Software - Infrastructure,3578009600.0,46651274.1,mid,False,carvana_curated
+DNLI,Denali Therapeutics Inc.,Healthcare,Biotechnology,3448651008.0,36139606.1,mid,False,carvana_curated
+DOCN,"DigitalOcean Holdings, Inc.",Technology,Software - Infrastructure,9877513216.0,237960742.79999998,mid,False,carvana_curated
+DOCS,"Doximity, Inc.",Healthcare,Health Information Services,5204204032.0,58507144.1,mid,False,carvana_curated
+EDIT,"Editas Medicine, Inc.",Healthcare,Biotechnology,300962496.0,4652739.0,small,False,carvana_curated
+EDU,New Oriental Education & Techno,Consumer Defensive,Education & Training Services,7872401920.0,33007507.8,mid,False,carvana_curated
+ENPH,"Enphase Energy, Inc.",Technology,Solar,2991625984.0,133654040.8,mid,False,carvana_curated
+EOSE,"Eos Energy Enterprises, Inc.",Industrials,Electrical Equipment & Parts,655791552.0,34677043.5,small,False,carvana_curated
+ESTC,Elastic N.V.,Technology,Software - Application,8797352960.0,249203936.8,mid,False,carvana_curated
+ETSY,"Etsy, Inc.",Consumer Cyclical,Internet Retail,7041296896.0,241999053.60000002,mid,False,carvana_curated
+EVGO,EVgo Inc.,Consumer Cyclical,Specialty Retail,481844928.0,6133571.100000001,small,False,carvana_curated
+EVTL,Vertical Aerospace Ltd.,Industrials,Aerospace & Defense,59024324.0,738209.5,micro,False,carvana_curated
+FIGS,"FIGS, Inc.",Consumer Cyclical,Apparel Manufacturing,3789539328.0,67719549.6,mid,False,carvana_curated
+FINV,FinVolution Group,Financial Services,Credit Services,661063168.0,5327000.0,small,False,carvana_curated
+FIVE,"Five Below, Inc.",Consumer Cyclical,Specialty Retail,11739722752.0,181991810.4,large,False,carvana_curated
+FLYW,Flywire Corporation - Voting,Technology,Software - Infrastructure,2934976768.0,59550124.2,mid,False,carvana_curated
+FNV,Franco-Nevada Corporation,Basic Materials,Gold,49284116480.0,216418855.8,large,False,carvana_curated
+FOUR,"Shift4 Payments, Inc.",Technology,Software - Infrastructure,3304278528.0,90279124.9,mid,False,carvana_curated
+FSLY,"Fastly, Inc.",Technology,Software - Application,2875808000.0,97867742.4,mid,False,carvana_curated
+FUBO,fuboTV Inc.,Communication Services,Broadcasting,165492256.0,13625223.0,micro,False,carvana_curated
+FUTU,Futu Holdings Limited,Financial Services,Capital Markets,13089960960.0,162529159.0,large,False,carvana_curated
+GDRX,"GoodRx Holdings, Inc.",Healthcare,Health Information Services,788542400.0,6374146.3,small,False,carvana_curated
+GLBE,Global-E Online Ltd.,Consumer Cyclical,Internet Retail,6313894400.0,99811599.30000001,mid,False,carvana_curated
+GLXY,Galaxy Digital Inc.,Financial Services,Capital Markets,4891144704.0,123431177.6,mid,False,carvana_curated
+GME,GameStop Corporation,Consumer Cyclical,Specialty Retail,12920270848.0,196322162.4,large,False,carvana_curated
+GOLD,"Gold.com, Inc.",Financial Services,Capital Markets,1117309568.0,33449144.8,small,False,carvana_curated
+GOTU,Gaotu Techedu Inc.,Consumer Defensive,Education & Training Services,496834688.0,1160487.9,small,False,carvana_curated
+GTBIF,Green Thumb Industries Inc.,Healthcare,Drug Manufacturers - Specialty & Generic,1416742656.0,3865987.0,small,False,carvana_curated
+GTLB,GitLab Inc.,Technology,Software - Infrastructure,7925875712.0,117343297.5,mid,False,carvana_curated
+HIMS,"Hims & Hers Health, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,3635736576.0,182026445.7,mid,False,carvana_curated
+HIVE,HIVE Digital Technologies Ltd,Financial Services,Capital Markets,423623712.0,13020315.3,small,False,carvana_curated
+HUT,Hut 8 Corp.,Financial Services,Capital Markets,7792837632.0,412878216.0,mid,False,carvana_curated
+IBRX,"ImmunityBio, Inc.",Healthcare,Biotechnology,5957425664.0,65053799.99999999,mid,False,carvana_curated
+INO,"Inovio Pharmaceuticals, Inc.",Healthcare,Biotechnology,303437152.0,15111619.200000001,small,False,carvana_curated
+IONS,"Ionis Pharmaceuticals, Inc.",Healthcare,Biotechnology,4913080320.0,107154620.0,mid,False,carvana_curated
+IREN,IREN LIMITED,Financial Services,Capital Markets,6696359424.0,1514961109.2,mid,False,carvana_curated
+JBLU,JetBlue Airways Corporation,Industrials,Airlines,1433937024.0,75040044.0,small,False,carvana_curated
+JD,"JD.com, Inc.",Consumer Cyclical,Internet Retail,35200782336.0,311952175.6,large,False,carvana_curated
+JOBY,"Joby Aviation, Inc.",Industrials,Airports & Air Services,4158066944.0,99865489.1,mid,False,carvana_curated
+KSS,Kohl's Corporation,Consumer Cyclical,Department Stores,3064565504.0,156841575.0,mid,False,carvana_curated
 LBRDA,Liberty Broadband Corporation,Communication Services,Telecom Services,5177567232.0,11078153.88,mid,False,carvana_curated
-LCID,"Lucid Group, Inc.",Consumer Cyclical,Auto Manufacturers,1178575488.0,34164988.2,small,False,carvana_curated
-LI,Li Auto Inc.,Consumer Cyclical,Auto Manufacturers,10779337728.0,27855934.099999998,large,False,carvana_curated
-LMND,"Lemonade, Inc.",Financial Services,Insurance - Property & Casualty,3323410688.0,41624318.4,mid,False,carvana_curated
-LX,LexinFintech Holdings Ltd.,Financial Services,Credit Services,100224232.0,601740.916,micro,False,carvana_curated
-LYFT,"Lyft, Inc.",Technology,Software - Application,6117210624.0,145278723.2,mid,False,carvana_curated
-M,Macy's Inc,Consumer Cyclical,Department Stores,6296968704.0,138167900.29999998,mid,False,carvana_curated
-MARA,"MARA Holdings, Inc.",Financial Services,Capital Markets,2615246336.0,242747015.6,mid,False,carvana_curated
-MDB,"MongoDB, Inc.",Technology,Software - Infrastructure,28433166336.0,530357695.99999994,large,False,carvana_curated
-MNDY,monday.com Ltd.,Technology,Software - Application,4041405696.0,101391448.0,mid,False,carvana_curated
-MNPR,Monopar Therapeutics Inc.,Healthcare,Biotechnology,471999936.0,8562163.2,small,False,carvana_curated
-MQ,"Marqeta, Inc.",Technology,Software - Infrastructure,1904157056.0,11781471.0,small,False,carvana_curated
-MTCH,"Match Group, Inc.",Communication Services,Internet Content & Information,9505707008.0,157996128.1,mid,False,carvana_curated
-MTDR,Matador Resources Company,Energy,Oil & Gas E&P,7534156800.0,85897418.4,mid,False,carvana_curated
-MUR,Murphy Oil Corporation,Energy,Oil & Gas E&P,6301600256.0,58181449.50000001,mid,False,carvana_curated
-MVST,"Microvast Holdings, Inc.",Consumer Cyclical,Auto Parts,219473744.0,1654228.873,micro,False,carvana_curated
-NIO,NIO Inc.,Consumer Cyclical,Auto Manufacturers,8043191296.0,80993724.9,mid,False,carvana_curated
-NOK,Nokia Corporation Sponsored,Technology,Communication Equipment,47924400128.0,786876031.2,large,False,carvana_curated
-NTLA,"Intellia Therapeutics, Inc.",Healthcare,Biotechnology,1747379840.0,45568871.6,small,False,carvana_curated
-OCGN,"Ocugen, Inc.",Healthcare,Biotechnology,238292880.0,4770876.245,micro,False,carvana_curated
-OKTA,"Okta, Inc.",Technology,Software - Infrastructure,36404711424.0,643803113.6,large,False,carvana_curated
-OLLI,Ollie's Bargain Outlet Holdings,Consumer Defensive,Discount Stores,5361660928.0,138829808.6,mid,False,carvana_curated
-OPEN,Opendoor Technologies Inc,Real Estate,Real Estate Services,1736525952.0,53480808.0,small,False,carvana_curated
-OPRT,Oportun Financial Corporation,Financial Services,Credit Services,454813952.0,5880099.5,small,False,carvana_curated
-OPRX,OptimizeRx Corporation,Healthcare,Health Information Services,175551072.0,1181030.4000000001,micro,False,carvana_curated
-OSCR,"Oscar Health, Inc.",Healthcare,Healthcare Plans,9373548544.0,125214295.2,mid,False,carvana_curated
-PAAS,Pan American Silver Corp.,Basic Materials,Gold,15747190784.0,163206136.79999998,large,False,carvana_curated
-PACB,Pacific Biosciences of Californ,Healthcare,Medical Devices,809714112.0,34849872.35,small,False,carvana_curated
-PAGS,PagSeguro Digital Ltd.,Technology,Software - Infrastructure,2188629504.0,44302818.0,mid,False,carvana_curated
-PATH,"UiPath, Inc.",Technology,Software - Infrastructure,7155463680.0,351506260.90000004,mid,False,carvana_curated
-PD,"PagerDuty, Inc.",Technology,Software - Application,1332328832.0,25731351.8,small,False,carvana_curated
-PINS,"Pinterest, Inc.",Communication Services,Internet Content & Information,11103112192.0,323829686.4,large,False,carvana_curated
-PLBY,"Playboy, Inc.",Consumer Cyclical,Apparel Manufacturing,141373072.0,596029.7999999999,micro,False,carvana_curated
-PLNT,"Planet Fitness, Inc.",Consumer Cyclical,Leisure,4064001536.0,87436130.39999999,mid,False,carvana_curated
-PLUG,"Plug Power, Inc.",Industrials,Electrical Equipment & Parts,1907171584.0,56519517.6,small,False,carvana_curated
-PR,Permian Resources Corporation,Energy,Oil & Gas E&P,21793234944.0,213470421.79999998,large,False,carvana_curated
-PRTA,Prothena Corporation plc,Healthcare,Biotechnology,434824192.0,4186297.5000000005,small,False,carvana_curated
-PSFE,Paysafe Limited,Technology,Software - Infrastructure,293450944.0,1951938.4000000001,micro,False,carvana_curated
-PTON,"Peloton Interactive, Inc.",Consumer Cyclical,Leisure,2247023616.0,30629888.0,mid,False,carvana_curated
-QFIN,"Qfin Holdings, Inc.",Financial Services,Credit Services,628583296.0,10479021.3,small,False,carvana_curated
-QS,QuantumScape Corporation,Consumer Cyclical,Auto Parts,2513601024.0,63585080.99999999,mid,False,carvana_curated
-RARE,Ultragenyx Pharmaceutical Inc.,Healthcare,Biotechnology,1587280896.0,46597908.00000001,small,False,carvana_curated
-RBLX,Roblox Corporation,Communication Services,Electronic Gaming & Multimedia,30768517120.0,445927101.90000004,large,False,carvana_curated
-REAL,"The RealReal, Inc.",Consumer Cyclical,Luxury Goods,1491567872.0,52238050.800000004,small,False,carvana_curated
-REAX,Real REMAX Group Inc.,Real Estate,Real Estate Services,507987360.0,7855827.3,small,False,carvana_curated
-RENT,"Rent the Runway, Inc.",Consumer Cyclical,Apparel Retail,81940512.0,8967474.6,micro,False,carvana_curated
-RGEN,Repligen Corporation,Healthcare,Medical Instruments & Supplies,11310665728.0,265264909.2,large,False,carvana_curated
-RGNX,REGENXBIO Inc.,Healthcare,Biotechnology,475294976.0,9074160.0,small,False,carvana_curated
-RH,RH,Consumer Cyclical,Specialty Retail,2776737280.0,120679181.0,mid,False,carvana_curated
-RILY,"BRC Group Holdings, Inc.",Financial Services,Financial Conglomerates,137592160.0,3720218.5999999996,micro,False,carvana_curated
-RIOT,"Riot Platforms, Inc.",Financial Services,Capital Markets,4807067136.0,238362459.3,mid,False,carvana_curated
-RIVN,"Rivian Automotive, Inc.",Consumer Cyclical,Auto Manufacturers,17748840448.0,367348492.8,large,False,carvana_curated
-RKLB,Rocket Lab Corporation,Industrials,Aerospace & Defense,34994962432.0,873126845.5,large,False,carvana_curated
-ROKU,"Roku, Inc.",Communication Services,Entertainment,23022751744.0,496235084.8,large,False,carvana_curated
-RRC,Range Resources Corporation,Energy,Oil & Gas E&P,12766529536.0,456130999.8,large,False,carvana_curated
-RUN,Sunrun Inc.,Technology,Solar,1801535360.0,62068067.6,small,False,carvana_curated
-RVLV,"Revolve Group, Inc.",Consumer Cyclical,Internet Retail,1604990848.0,16621078.6,small,False,carvana_curated
-RXRX,"Recursion Pharmaceuticals, Inc.",Healthcare,Biotechnology,2409178624.0,88348319.80000001,mid,False,carvana_curated
-RYAAY,Ryanair Holdings plc,Industrials,Airlines,27822872576.0,81386337.2,large,False,carvana_curated
-S,"SentinelOne, Inc.",Technology,Software - Infrastructure,8753435648.0,277944722.0,mid,False,carvana_curated
-SEDG,"SolarEdge Technologies, Inc.",Technology,Solar,1848848640.0,66246727.5,small,False,carvana_curated
-SHLS,"Shoals Technologies Group, Inc.",Technology,Solar,1211759616.0,29091744.0,small,False,carvana_curated
-SIRI,SiriusXM Holdings Inc.,Communication Services,Entertainment,9761479680.0,128315001.30000001,mid,False,carvana_curated
-SNAP,Snap Inc.,Communication Services,Internet Content & Information,9030995968.0,220244188.2,mid,False,carvana_curated
-SNDL,SNDL Inc.,Consumer Defensive,Beverages - Wineries & Distilleries,303523168.0,1358432.4,small,False,carvana_curated
-SOFI,"SoFi Technologies, Inc.",Financial Services,Credit Services,21731307520.0,1030219434.4000001,large,False,carvana_curated
-SOUN,"SoundHound AI, Inc.",Technology,Software - Application,1874153216.0,54018447.599999994,small,False,carvana_curated
-STLA,Stellantis N.V.,Consumer Cyclical,Auto Manufacturers,13477326848.0,203789542.39999998,large,False,carvana_curated
-STNE,StoneCo Ltd.,Technology,Software - Infrastructure,1787116160.0,68950587.5,small,False,carvana_curated
-TAL,TAL Education Group,Consumer Defensive,Education & Training Services,5474901504.0,58926367.49999999,mid,False,carvana_curated
-TCOM,Trip.com Group Limited,Consumer Cyclical,Travel Services,24930029568.0,96345432.2,large,False,carvana_curated
-TDOC,"Teladoc Health, Inc.",Healthcare,Health Information Services,1551319296.0,50785807.8,small,False,carvana_curated
-TEAM,Atlassian Corporation,Technology,Software - Application,48531775488.0,478026979.2,large,False,carvana_curated
-TIGR,UP Fintech Holding Limited,Financial Services,Capital Markets,696001536.0,6329114.100000001,small,False,carvana_curated
-TLRY,"Tilray Brands, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,373902432.0,10707794.899999999,small,False,carvana_curated
-TWST,Twist Bioscience Corporation,Healthcare,Biotechnology,10129494016.0,345131547.8,large,False,carvana_curated
-U,Unity Software Inc.,Technology,Software - Application,16591352832.0,279461806.0,large,False,carvana_curated
-UA,"Under Armour, Inc.",Consumer Cyclical,Apparel Manufacturing,2083295872.0,9733241.899999999,mid,False,carvana_curated
-UAA,"Under Armour, Inc.",Consumer Cyclical,Apparel Manufacturing,2143432064.0,33737639.5,mid,False,carvana_curated
-UPST,"Upstart Holdings, Inc.",Financial Services,Credit Services,2203280384.0,76543341.6,mid,False,carvana_curated
-VALE,VALE S.A.,Basic Materials,Other Industrial Metals & Mining,48473137152.0,487370127.0,large,False,carvana_curated
-VFC,V.F. Corporation,Consumer Cyclical,Apparel Manufacturing,7203594752.0,184808040.0,mid,False,carvana_curated
-VFF,"Village Farms International, In",Consumer Defensive,Farm Products,305715744.0,1508950.0,small,False,carvana_curated
-VIPS,Vipshop Holdings Limited,Consumer Cyclical,Internet Retail,6124440064.0,26635453.6,mid,False,carvana_curated
-VKTX,"Viking Therapeutics, Inc.",Healthcare,Biotechnology,3478805504.0,116972002.4,mid,False,carvana_curated
-W,Wayfair Inc.,Consumer Cyclical,Internet Retail,15299714048.0,217484251.2,large,False,carvana_curated
-WULF,TeraWulf Inc.,Financial Services,Capital Markets,5852902400.0,526002876.90000004,mid,False,carvana_curated
-XPEV,XPeng Inc.,Consumer Cyclical,Auto Manufacturers,8660109312.0,56869374.39999999,mid,False,carvana_curated
-XPOF,"Xponential Fitness, Inc.",Consumer Cyclical,Leisure,220845824.0,3328542.6,micro,False,carvana_curated
-YMM,Full Truck Alliance Co. Ltd.,Technology,Software - Application,8754134016.0,63151733.699999996,mid,False,carvana_curated
-Z,"Zillow Group, Inc.",Communication Services,Internet Content & Information,6962128384.0,108089100.0,mid,False,carvana_curated
-ZM,"Zoom Communications, Inc.",Technology,Software - Application,27865344000.0,231126235.0,large,False,carvana_curated
-ZS,"Zscaler, Inc.",Technology,Software - Infrastructure,38779301888.0,625359715.2,large,False,carvana_curated
+LCID,"Lucid Group, Inc.",Consumer Cyclical,Auto Manufacturers,1121395456.0,31641098.0,small,False,carvana_curated
+LI,Li Auto Inc.,Consumer Cyclical,Auto Manufacturers,11844567040.0,51467580.0,large,False,carvana_curated
+LMND,"Lemonade, Inc.",Financial Services,Insurance - Property & Casualty,3239184896.0,69588595.7,mid,False,carvana_curated
+LX,LexinFintech Holdings Ltd.,Financial Services,Credit Services,88491304.0,596832.54,micro,False,carvana_curated
+LYFT,"Lyft, Inc.",Technology,Software - Application,6552720896.0,185243566.8,mid,False,carvana_curated
+M,Macy's Inc,Consumer Cyclical,Department Stores,6471957504.0,177672352.20000002,mid,False,carvana_curated
+MARA,"MARA Holdings, Inc.",Financial Services,Capital Markets,2390297600.0,226813457.3,mid,False,carvana_curated
+MDB,"MongoDB, Inc.",Technology,Software - Infrastructure,27025127424.0,410239200.0,large,False,carvana_curated
+MNDY,monday.com Ltd.,Technology,Software - Application,3228897280.0,56829011.4,mid,False,carvana_curated
+MNPR,Monopar Therapeutics Inc.,Healthcare,Biotechnology,557254080.0,11097760.8,small,False,carvana_curated
+MQ,"Marqeta, Inc.",Technology,Software - Infrastructure,1720145536.0,11326589.200000001,small,False,carvana_curated
+MSTR,Strategy Inc,Technology,Software - Application,36351631360.0,2382920664.8,large,False,carvana_curated
+MTCH,"Match Group, Inc.",Communication Services,Internet Content & Information,9651800064.0,139414178.4,mid,False,carvana_curated
+MTDR,Matador Resources Company,Energy,Oil & Gas E&P,6270299648.0,63635439.6,mid,False,carvana_curated
+MUR,Murphy Oil Corporation,Energy,Oil & Gas E&P,4795043328.0,45874668.00000001,mid,False,carvana_curated
+MVST,"Microvast Holdings, Inc.",Consumer Cyclical,Auto Parts,108563304.0,2050856.328,micro,False,carvana_curated
+NIO,NIO Inc.,Consumer Cyclical,Auto Manufacturers,6715187712.0,153431232.8,mid,False,carvana_curated
+NOK,Nokia Corporation Sponsored,Technology,Communication Equipment,46063738880.0,527682581.8,large,False,carvana_curated
+NTLA,"Intellia Therapeutics, Inc.",Healthcare,Biotechnology,1524293376.0,83839960.2,small,False,carvana_curated
+OCGN,"Ocugen, Inc.",Healthcare,Biotechnology,254242432.0,6880851.8719999995,micro,False,carvana_curated
+OGI,Organigram Global Inc.,Healthcare,Drug Manufacturers - Specialty & Generic,93530416.0,547486.056,micro,False,carvana_curated
+OLLI,Ollie's Bargain Outlet Holdings,Consumer Defensive,Discount Stores,5605210624.0,139471628.8,mid,False,carvana_curated
+OPEN,Opendoor Technologies Inc,Real Estate,Real Estate Services,1102333056.0,58193655.45,small,False,carvana_curated
+OPRT,Oportun Financial Corporation,Financial Services,Credit Services,514711584.0,5449507.9,small,False,carvana_curated
+OPRX,OptimizeRx Corporation,Healthcare,Health Information Services,146906016.0,1550969.7,micro,False,carvana_curated
+OSCR,"Oscar Health, Inc.",Healthcare,Healthcare Plans,7819966976.0,117427614.60000001,mid,False,carvana_curated
+PAAS,Pan American Silver Corp.,Basic Materials,Gold,14439516160.0,236164724.20000002,large,False,carvana_curated
+PACB,Pacific Biosciences of Californ,Healthcare,Medical Devices,500682752.0,19068880.0,small,False,carvana_curated
+PAGS,PagSeguro Digital Ltd.,Technology,Software - Infrastructure,2373731072.0,44139254.400000006,mid,False,carvana_curated
+PATH,"UiPath, Inc.",Technology,Software - Infrastructure,6394577408.0,339897159.59999996,mid,False,carvana_curated
+PD,"PagerDuty, Inc.",Technology,Software - Application,1156939648.0,23295491.5,small,False,carvana_curated
+PINS,"Pinterest, Inc.",Communication Services,Internet Content & Information,12209982464.0,288877623.0,large,False,carvana_curated
+PLBY,"Playboy, Inc.",Consumer Cyclical,Apparel Manufacturing,161854592.0,3370939.8,micro,False,carvana_curated
+PLNT,"Planet Fitness, Inc.",Consumer Cyclical,Leisure,4250411008.0,65950710.0,mid,False,carvana_curated
+PLUG,"Plug Power, Inc.",Industrials,Electrical Equipment & Parts,1608702592.0,94418599.5,small,False,carvana_curated
+PR,Permian Resources Corporation,Energy,Oil & Gas E&P,18720360448.0,180243151.2,large,False,carvana_curated
+PRTA,Prothena Corporation plc,Healthcare,Biotechnology,441094752.0,4571598.0,small,False,carvana_curated
+PSFE,Paysafe Limited,Technology,Software - Infrastructure,149565312.0,2254909.8,micro,False,carvana_curated
+PTON,"Peloton Interactive, Inc.",Consumer Cyclical,Leisure,2510137856.0,61590342.1,mid,False,carvana_curated
+QFIN,"Qfin Holdings, Inc.",Financial Services,Credit Services,580412160.0,14798400.299999999,small,False,carvana_curated
+QS,QuantumScape Corporation,Consumer Cyclical,Auto Parts,1971926528.0,53852562.3,small,False,carvana_curated
+RARE,Ultragenyx Pharmaceutical Inc.,Healthcare,Biotechnology,1843806336.0,62153079.3,small,False,carvana_curated
+RBLX,Roblox Corporation,Communication Services,Electronic Gaming & Multimedia,41532846080.0,598368220.8,large,False,carvana_curated
+REAL,"The RealReal, Inc.",Consumer Cyclical,Luxury Goods,1557665792.0,50390780.1,small,False,carvana_curated
+REAX,Real REMAX Group Inc.,Real Estate,Real Estate Services,370253344.0,8570353.6,small,False,carvana_curated
+RGEN,Repligen Corporation,Healthcare,Medical Instruments & Supplies,10813339648.0,148206150.79999998,large,False,carvana_curated
+RGNX,REGENXBIO Inc.,Healthcare,Biotechnology,540882880.0,7511694.0,small,False,carvana_curated
+RH,RH,Consumer Cyclical,Specialty Retail,2000667008.0,85265123.0,mid,False,carvana_curated
+RILY,"BRC Group Holdings, Inc.",Financial Services,Financial Conglomerates,125021240.0,2083233.5,micro,False,carvana_curated
+RIOT,"Riot Platforms, Inc.",Financial Services,Capital Markets,7462408704.0,445837134.6,mid,False,carvana_curated
+RIVN,"Rivian Automotive, Inc.",Consumer Cyclical,Auto Manufacturers,18190186496.0,375578415.8,large,False,carvana_curated
+RKLB,Rocket Lab Corporation,Industrials,Aerospace & Defense,39160250368.0,940527879.5,large,False,carvana_curated
+ROKU,"Roku, Inc.",Communication Services,Entertainment,23933745152.0,648981236.36,large,False,carvana_curated
+RRC,Range Resources Corporation,Energy,Oil & Gas E&P,12058445824.0,145084236.0,large,False,carvana_curated
+RUN,Sunrun Inc.,Technology,Solar,1730018688.0,72866079.0,small,False,carvana_curated
+RVLV,"Revolve Group, Inc.",Consumer Cyclical,Internet Retail,1376411776.0,22116476.8,small,False,carvana_curated
+RXRX,"Recursion Pharmaceuticals, Inc.",Healthcare,Biotechnology,2075814912.0,97191244.8,mid,False,carvana_curated
+RYAAY,Ryanair Holdings plc,Industrials,Airlines,28858720256.0,47257803.6,large,False,carvana_curated
+S,"SentinelOne, Inc.",Technology,Software - Infrastructure,9038835712.0,258339431.7,mid,False,carvana_curated
+SEDG,"SolarEdge Technologies, Inc.",Technology,Solar,1366450816.0,85768434.0,small,False,carvana_curated
+SHLS,"Shoals Technologies Group, Inc.",Technology,Solar,1428641664.0,52856094.400000006,small,False,carvana_curated
+SIRI,SiriusXM Holdings Inc.,Communication Services,Entertainment,11107426304.0,114203046.5,large,False,carvana_curated
+SNAP,Snap Inc.,Communication Services,Internet Content & Information,10255865856.0,275860193.40000004,large,False,carvana_curated
+SNDL,SNDL Inc.,Consumer Defensive,Beverages - Wineries & Distilleries,324202848.0,1667992.9000000001,small,False,carvana_curated
+SOFI,"SoFi Technologies, Inc.",Financial Services,Credit Services,17975089152.0,682295458.5,large,False,carvana_curated
+SOUN,"SoundHound AI, Inc.",Technology,Software - Application,1494483840.0,56201581.800000004,small,False,carvana_curated
+STLA,Stellantis N.V.,Consumer Cyclical,Auto Manufacturers,10747006976.0,175490852.0,large,False,carvana_curated
+STNE,StoneCo Ltd.,Technology,Software - Infrastructure,1837563392.0,52763384.5,small,False,carvana_curated
+TAL,TAL Education Group,Consumer Defensive,Education & Training Services,5497089536.0,52581568.1,mid,False,carvana_curated
+TCOM,Trip.com Group Limited,Consumer Cyclical,Travel Services,26013122560.0,122598991.80000001,large,False,carvana_curated
+TDOC,"Teladoc Health, Inc.",Healthcare,Health Information Services,1403661312.0,31049018.0,small,False,carvana_curated
+TEAM,Atlassian Corporation,Technology,Software - Application,36803276800.0,468405102.0,large,False,carvana_curated
+TIGR,UP Fintech Holding Limited,Financial Services,Capital Markets,785484032.0,21193427.4,small,False,carvana_curated
+TLRY,"Tilray Brands, Inc.",Healthcare,Drug Manufacturers - Specialty & Generic,300008672.0,10619295.399999999,small,False,carvana_curated
+TWST,Twist Bioscience Corporation,Healthcare,Biotechnology,7844639744.0,227113482.20000002,mid,False,carvana_curated
+U,Unity Software Inc.,Technology,Software - Application,23793657856.0,507476548.8,large,False,carvana_curated
+UA,"Under Armour, Inc.",Consumer Cyclical,Apparel Manufacturing,1877113984.0,13271799.25,small,False,carvana_curated
+UAA,"Under Armour, Inc.",Consumer Cyclical,Apparel Manufacturing,1954432256.0,47455726.5,small,False,carvana_curated
+UPST,"Upstart Holdings, Inc.",Financial Services,Credit Services,1737825024.0,70896707.0,small,False,carvana_curated
+VALE,VALE S.A.,Basic Materials,Other Industrial Metals & Mining,43281117184.0,381101020.2,large,False,carvana_curated
+VFC,V.F. Corporation,Consumer Cyclical,Apparel Manufacturing,8140455936.0,191403946.8,mid,False,carvana_curated
+VFF,"Village Farms International, In",Consumer Defensive,Farm Products,289896864.0,3910997.7,micro,False,carvana_curated
+VIPS,Vipshop Holdings Limited,Consumer Cyclical,Internet Retail,5897440256.0,39206791.2,mid,False,carvana_curated
+VKTX,"Viking Therapeutics, Inc.",Healthcare,Biotechnology,4186553856.0,114077355.69999999,mid,False,carvana_curated
+W,Wayfair Inc.,Consumer Cyclical,Internet Retail,13745570816.0,211680294.0,large,False,carvana_curated
+WULF,TeraWulf Inc.,Financial Services,Capital Markets,6394400256.0,596459280.0,mid,False,carvana_curated
+XPEV,XPeng Inc.,Consumer Cyclical,Auto Manufacturers,8439775232.0,92877663.0,mid,False,carvana_curated
+XPOF,"Xponential Fitness, Inc.",Consumer Cyclical,Leisure,200661344.0,2546156.8,micro,False,carvana_curated
+YMM,Full Truck Alliance Co. Ltd.,Technology,Software - Application,9664062464.0,96114110.4,mid,False,carvana_curated
+Z,"Zillow Group, Inc.",Communication Services,Internet Content & Information,6648348672.0,97300214.0,mid,False,carvana_curated
+ZM,"Zoom Communications, Inc.",Technology,Software - Application,26213449728.0,457731578.79999995,large,False,carvana_curated
+ZS,"Zscaler, Inc.",Technology,Software - Infrastructure,42327080960.0,1346317323.8999999,large,False,carvana_curated
 BTC-USD,BTC,Cryptocurrency,,,,crypto,True,crypto
 ETH-USD,ETH,Cryptocurrency,,,,crypto,True,crypto
 BNB-USD,BNB,Cryptocurrency,,,,crypto,True,crypto
