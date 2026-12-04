@@ -1,9 +1,9 @@
 {
-  "scan_date": "2026-12-03T21:03:03.392361+00:00",
-  "scan_date_human": "2026-12-03 21:03",
+  "scan_date": "2026-12-04T10:42:00.573512+00:00",
+  "scan_date_human": "2026-12-04 10:42",
   "total_scanned": 471,
   "total_active": 91,
-  "total_carvana_setups": 63,
+  "total_carvana_setups": 62,
   "total_carvana_hunter": 4,
   "by_signal": {
     "BUY_GOLD": 11,
