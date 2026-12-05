@@ -1,0 +1,33 @@
+name: Cipher + ASH
+
+# Backtest: punto verde del Cipher + cruce del ASH → compra; divergencia bajista → venta. Solo a mano.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Backtest Cipher + ASH
+        run: python cipher_ash.py
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/cipher_ash_bt.json data/cipher_trades.csv.gz 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "📈 Backtest Cipher + ASH $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
