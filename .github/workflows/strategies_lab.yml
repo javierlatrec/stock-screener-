@@ -1,0 +1,39 @@
+name: Laboratorio de estrategias
+
+# Prueba 10 estrategias (semanal / mensual / diario) en todos los mercados. Solo a mano.
+on:
+  workflow_dispatch:
+    inputs:
+      rapido:
+        description: 'Rápido (muestra ~600 valores, ~15 min) = 1 · Completo (~7.400, ~1,5 h) = 0'
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Probar estrategias
+        env:
+          QUICK: ${{ github.event.inputs.rapido }}
+        run: python strategies_lab.py
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/lab_bt.json data/lab_trades.csv.gz data/lab_assets.csv.gz 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🧪 Laboratorio de estrategias $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
