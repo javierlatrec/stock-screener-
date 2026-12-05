@@ -287,6 +287,24 @@ def summary(T):
     T["ex"] = T["r"] - T["bench"].clip(-0.95, 10)
     T["days"] = (pd.to_datetime(T["exit_date"]) - pd.to_datetime(T["entry"])).dt.days.clip(lower=1)
     T["y"] = T["entry"].str[:4]
+    # Acciones de EE.UU.: repetir cada estrategia solo con empresas de NEGOCIO SANO en la fecha de entrada
+    # (ventas +10% interanual, márgenes mejorando, caja > 1,5 años; datos SEC publicados antes de entrar)
+    try:
+        import rockets_research as RR
+        if os.path.exists(RR.FUND):
+            ff = RR.fund_features().sort_values("filed")
+            us = T[T["market"] == "Acciones"].copy()
+            us["ed"] = pd.to_datetime(us["entry"])
+            us = pd.merge_asof(us.sort_values("ed"), ff.rename(columns={"filed": "avail"})[
+                ["ticker", "avail", "rev_yoy", "gm_chg", "nm_chg", "runway_y"]], left_on="ed", right_on="avail",
+                by="ticker", direction="backward", tolerance=pd.Timedelta(days=200))
+            sano = (us["rev_yoy"] > 0.10) & ((us["gm_chg"] > 0) | (us["nm_chg"] > 0.05)) & (us["runway_y"] > 1.5)
+            extra = us[sano][T.columns].copy()
+            extra["strat"] = extra["strat"] + "+negocio"
+            T = pd.concat([T, extra], ignore_index=True)
+            log(f"Filtro de negocio: {len(extra)} operaciones de EE.UU. con negocio sano")
+    except Exception as e:
+        log(f"⚠️ filtro de negocio no disponible: {e}")
     out = []
     T2 = pd.concat([T, T.assign(market="TODOS")])
     for (mkt, st), g in T2.groupby(["market", "strat"]):
@@ -305,11 +323,12 @@ def summary(T):
         json.dump({"generated": time.strftime("%Y-%m-%d %H:%M"), "results": out}, fh, ensure_ascii=False, indent=1)
     log(f"✅ {OUT}")
     show = ["M|any|state|w12|div", "M|any|cross|w6|div", "MTF|sinflujo|wdiv", "MTF|sinflujo|wdiv_ash", "MTF|sinflujo|mdiv",
-            "MTF|flujo|wdiv", "MTF|flujo|wdiv_ash", "MTF|flujo|mdiv"]
+            "MTF|flujo|mdiv", "M|any|cross|w6|div+negocio", "M|any|state|w12|div+negocio", "MTF|sinflujo|mdiv+negocio",
+            "MTF|sinflujo|wdiv_ash+negocio", "MTF|sinflujo|wdiv+negocio"]
     for m in ["TODOS"] + list(BENCH):
         log(f"\n── {m} ──")
         rs = [r for r in out if r["market"] == m]
-        best = rs[:5]
+        best = rs[:8]
         for r in [x for x in rs if x["strat"] in show] + [x for x in best if x["strat"] not in show]:
             log(f"{r['strat']:24} n={r['n']:5} media={r['mean']:+7.1%} mediana={r['median']:+7.1%} gana={r['win']:.0%} "
                 f"x2={r['p2x']:.0%} <-50%={r['crash']:.0%} días={r['days']:4} vs índice={r['vs_bench']:+7.1%} "
