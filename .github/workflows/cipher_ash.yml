@@ -3,6 +3,10 @@ name: Cipher + ASH
 # Backtest: punto verde del Cipher + cruce del ASH → compra; divergencia bajista → venta. Solo a mano.
 on:
   workflow_dispatch:
+    inputs:
+      rapido:
+        description: 'Rápido (~350 valores, 10 min) = 1 · Completo (~7.400 valores, 1 h) = 0'
+        default: '1'
 
 permissions:
   contents: write
@@ -21,6 +25,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Backtest Cipher + ASH
+        env:
+          QUICK: ${{ github.event.inputs.rapido }}
         run: python cipher_ash.py
       - name: Commit and push
         if: always()

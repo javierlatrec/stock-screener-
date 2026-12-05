@@ -19,6 +19,7 @@ Salida: data/cipher_ash_bt.json (resumen) y data/cipher_trades.csv.gz (todas las
 """
 
 import itertools
+import zlib
 import json
 import os
 import time
@@ -87,6 +88,60 @@ def signals(g):
             "wt1": wt1.values, "dates": g.index}
 
 
+def money_flow(g, period=60, mult=150):
+    """Área de flujo de dinero del Cipher B (VuManChu): media de ((cierre-apertura)/(máx-mín))·150."""
+    rng = (g["h"] - g["l"]).replace(0, np.nan)
+    return (((g["c"] - g["o"]) / rng) * mult).rolling(period, min_periods=20).mean() - 2.5
+
+
+def to_weekly(wk_index, m_dates, m_vals, event=False):
+    """Pasa una serie mensual (meses CERRADOS) a las velas semanales."""
+    s = pd.Series(m_vals, index=m_dates)
+    if not event:
+        return s.reindex(wk_index, method="ffill").fillna(False).values.astype(bool)
+    out = np.zeros(len(wk_index), dtype=bool)
+    for d in s.index[s.values.astype(bool)]:
+        k = wk_index.searchsorted(d)
+        if k < len(out):
+            out[k] = True
+    return out
+
+
+def simulate_mtf(sw, bull_m, mdiv_w, mf, use_mf, exitk, wait=4):
+    """Tendencia: ASH mensual en compradores. Entrada: punto verde SEMANAL en sobreventa
+    (+ flujo de dinero > 0 si use_mf) en las 'wait' semanas siguientes. Salida según exitk."""
+    dot, c, n = sw["dot_os"], sw["c"], len(sw["c"])
+    w_bear = ~sw["bull"]
+    out, i, last_dot = [], 1, -10 ** 9
+    while i < n:
+        if dot[i]:
+            last_dot = i
+        ok = bull_m[i] and i - last_dot <= wait and (not use_mf or mf[i] > 0)
+        if ok and not np.isnan(c[i]):
+            e, pe, j, px, why = i, c[i], i + 1, None, "abierta"
+            last_wdiv = -10 ** 9
+            while j < n:
+                if sw["div"][j]:
+                    last_wdiv = j
+                if exitk == "wdiv" and sw["div"][j]:
+                    px, why = c[j], "div semanal"
+                    break
+                if exitk == "wdiv_ash" and ((j - last_wdiv <= 4 and w_bear[j]) or mdiv_w[j]):
+                    px, why = c[j], "div semanal + ASH" if j - last_wdiv <= 4 else "div mensual"
+                    break
+                if exitk == "mdiv" and mdiv_w[j]:
+                    px, why = c[j], "div mensual"
+                    break
+                j += 1
+            if px is None:
+                j, px = n - 1, c[n - 1]
+            out.append((e, j, pe, px, why))
+            i, last_dot = j + 1, -10 ** 9
+            continue
+        i += 1
+    return out
+
+
 def simulate(sg, dotk, wait, exitk, mode="cross"):
     dot = sg["dot_os"] if dotk == "os" else sg["dot"]
     a_up = sg["bull"] if mode == "state" else sg["a_up"]
@@ -137,7 +192,7 @@ def load_prices(tickers):
             try:
                 x = (data[t] if isinstance(data.columns, pd.MultiIndex) else data).dropna(subset=["Close"])
                 if len(x) > 260:
-                    res[t] = x[["High", "Low", "Close"]].astype(float)
+                    res[t] = x[["Open", "High", "Low", "Close"]].astype(float)
             except Exception:
                 pass
         if (k0 // 80) % 10 == 0:
@@ -147,8 +202,8 @@ def load_prices(tickers):
 
 
 def htf(df, rule):
-    g = pd.DataFrame({"h": df["High"].resample(rule).max(), "l": df["Low"].resample(rule).min(),
-                      "c": df["Close"].resample(rule).last()}).dropna()
+    g = pd.DataFrame({"o": df["Open"].resample(rule).first(), "h": df["High"].resample(rule).max(),
+                      "l": df["Low"].resample(rule).min(), "c": df["Close"].resample(rule).last()}).dropna()
     return g.iloc[:-1] if len(g) and g.index[-1] > df.index[-1] else g  # quita la vela en curso
 
 
@@ -156,6 +211,16 @@ def run():
     import universe_ext
     u = universe_ext.load()
     u = u[u["market"].isin(BENCH.keys())]
+    if os.environ.get("QUICK", "1") == "1":
+        # versión rápida: ~350 valores representativos (unos 10 minutos)
+        full = pd.read_csv(os.path.join("data", "universe_full.csv"), keep_default_na=False, na_values=[""])
+        big = full.sort_values("market_cap", ascending=False)["ticker"].astype(str).head(200).tolist()
+        prof = pd.read_csv(os.path.join("data", "profiles.csv"), keep_default_na=False, na_values=[""])
+        mid = prof[prof["market_cap"].between(3e8, 1e10)]["ticker"].astype(str)
+        mid = sorted(mid, key=lambda t: zlib.crc32(t.encode()))[:100]
+        keep = set(big) | set(mid)
+        u = u[(u["market"] != "Acciones") | u["ticker"].astype(str).isin(keep)]
+        u = pd.concat([u[u["market"] != "Cripto"], u[u["market"] == "Cripto"].head(30)])
     tick = sorted(set(u["ticker"].astype(str).str.replace(".", "-", regex=False)
                       .where(~u["market"].isin(["España", "Europa"]), u["ticker"].astype(str))))
     mk = {}
@@ -171,11 +236,13 @@ def run():
         m = mk.get(t)
         if m is None:
             continue
+        sigs = {}
         for tf, rule in TFS.items():
             g = htf(df, rule)
             if len(g) < (60 if tf == "W" else 30):
                 continue
             sg = signals(g)
+            sigs[tf] = (g, sg)
             bc = bench_c.get(m)
             for dk, wt, xk, md in itertools.product(DOTS, WAITS, EXITS, MODES):
                 for e, j, pe, pxe, why in simulate(sg, dk, wt, xk, md):
@@ -186,10 +253,28 @@ def run():
                         b0, b1 = bc.asof(d0), bc.asof(d1)
                         if b0 and not np.isnan(b0):
                             br = b1 / b0 - 1
-                    rows.append((t, m, tf, dk, wt, xk, md, d0.strftime("%Y-%m-%d"), d1.strftime("%Y-%m-%d"),
+                    rows.append((t, m, f"{tf}|{dk}|{md}|w{wt}|{xk}", d0.strftime("%Y-%m-%d"), d1.strftime("%Y-%m-%d"),
                                  round(r, 4), None if np.isnan(br) else round(br, 4), why,
                                  round(float(sg["wt1"][e]), 1)))
-    T = pd.DataFrame(rows, columns=["ticker", "market", "tf", "dot", "wait", "exit", "mode", "entry", "exit_date", "ret",
+        if "W" in sigs and "M" in sigs:
+            gw, sw = sigs["W"]
+            gm, sm = sigs["M"]
+            bull_m = to_weekly(gw.index, gm.index, sm["bull"])
+            mdiv_w = to_weekly(gw.index, gm.index, sm["div"], event=True)
+            mf = money_flow(gw).values
+            bc = bench_c.get(m)
+            for use_mf, xk in itertools.product([False, True], ["wdiv", "wdiv_ash", "mdiv"]):
+                for e, j, pe, pxe, why in simulate_mtf(sw, bull_m, mdiv_w, mf, use_mf, xk):
+                    d0, d1 = sw["dates"][e], sw["dates"][j]
+                    br = np.nan
+                    if bc is not None:
+                        b0, b1 = bc.asof(d0), bc.asof(d1)
+                        if b0 and not np.isnan(b0):
+                            br = b1 / b0 - 1
+                    rows.append((t, m, f"MTF|{'flujo' if use_mf else 'sinflujo'}|{xk}", d0.strftime("%Y-%m-%d"),
+                                 d1.strftime("%Y-%m-%d"), round(pxe / pe - 1, 4), None if np.isnan(br) else round(br, 4),
+                                 why, round(float(sw["wt1"][e]), 1)))
+    T = pd.DataFrame(rows, columns=["ticker", "market", "strat", "entry", "exit_date", "ret",
                                     "bench", "why", "wt_entry"])
     T.to_csv(TRADES, index=False, compression="gzip")
     log(f"✅ {TRADES}: {len(T)} operaciones")
@@ -200,32 +285,35 @@ def summary(T):
     T = T.copy()
     T["r"] = T["ret"].clip(-0.95, 10)
     T["ex"] = T["r"] - T["bench"].clip(-0.95, 10)
-    T["days"] = (pd.to_datetime(T["exit_date"]) - pd.to_datetime(T["entry"])).dt.days
+    T["days"] = (pd.to_datetime(T["exit_date"]) - pd.to_datetime(T["entry"])).dt.days.clip(lower=1)
     T["y"] = T["entry"].str[:4]
     out = []
-    for key, g in T.groupby(["market", "tf", "dot", "wait", "exit", "mode"]):
+    T2 = pd.concat([T, T.assign(market="TODOS")])
+    for (mkt, st), g in T2.groupby(["market", "strat"]):
         if len(g) < 15:
             continue
         yy = g.groupby("y")["ex"].mean()
-        out.append({"market": key[0], "tf": key[1], "dot": key[2], "wait": int(key[3]), "exit": key[4], "mode": key[5],
-                    "n": int(len(g)), "mean": round(float(g["r"].mean()), 4), "median": round(float(g["r"].median()), 4),
-                    "win": round(float((g["r"] > 0).mean()), 3), "p2x": round(float((g["r"] > 1).mean()), 3),
-                    "crash": round(float((g["r"] < -0.5).mean()), 3), "days": int(g["days"].mean()),
-                    "vs_bench": round(float(g["ex"].mean()), 4), "beat": round(float((g["ex"] > 0).mean()), 3),
-                    "years_pos": f"{int((yy > 0).sum())}/{len(yy)}",
+        out.append({"market": mkt, "strat": st, "n": int(len(g)), "mean": round(float(g["r"].mean()), 4),
+                    "median": round(float(g["r"].median()), 4), "win": round(float((g["r"] > 0).mean()), 3),
+                    "p2x": round(float((g["r"] > 1).mean()), 3), "crash": round(float((g["r"] < -0.5).mean()), 3),
+                    "days": int(g["days"].mean()), "vs_bench": round(float(g["ex"].mean()), 4),
+                    "beat": round(float((g["ex"] > 0).mean()), 3), "years_pos": f"{int((yy > 0).sum())}/{len(yy)}",
+                    "per_year": round(float(g["ex"].sum() / max(g["days"].sum() / 365, 1e-9) / max(g["ticker"].nunique(), 1)), 4),
                     "open": round(float((g["why"] == "abierta").mean()), 3)})
     out.sort(key=lambda r: (r["market"], -r["vs_bench"]))
     with open(OUT, "w") as fh:
         json.dump({"generated": time.strftime("%Y-%m-%d %H:%M"), "results": out}, fh, ensure_ascii=False, indent=1)
     log(f"✅ {OUT}")
-    for m in BENCH:
-        rs = [r for r in out if r["market"] == m][:6]
-        log(f"\n── {m} (mejores 6 por exceso frente a {BENCH[m]}) ──")
-        for r in rs:
-            log(f"{r['tf']} punto:{r['dot']:3} ASH:{r['mode']:5} espera:{r['wait']:2} salida:{r['exit']:8} n={r['n']:5} media={r['mean']:+7.1%} "
-                f"mediana={r['median']:+7.1%} gana={r['win']:.0%} x2={r['p2x']:.0%} <-50%={r['crash']:.0%} días={r['days']} "
-                f"vs índice={r['vs_bench']:+7.1%} años+={r['years_pos']}")
-
+    show = ["M|any|state|w12|div", "M|any|cross|w6|div", "MTF|sinflujo|wdiv", "MTF|sinflujo|wdiv_ash", "MTF|sinflujo|mdiv",
+            "MTF|flujo|wdiv", "MTF|flujo|wdiv_ash", "MTF|flujo|mdiv"]
+    for m in ["TODOS"] + list(BENCH):
+        log(f"\n── {m} ──")
+        rs = [r for r in out if r["market"] == m]
+        best = rs[:5]
+        for r in [x for x in rs if x["strat"] in show] + [x for x in best if x["strat"] not in show]:
+            log(f"{r['strat']:24} n={r['n']:5} media={r['mean']:+7.1%} mediana={r['median']:+7.1%} gana={r['win']:.0%} "
+                f"x2={r['p2x']:.0%} <-50%={r['crash']:.0%} días={r['days']:4} vs índice={r['vs_bench']:+7.1%} "
+                f"le gana={r['beat']:.0%} años+={r['years_pos']}")
 
 if __name__ == "__main__":
     run()
