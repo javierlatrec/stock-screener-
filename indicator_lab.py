@@ -625,6 +625,8 @@ def run():
             log(f"   lote {bi + 1}/{len(batches)} · {len(Ms)} valores · {time.time() - t0:.0f}s")
     M = pd.concat(Ms).rename_axis("date").reset_index()
     W = pd.concat(Ws).rename_axis("date").reset_index()
+    M["date"] = pd.to_datetime(M["date"]).astype("datetime64[ns]")
+    W["date"] = pd.to_datetime(W["date"]).astype("datetime64[ns]")
     BW = pd.concat(BWs)
     del BWs
     R = pd.DataFrame(Reps)
@@ -635,7 +637,7 @@ def run():
     br = M.groupby("date")["_above"].mean()
     M["breadth"] = M["date"].map(br)
     brw = br.copy()
-    brw.index = brw.index + pd.offsets.MonthEnd(0)
+    brw.index = pd.DatetimeIndex(brw.index).astype("datetime64[ns]") + pd.offsets.MonthEnd(0)
     W = W.sort_values("date")
     W["breadth"] = pd.merge_asof(W[["date"]], brw.rename("b").reset_index().rename(columns={"index": "date"})
                                  .assign(date=lambda d: d["date"] + pd.Timedelta(days=1)).sort_values("date"),
@@ -646,6 +648,7 @@ def run():
     mset["m_wt"] = mset.groupby("ticker")["b_wt_40"].transform(lambda s: recent(s, 3))
     mset["m_panic"] = mset["dd3y"] <= -0.5
     mset["date"] = mset["date"] + pd.Timedelta(days=1)  # solo se conoce al cerrar el mes
+    mset["date"] = mset["date"].astype("datetime64[ns]")
     W = pd.merge_asof(W.sort_values("date"), mset.sort_values("date")[["ticker", "date", "m_wvf", "m_wt", "m_panic"]],
                       on="date", by="ticker", direction="backward")
     for a in ("m_wvf", "m_wt", "m_panic"):
