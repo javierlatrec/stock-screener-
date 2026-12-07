@@ -58,9 +58,38 @@ def events(t, df):
     big = (ret >= 0.10) & (vr >= 2)
     prev_big = big.astype(float).shift().rolling(252, min_periods=1).max().fillna(0).astype(bool)
     crashed = dd <= -0.6
+    # ── VOLUMEN en el suelo ──
+    up = (c > c.shift()).astype(float)
+    dn = (c < c.shift()).astype(float)
+    near_low = c <= lo1 * 1.3                                              # a ≤30% del mínimo de 1 año
+    udr = (v * up).rolling(50).sum() / (v * dn).rolling(50).sum().replace(0, np.nan)   # vol. subidas / bajadas
+    obv = (np.sign(c.diff()).fillna(0) * v).cumsum()
+    obv_hi = obv >= obv.rolling(120, min_periods=60).max()
+    px_flat = (c.rolling(60).max() / c.rolling(60).min() - 1) <= 0.35      # precio lateral 3 meses
+    vol3m = v.rolling(63).mean()
+    vol12m = v.rolling(252, min_periods=120).mean().shift(63)
+    mfm = ((c - l) - (h - c)) / (h - l).replace(0, np.nan)
+    cmf = (mfm * v).rolling(60).sum() / v.rolling(60).sum()
+    newlow = l <= l.rolling(252, min_periods=60).min()
+    conds = {
+        "v_udr15": (udr >= 1.5) & near_low,                 # en el suelo, el volumen de subida ≥1,5× el de bajada
+        "v_udr2": (udr >= 2.0) & near_low,
+        "v_obv_base": obv_hi & px_flat & near_low,          # OBV en máximos con el precio lateral en el suelo
+        "v_sube3m": (vol3m >= 2 * vol12m) & near_low & (c >= c.rolling(63).min() * 1.0),   # volumen 3m ≥2× normal en el suelo
+        "v_sube3m_up": (vol3m >= 2 * vol12m) & near_low & (udr >= 1.3),
+        "v_cmf": (cmf >= 0.10) & near_low,                  # dinero entrando (Chaikin) en el suelo
+        "v_climax": newlow.rolling(5, min_periods=1).max().astype(bool) & (vr >= 5) & (c >= (h + l) / 2),  # capitulación
+    }
+    vflag = {}
+    for k, cd in conds.items():
+        cd = cd.fillna(False)
+        first = cd & ~cd.shift(1, fill_value=False)
+        prev = cd.astype(float).shift().rolling(126, min_periods=1).max().fillna(0).astype(bool)
+        vflag[k] = first & ~prev                            # primera vez en 6 meses
     rng = np.random.default_rng(zlib.crc32(t.encode()))
     rand = pd.Series(rng.random(n) < 0.02, index=c.index)     # 2% de días al azar (para comparar)
-    keep = crashed & (big | rand) & (dvol >= 5e5) & (c >= 1)
+    anyv = pd.concat(vflag.values(), axis=1).any(axis=1)
+    keep = crashed & (big | rand | anyv) & (dvol >= 5e5) & (c >= 1)
     if not keep.any():
         return None
     E = pd.DataFrame({
@@ -72,7 +101,8 @@ def events(t, df):
         "r24_conf": c.shift(-524) / c20 - 1, "max24_conf": (h[::-1].rolling(504, min_periods=1).max()[::-1]
                                                          .shift(-21) / c20 - 1),
         "min24_conf": (l[::-1].rolling(504, min_periods=1).min()[::-1].shift(-21) / c20 - 1),
-        "first_date": df.index[0],
+        "first_date": df.index[0], "udr": udr, "cmf": cmf,
+        **vflag,
     })[keep]
     E.index.name = "date"
     return E.reset_index()
@@ -123,6 +153,19 @@ def summary(E):
         st(m & E["first12"] & E["hold20"], f"   … primero + aguanta (entrada día 20)", conf=True)
         st(m & E["above200"], f"   … y ya sobre la media de 200")
         st(m & (E["from_low"] <= 1), f"   … a menos de ×2 del mínimo")
+    log("\n══ VOLUMEN en el suelo (acciones hundidas −60%) ══")
+    names = {"v_udr15": "Vol. de subida ≥1,5× el de bajada (50 días)", "v_udr2": "Vol. de subida ≥2× el de bajada",
+             "v_obv_base": "OBV en máximos con precio lateral", "v_sube3m": "Volumen 3 meses ≥2× lo normal",
+             "v_sube3m_up": "Volumen 3m ≥2× y más compra que venta", "v_cmf": "Chaikin Money Flow ≥0,10",
+             "v_climax": "Capitulación: mínimo + volumen ≥5× + cierra arriba"}
+    for k, nm in names.items():
+        st(E[k], nm)
+        st(E[k] & E["above200"], f"   … y sobre la media de 200")
+    for a, b in (("v_udr15", "v_obv_base"), ("v_sube3m_up", "v_cmf"), ("v_obv_base", "v_cmf")):
+        st(E[a] & (E["cmf"] >= 0.1) if b == "v_cmf" else E[a] & E[b], f"Combinado {names[a][:20]} + {names[b][:20]}")
+    # volumen + catalizador: salto con volumen tras acumulación previa
+    acc = E.groupby("ticker")["v_obv_base"].transform(lambda s: s.astype(float).rolling(5, min_periods=1).max()) > 0
+    st(E["big"] & (E["ret"] >= 0.15) & (E["vr"] >= 3) & (E["udr"] >= 1.3), "Salto ≥15% con vol. tras acumulación (udr≥1,3)")
     return res
 
 
