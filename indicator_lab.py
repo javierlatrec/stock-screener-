@@ -200,6 +200,39 @@ def heikin(g):
     return pd.Series(hc > ha_o, index=g.index)
 
 
+def konkorde(g, m=15, ln=90):
+    """Konkorde (Blai5): marrón (tendencia), media, verde (minoristas, PVI) y azul (manos fuertes, NVI)."""
+    c, h, l, v = g["c"], g["h"], g["l"], g["v"]
+    tp = (g["o"] + h + l + c) / 4
+    ch = c.pct_change().fillna(0).values
+    vv = v.values
+    n = len(c)
+    pvi, nvi = np.ones(n) * 1000, np.ones(n) * 1000
+    for i in range(1, n):
+        pvi[i] = pvi[i - 1] * (1 + ch[i]) if vv[i] > vv[i - 1] else pvi[i - 1]
+        nvi[i] = nvi[i - 1] * (1 + ch[i]) if vv[i] < vv[i - 1] else nvi[i - 1]
+
+    def osc(x):
+        x = pd.Series(x, index=c.index)
+        xm = x.ewm(span=m, adjust=False).mean()
+        rng = xm.rolling(ln, min_periods=20).max() - xm.rolling(ln, min_periods=20).min()
+        return (x - xm) * 100 / rng.replace(0, np.nan)
+    oscp, azul = osc(pvi), osc(nvi)
+    d = tp.diff()
+    mf = tp * v
+    pos = mf.where(d > 0, 0).rolling(14).sum()
+    neg = mf.where(d < 0, 0).rolling(14).sum()
+    xmf = 100 - 100 / (1 + pos / neg.replace(0, np.nan))
+    basis, dev = tp.rolling(25).mean(), 2 * tp.rolling(25).std(ddof=0)
+    boll = (tp - basis) / (2 * dev).replace(0, np.nan) * 100
+    xrsi = L.rsi(tp, 14)
+    st_ = (100 * (tp - l.rolling(21).min()) / (h.rolling(21).max() - l.rolling(21).min()).replace(0, np.nan)).rolling(3).mean()
+    marron = (xrsi + xmf + boll + st_ / 3) / 2
+    media = marron.ewm(span=m, adjust=False).mean()
+    verde = marron + oscp
+    return marron, media, verde, azul
+
+
 def recent(s, n):
     return s.astype(float).rolling(n + 1, min_periods=1).max().fillna(0).astype(bool)
 
@@ -280,25 +313,44 @@ def signals(g, tf):
     nb = 6 if tf == "M" else 13
     S["b_rompe"] = cross_up(c, h.rolling(nb).max().shift())
     S["s_pierde"] = cross_dn(c, l.rolling(nb).min().shift())
+    # Konkorde (Blai5)
+    mar, med, ver, az = konkorde(g)
+    z0 = pd.Series(0.0, index=g.index)
+    low_mar = recent(mar < 20, 6 if tf == "M" else 13)
+    S["b_kk_azul0"] = cross_up(az, z0)                                   # manos fuertes pasan a comprar
+    S["b_kk_azul0_suelo"] = cross_up(az, z0) & low_mar                   # … tras estar la marrón muy abajo
+    S["b_kk_marron"] = cross_up(mar, med) & (mar < 40)                   # marrón cruza su media desde abajo
+    S["b_kk_marron_azul"] = cross_up(mar, med) & (mar < 40) & (az > 0)   # … con manos fuertes comprando
+    acc = (az > 0) & (ver < 0)                                           # fuertes compran, minoristas venden
+    S["b_kk_acumula"] = acc & ~acc.shift(1, fill_value=False)
+    S["b_kk_acumula_suelo"] = S["b_kk_acumula"] & low_mar
+    S["s_kk_marron"] = cross_dn(mar, med) & (mar > 60)
+    S["s_kk_azul0"] = cross_dn(az, z0)
+    dist = (az < 0) & (ver > 0)                                          # fuertes venden, minoristas compran
+    S["s_kk_distrib"] = dist & ~dist.shift(1, fill_value=False)
+    S["_kk_acc"] = acc
     D = pd.DataFrame(S, index=g.index).fillna(False).astype(bool)
 
     # ── combinaciones AVISO + GATILLO ──
     avisos = {"wvf": D["_wvf_std"], "wvf_est": D["_wvf_estricto"], "wt": D["b_wt_40"] | D["b_wt_53"],
-              "rsi": r < 30, "sqz": D["b_sqz_giro_std"]}
+              "rsi": r < 30, "sqz": D["b_sqz_giro_std"], "kk": D["_kk_acc"]}
     gatillos = {"st": D["b_st_10_3"], "ut": D["b_ut_2_10"], "macd": D["b_macd_12"] | D["b_macd_hist_12"],
                 "ash": D["b_ash"], "choch": D["b_choch"], "rompe": D["b_rompe"], "ma10": D["b_ma10"],
-                "sqz0": D["b_sqz_cero_std"], "ha": D["b_ha"], "wvf_fin": D["b_wvf_fin_std"]}
+                "sqz0": D["b_sqz_cero_std"], "ha": D["b_ha"], "wvf_fin": D["b_wvf_fin_std"],
+                "kk": D["b_kk_marron"], "kkaz": D["b_kk_azul0"]}
     C = {}
     for an, a in avisos.items():
         for n_ in ((3, 6) if tf == "M" else (6, 13)):
             ra = recent(a, n_)
             for gn, gg in gatillos.items():
-                if an == "wvf" and gn == "wvf_fin":
+                if (an == "wvf" and gn == "wvf_fin") or (an == "kk" and gn == "kkaz"):
                     continue
                 C[f"cb_{an}{n_}+{gn}"] = ra & gg
-    tops = {"wvft": D["_wvft"], "rsi70": r > 70, "wt53": wt2 >= 53, "div": D["s_wt_div"]}
+    tops = {"wvft": D["_wvft"], "rsi70": r > 70, "wt53": wt2 >= 53, "div": D["s_wt_div"],
+            "kkdist": (az < 0) & (ver > 0)}
     trig_s = {"st": D["s_st_10_3"], "ut": D["s_ut_2_10"], "macd": D["s_macd_12"], "ash": D["s_ash"],
-              "ma10": D["s_ma10"], "sqz": D["s_sqz_giro_std"], "choch": D["s_choch"], "pierde": D["s_pierde"]}
+              "ma10": D["s_ma10"], "sqz": D["s_sqz_giro_std"], "choch": D["s_choch"], "pierde": D["s_pierde"],
+              "kk": D["s_kk_marron"]}
     for an, a in tops.items():
         n_ = 3 if tf == "M" else 8
         ra = recent(a, n_)
@@ -692,7 +744,7 @@ def run():
         log(f"✅ {path}: {len(E)} filas · {os.path.getsize(path) / 1e6:.1f} MB")
     dump(M, EV_M)
     top_w = set(list(res.get("W", {}).get("compras", {}))[:25] + list(res.get("W", {}).get("ventas", {}))[:10])
-    top_w |= {c for c in W.columns if c.startswith("mtf_")}
+    top_w |= {c for c in W.columns if c.startswith("mtf_") or "kk" in c}
     dump(W, EV_W, top_w)
 
 
