@@ -1,0 +1,39 @@
+name: Laboratorio MF ASH
+
+# Indicador MF+ASH de Javier (Money Flow Heikin Ashi + ASH) en semanal, diario y mensual, con grupos de negocio y carteras.
+on:
+  workflow_dispatch:
+    inputs:
+      rapido:
+        description: 'Rápido (muestra ~400 valores, ~15 min) = 1 · Completo (~5.500, ~1,5-2 h) = 0'
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Probar MF+ASH
+        env:
+          QUICK: ${{ github.event.inputs.rapido }}
+        run: python mfash_lab.py
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/mfash_bt.json data/mfash_ops.csv.gz 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🧪 Laboratorio MF ASH $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
