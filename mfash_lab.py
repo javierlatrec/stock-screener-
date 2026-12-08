@@ -38,6 +38,8 @@ import strategies_lab as L
 L.START = "2009-01-01"
 OUT = os.path.join("data", "mfash_bt.json")
 OPS = os.path.join("data", "mfash_ops.csv.gz")
+EVS = os.path.join("data", "mfash_ev.csv.gz")
+DIARIO = os.environ.get("DIARIO") == "1"
 H = {"M": 24, "W": 104, "D": 504}
 MA = {"M": 10, "W": 40, "D": 200}
 WATCH = sorted(set(IL.WATCH) | {"HIMS", "DUOL", "AMD", "CVNA", "PLTR", "APP", "RKLB", "ASTS", "HOOD", "SMCI",
@@ -115,9 +117,59 @@ def indicator(g, htf_ok=None):
     grun = verde.astype(int).groupby((~verde).cumsum()).cumsum()
     sal = (IL.cross_dn(mf, pd.Series(0.0, index=g.index)) & (grun.shift() >= P["red_len"]) & ~a_verde).fillna(False)
     reent = cooldown((IL.cross_up(mf, pd.Series(0.0, index=g.index)) & a_verde & ~base & ~ent).fillna(False), P["cool"])
+    # SALIDA ESPEJO: lo contrario de la entrada — tras etapa larga en verde, MF se debilita (verde bajando) o pasa a
+    # rojo, y el ASH gira a rojo (osos cruzan) o pasa a rojo fuerte, en 8 velas; y el MF no está verde subiendo
+    grn_share = verde.astype(float).rolling(P["red_len"]).sum() / P["red_len"] * 100
+    was_grn = grn_share.shift(1) >= P["red_pct"]
+    falling = mf < mf.shift(P["rise"])
+    debil = verde & falling
+    base_v = rmax(was_grn.fillna(False), P["win"])
+    a_rojo = a < 0
+    a_rojo_f = a_rojo & (a < a.shift()) & (a <= -P["fmin"])
+    a_gira_ab = (IL.cross_dn(a, pd.Series(0.0, index=g.index)) | (a_rojo_f & ~a_rojo_f.shift(1, fill_value=False))).fillna(False)
+    mf_ko = base_v & (debil | neg)
+    esp = (((a_gira_ab & rmax(mf_ko, P["win"])) | (mf_ko & ~mf_ko.shift(1, fill_value=False) & rmax(a_gira_ab, P["win"]) & a_rojo))
+           & ~(verde & ~falling)).fillna(False)
+    # SALIDA POR DIVERGENCIA BAJISTA (WaveTrend o RSI) en las últimas 26 velas + confirmación
+    dv = rmax(bear_div(wavetrend(g), g["h"], 0) | bear_div(rsi(g["c"]), g["h"], 50), P["red_len"])
+    z0 = pd.Series(0.0, index=g.index)
+    div_ash = (dv & a_gira_ab).fillna(False)
+    div_mf = (dv & IL.cross_dn(mf, z0)).fillna(False)
+    div_wk = (dv & debil & a_rojo).fillna(False)
     return dict(mf=mf, rojo=rojo, rec=rec, verde=verde, ash=a, ent=ent, plus=ent & verde, sal=sal, reent=reent,
+                esp=esp, esp_plus=esp & neg, div_ash=div_ash, div_mf=div_mf, div_debil=div_wk,
                 mf0=IL.cross_dn(mf, pd.Series(0.0, index=g.index)).fillna(False),
                 rojo_in=(rojo & ~rojo.shift(1, fill_value=False)))
+
+
+def bear_div(osc, high, techo):
+    """Divergencia bajista: máximo de precio más alto con el oscilador más bajo (pivote 2-2, se conoce 2 velas después)."""
+    o, hh = osc.values, high.values
+    out = np.zeros(len(o), bool)
+    po = ph = np.nan
+    for p in range(2, len(o) - 2):
+        w = o[p - 2:p + 3]
+        if np.isnan(w).any() or o[p] < w.max():
+            continue
+        if not np.isnan(po) and o[p] < po and hh[p] > ph and o[p] > techo:
+            out[p + 2] = True
+        po, ph = o[p], hh[p]
+    return pd.Series(out, index=osc.index)
+
+
+def wavetrend(g, ch=9, avg=12):
+    hlc = (g["h"] + g["l"] + g["c"]) / 3
+    e = lambda x, n: x.ewm(span=n, adjust=False).mean()
+    esa = e(hlc, ch)
+    de = e((hlc - esa).abs(), ch)
+    return e((hlc - esa) / (0.015 * de.replace(0, np.nan)), avg).fillna(0)
+
+
+def rsi(c, n=14):
+    d = c.diff()
+    up = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return 100 - 100 / (1 + up / dn.replace(0, np.nan))
 
 
 def weekly_ok_on_daily(gw, gd):
@@ -150,7 +202,8 @@ def simulate(t, tf, g, I, extra_exits, rows):
     n = len(c)
     k = {"M": 1, "W": 4.35, "D": 21}[tf]
     hi3 = g["h"].rolling(int(36 * k), min_periods=int(12 * k)).max().values
-    exits = {"x_sal": I["sal"].values, "x_mf0": I["mf0"].values, "x_rojo": I["rojo_in"].values,
+    exits = {"x_div_ash": I["div_ash"].values, "x_div_mf": I["div_mf"].values, "x_div_debil": I["div_debil"].values,
+             "x_esp": I["esp"].values, "x_esp_plus": I["esp_plus"].values, "x_sal": I["sal"].values, "x_mf0": I["mf0"].values, "x_rojo": I["rojo_in"].values,
              "x_ma": IL.cross_dn(g["c"], g["c"].rolling(MA[tf]).mean()).fillna(False).values}
     exits.update(extra_exits)
     nxt = {x: next_true(f) for x, f in exits.items()}
@@ -172,7 +225,7 @@ def simulate(t, tf, g, I, extra_exits, rows):
         acum.append(tr)
     xnames = list(exits) + ["hold24"]
     if tf == "D":                                            # diario: menos combinaciones (memoria)
-        xnames = ["x_sal", "x_mf0", "x_ma", "hold24"]
+        xnames = ["x_esp", "x_sal", "x_ma", "hold24"]
         E = {k_: v_ for k_, v_ in E.items() if k_ in ("ENT", "ENT_PLUS", "REENT", "AZAR")}
         acum = []
 
@@ -199,6 +252,9 @@ def simulate(t, tf, g, I, extra_exits, rows):
                 for st in (False, True):
                     j = exit_idx(i, xn, lowbase[i] if st else None)
                     rec(en, i, xn + ("+stop" if st else ""), j, c[j] / c[i] - 1)
+            if "x_esp" in exits:                                   # mitad en SALIDA espejo, mitad en SALIDA espejo+
+                j1, j2 = exit_idx(i, "x_esp", None), exit_idx(i, "x_esp_plus", None)
+                rec(en, i, "x_mitad", max(j1, j2), 0.5 * (c[j1] / c[i] - 1) + 0.5 * (c[j2] / c[i] - 1))
     for tr in acum:
         i0 = tr[0]
         if i0 + 2 >= n or c[i0] < 1:
@@ -211,7 +267,7 @@ def simulate(t, tf, g, I, extra_exits, rows):
                 rec("ACUM", i0, xn + ("+stop" if st else ""), j, r)
 
 
-def per_ticker(t, df, rows, starts):
+def per_ticker(t, df, rows, starts, events):
     gd = pd.DataFrame({"o": df["Open"], "h": df["High"], "l": df["Low"], "c": df["Close"], "v": df["Volume"]})
     if (gd["c"] * gd["v"]).rolling(20).mean().iloc[-500:].median() < 1e6:
         return
@@ -219,7 +275,7 @@ def per_ticker(t, df, rows, starts):
     if len(gw) < 156:
         return
     Iw = indicator(gw)
-    Id = indicator(gd, weekly_ok_on_daily(gw, gd)) if len(gd) > 750 else None
+    Id = indicator(gd, weekly_ok_on_daily(gw, gd)) if (len(gd) > 750 and DIARIO) else None
     # SALIDA? diaria llevada a la vela semanal en la que ocurre
     xsd = np.zeros(len(gw), bool)
     if Id is not None:
@@ -230,8 +286,18 @@ def per_ticker(t, df, rows, starts):
     simulate(t, "W", gw, Iw, {"x_salD": xsd}, rows)
     if Id is not None:
         simulate(t, "D", gd, Id, {}, rows)
-    if len(gm) >= 72:
+    if len(gm) >= 72 and DIARIO:
         simulate(t, "M", gm, indicator(gm), {}, rows)
+    # eventos semanales (para combinar con la bola de nieve y el pánico del mercado)
+    ent = Iw["ent"].values
+    prev = pd.Series(ent).astype(float).shift().rolling(52, min_periods=1).max().fillna(0).values > 0
+    ma40 = gw["c"].rolling(40).mean()
+    evs = {"ENT": ent, "ENT_PRIMERA": ent & ~prev, "ENT_PLUS": Iw["plus"].values, "REENT": Iw["reent"].values,
+           "SAL_ESP": Iw["esp"].values, "SAL_ESP_PLUS": Iw["esp_plus"].values, "SAL": Iw["sal"].values,
+           "DIV_ASH": Iw["div_ash"].values, "DIV_MF": Iw["div_mf"].values, "MA40_DN": IL.cross_dn(gw["c"], ma40).fillna(False).values, "MA40_UP": IL.cross_up(gw["c"], ma40).fillna(False).values}
+    for k_, f in evs.items():
+        for i in np.where(f)[0]:
+            events.append((t, gw.index[i], k_, round(float(gw["c"].iloc[i]), 4)))
     if t in WATCH:
         for k in ("ent", "plus", "reent", "sal"):
             for d in gw.index[Iw[k].values]:
@@ -312,7 +378,7 @@ def summarize(T):
             p = cartera(zz, slots)
             if p:
                 port[f"W|{en}|{xn}|{gr}"] = p
-    for tf in ("W", "D", "M"):
+    for tf in ("W",):
         for gr in ("TODO", "CAL", "MEJORA"):
             log(f"\n════ {tf} · grupo {gr} — mejores entrada→salida (rentab. anual mientras invertido) ════")
             ks = sorted([k for k in res if k.startswith(tf + "|") and k.endswith("|" + gr) and "|AZAR|" not in k],
@@ -345,13 +411,13 @@ def run():
         tick = sorted(set(tick) | set(WATCH))
         log(f"Acciones: {len(tick)}")
         batches = [tick[i:i + 80] for i in range(0, len(tick), 80)]
-    rows, starts, parts = [], [], []
+    rows, starts, parts, events = [], [], [], []
     t0 = time.time()
     for bi, b in enumerate(batches):
         px = IL.fake_prices() if b is None else L.load_prices(b)
         for t, df in px.items():
             try:
-                per_ticker(t, df, rows, starts)
+                per_ticker(t, df, rows, starts, events)
             except Exception as e:
                 log(f"   ⚠️ {t}: {str(e)[:120]}")
         if rows:
@@ -369,6 +435,9 @@ def run():
     os.makedirs("data", exist_ok=True)
     T[T.tf == "W"].drop(columns=["abierta"]).to_csv(OPS, index=False, compression="gzip")
     log(f"✅ {OPS} (solo semanal): {len(T)} filas en total · {os.path.getsize(OPS) / 1e6:.1f} MB · grupos {T.groupby('grupo').size().to_dict()}")
+    Ev = pd.DataFrame(events, columns=["ticker", "date", "ev", "close"])
+    Ev.to_csv(EVS, index=False, compression="gzip")
+    log(f"✅ {EVS}: {len(Ev)} eventos · {Ev.groupby('ev').size().to_dict()}")
     res, port = summarize(T)
     S = pd.DataFrame(starts, columns=["t", "tf", "k", "d", "precio"])
     log("\n════ Señales semanales en las vigiladas ════")

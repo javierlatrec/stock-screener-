@@ -1,4 +1,4 @@
-name: Laboratorio MF ASH
+name: Laboratorio MF ASH 2
 
 # Indicador MF+ASH de Javier (Money Flow Heikin Ashi + ASH) en semanal, diario y mensual, con grupos de negocio y carteras.
 on:
@@ -33,7 +33,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add data/mfash_bt.json data/mfash_ops.csv.gz 2>/dev/null || true
-          git diff --staged --quiet || git commit -m "🧪 Laboratorio MF ASH $(date +'%Y-%m-%d')"
+          git add data/mfash_bt.json data/mfash_ops.csv.gz data/mfash_ev.csv.gz 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🧪 Laboratorio MF ASH 2 $(date +'%Y-%m-%d')"
           git pull --rebase -X theirs origin main || true
           git push
