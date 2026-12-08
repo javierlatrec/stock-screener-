@@ -226,6 +226,43 @@ def directivos():
     return out
 
 
+TRAD = os.path.join("data", "traducciones.json.gz")
+
+
+def traducir(textos):
+    """Descripciones al español (Google Translate gratis), con caché para no repetir cada semana."""
+    import gzip
+    import hashlib
+    try:
+        cache = json.load(gzip.open(TRAD, "rt", encoding="utf-8"))
+    except Exception:
+        cache = {}
+    key = lambda t: hashlib.md5(t.encode()).hexdigest()[:16]
+    falta = list({key(t): t for t in textos if t and key(t) not in cache}.items())
+
+    def uno(kt):
+        k, t = kt
+        try:
+            import requests
+            j = requests.get("https://translate.googleapis.com/translate_a/single",
+                             params={"client": "gtx", "sl": "en", "tl": "es", "dt": "t", "q": t}, timeout=20).json()
+            return k, "".join(seg[0] for seg in j[0] if seg and seg[0])
+        except Exception:
+            return k, None
+    t0 = time.time()
+    with ThreadPoolExecutor(6) as ex:
+        for k, es in ex.map(uno, falta):
+            if es:
+                cache[k] = es
+    log(f"Traducciones nuevas: {len(falta)} en {time.time() - t0:.0f}s (caché {len(cache)})")
+    try:
+        with gzip.open(TRAD, "wt", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception:
+        pass
+    return lambda t: cache.get(key(t)) if t else None
+
+
 def detalles(empresas, PR, INS):
     """Un archivo pequeño por acción (docs/app/f/TICKER.json): descripción, 8 trimestres y directivos."""
     d = os.path.join("docs", "app", "f")
@@ -235,12 +272,16 @@ def detalles(empresas, PR, INS):
         q = pd.read_csv("data/rk_fund.csv.gz", usecols=["ticker", "end", "filed", "rev", "ni", "ocf", "gp"])
         q = q[pd.to_datetime(q["filed"]) <= pd.Timestamp.today()].sort_values("end").groupby("ticker").tail(8)
         q = {t: g for t, g in q.groupby("ticker")}
+    sumario = lambda t: PR.loc[t]["summary"][:900] if t in PR.index and isinstance(PR.loc[t].get("summary"), str) else None
+    es = traducir([sumario(e["t"]) for e in empresas])
     n = 0
     for e in empresas:
         t = e["t"]
         x = {}
-        if t in PR.index and isinstance(PR.loc[t].get("summary"), str):
-            x["s"] = PR.loc[t]["summary"][:900]
+        if sumario(t):
+            x["s"] = es(sumario(t)) or sumario(t)
+            if es(sumario(t)):
+                x["es"] = 1
             if isinstance(PR.loc[t].get("website"), str):
                 x["web"] = PR.loc[t]["website"]
         if isinstance(q, dict) and t in q:

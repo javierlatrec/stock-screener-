@@ -73,7 +73,7 @@ h2 .lnk{margin-left:auto;font-size:14px;font-weight:500;color:var(--act);backgro
 .chg{font-size:13px;font-weight:500}
 .empty{padding:18px 14px;color:var(--ink2);font-size:14px}
 .sm{display:inline-flex;border-radius:6px;overflow:hidden;flex:none;font-size:11px;font-weight:600;line-height:1}
-.sm i{font-style:normal;width:22px;text-align:center;padding:4px 0;color:#fff;background:var(--s-n)}
+.sm i{font-style:normal;min-width:30px;padding-left:4px!important;padding-right:4px!important;text-align:center;padding:4px 0;color:#fff;background:var(--s-n)}
 .sm i.sv{background:var(--s-v)}.sm i.sr{background:var(--s-r)}.sm i.sx{background:var(--s-x)}
 .sm i.se{box-shadow:inset 0 0 0 2px var(--ink)}
 .nota{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 6px;border-radius:6px;font-size:12px;font-weight:600;background:var(--sf2);color:var(--ink2)}
@@ -152,13 +152,27 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .sheet{transform:none}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:12px 0 0}
 .legend span{display:inline-flex;gap:5px;align-items:center}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.top-act{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.top-act .btn{height:36px;font-size:13.5px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.tl{background:var(--sf);border-radius:12px;padding:8px 10px;min-width:0}
+.tl>span{display:block;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl b{display:block;font-size:14.5px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl small{display:block;font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmain,.fmore{display:block}
 @media (min-width:860px){
   body{padding-bottom:30px;padding-left:240px}.tabs{display:none}.menu-btn{display:none}
   .drawer{transform:none;width:240px;z-index:9}.dscrim{display:none}.bar .brand{display:none}
   .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-  .sheet{left:50%;right:auto;top:4vh;bottom:4vh;width:760px;max-height:none;border-radius:18px;transform:translate(-50%,0) scale(.98);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+  .sheet{left:50%;right:auto;top:3vh;bottom:3vh;width:min(1320px,95vw);padding:14px 22px 22px;max-height:none;border-radius:18px;transform:translate(-50%,0) scale(.98);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
   body.open .sheet{transform:translate(-50%,0);opacity:1;pointer-events:auto}.grab{display:none}
   .fgrid{grid-template-columns:repeat(3,1fr)}
+  .tiles{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .fmain{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
+  .fmain .chart{height:400px;margin:0}
+  .fmain #det .box:first-child{margin-top:0}
+  .fmore{columns:3 300px;column-gap:14px}.fmore .box{break-inside:avoid;display:inline-block;width:100%}
+  .sheet .kv .k,.sheet .kv .v{padding:6px 0;font-size:13.5px}
 }
 @media (max-width:420px){.g2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -187,7 +201,7 @@ const P=(x,d=1)=>x==null||isNaN(x)?'—':(x>0?'+':x<0?'−':'')+Math.abs(x*100).
 const PP=(x,d=1)=>x==null?'—':(x<0?'−':'')+Math.abs(x).toFixed(d).replace('.',',')+' %';
 const C=x=>x==null?'':x>0?'pos':x<0?'neg':'';
 const NUM=(x,d)=>x==null||isNaN(x)?'—':Number(x).toLocaleString('es-ES',{minimumFractionDigits:d??(Math.abs(x)<1000?2:0),maximumFractionDigits:d??(Math.abs(x)<1000?2:0)});
-const MC=x=>x==null?'—':x>=1000?NUM(x/1000,1)+' bill.':x>=1?NUM(x,1)+' mil M':NUM(x*1000,0)+' M';
+const MC=x=>x==null?'—':x>=1000?NUM(x/1000,2)+' T$':x>=1?NUM(x,1)+' B$':NUM(x*1000,0)+' M$';
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 let D=null,I=null,BY={},view='hoy',SUB={mercados:'activos',senales:'W',sanas:true};
 const F0={txt:'',preset:'sanas',sector:'',industria:'',mk:'',nota:'',per:'',eve:'',sh:'',mc:'',rg:'',pm:'',an:'',ws:'',ms:'',sort:'nota',dir:1,cols:'resumen',n:50};
@@ -200,8 +214,8 @@ function spark(v){ if(!v||v.length<2) return ''; const w=64,h=22;
   return `<svg class="sp" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${v[v.length-1]>=v[0]?'var(--pos)':'var(--neg)'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`; }
 const FASE={V:'onda verde',R:'recuperando',X:'onda roja'};
 function cell(s,l){ if(!s) return `<i title="sin datos">${l}</i>`; const c=s.f==='V'?'sv':s.f==='R'?'sr':'sx';
-  return `<i class="${c}${s.nueva?' se':''}" title="${l==='S'?'Semanal':'Mensual'}: ${FASE[s.f]}${s.nueva?', ENTRADA reciente':''}">${l}</i>`; }
-const sm=x=>`<span class="sm">${cell(x.W,'S')}${cell(x.M,'M')}</span>`;
+  return `<i class="${c}${s.nueva?' se':''}" title="${l==='Sem'?'Semanal':'Mensual'}: ${FASE[s.f]}${s.nueva?', ENTRADA reciente':''}">${l}</i>`; }
+const sm=x=>`<span class="sm">${cell(x.W,'Sem')}${cell(x.M,'Mes')}</span>`;
 const notaB=x=>x.q?`<span class="nota ${x.q.nota>=65?'h':x.q.nota>=45?'m':''}" title="Salud del negocio (0-100)${x.q.aprox?', aproximada':''}">${x.q.nota}</span>`:'';
 function rec(a){ if(!a||!a.m) return null; const m=a.m; return m<1.5?['Compra fuerte','pos']:m<2.5?['Compra','pos']:m<3.5?['Mantener','amb']:m<4.5?['Venta','neg']:['Venta fuerte','neg']; }
 const anTxt=x=>{const r=rec(x.an); return r?`<span class="an ${r[1]}">${r[0]}${x.an.up!=null?' · objetivo '+P(x.an.up,0):''}</span>`:'';};
@@ -212,7 +226,7 @@ function row(x,o={}){
   const right=o.right??`<div class="r">${NUM(x.p)}<div class="chg ${C(x[o.chg||'w'])}">${P(x[o.chg||'w'])}</div></div>`;
   return `<div class="it" data-t="${esc(x.t)}" role="button" tabindex="0"><div class="l1">${o.star?starB(x.t):''}${sm(x)}<div style="min-width:0"><div class="tk">${esc(o.title||x.t)}</div><div class="nm">${esc(o.sub??x.n)}</div></div></div>${right}
     ${o.l2!==false?`<div class="l2">${notaB(x)}${anTxt(x)}${o.extra||''}</div>`:''}</div>`; }
-const legend=()=>`<div class="legend"><span><span class="sm"><i class="sv">S</i><i class="sr">M</i></span> Tu MF+ASH semanal y mensual:</span><span><i style="background:var(--s-v)"></i>verde</span><span><i style="background:var(--s-r)"></i>recuperando</span><span><i style="background:var(--s-x)"></i>roja</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>ENTRADA reciente</span></div>`;
+const legend=()=>`<div class="legend"><span>Tu indicador MF+ASH: <span class="sm"><i class="sv">Sem</i></span> semanal y <span class="sm"><i class="sr">Mes</i></span> mensual, el color es el estado de la onda:</span><span><i style="background:var(--s-v)"></i>verde</span><span><i style="background:var(--s-r)"></i>recuperando</span><span><i style="background:var(--s-x)"></i>roja</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>ENTRADA reciente</span></div>`;
 const findM=t=>D.mercados.flatMap(g=>g.items).find(x=>x.t===t);
 function fmtDate(s){ if(!s) return ''; const d=new Date(String(s).replace(' ','T')); if(isNaN(d)) return String(s);
   return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})+(String(s).length>10&&String(s).slice(11,16)!=='00:00'?' '+String(s).slice(11,16):''); }
@@ -311,7 +325,7 @@ const COL={
   dy:{l:'Dividendo',g:x=>x.f?.dy,f:v=>PP(v,1),c:v=>v>=3?'g':''}, dy5:{l:'Div. media 5 a',g:x=>x.f?.dy5,f:v=>PP(v,1)}, pay:{l:'Payout',g:x=>x.f?.pay,f:v=>PP(v,0),c:v=>v>90?'b':v<60?'g':'w',asc:true},
   insn:{l:'Directivos 90 d',g:x=>x.ins?(x.ins.bv-x.ins.sv)/1e6:null,f:v=>(v>0?'+':v<0?'−':'')+NUM(Math.abs(v),1)+' M$',c:v=>v>0?'g':v<-5?'b':''},
   entS:{l:'ENTRADA sem.',g:x=>x.W?.e,f:v=>v===0?'esta sem.':'hace '+v+' sem',asc:true}, entM:{l:'ENTRADA mens.',g:x=>x.M?.e,f:v=>v===0?'este mes':'hace '+v+' m',asc:true}};
-const FIELDS=[["sector","Sector","sel"],["industria","Industria","sel"],["mk","Mercado","sel"],["nota","Salud mínima (0-100)","num"],["per","PER máximo","num"],["eve","EV/EBITDA máximo","num"],["sh","Corto mínimo (%)","num"],["mc","Capitalización mínima (mil M$)","num"],["rg","Ventas a/a mínimo (%)","num"],["pm","Margen neto mínimo (%)","num"],["an","Analistas","sel"],["ws","Indicador semanal","sel"],["ms","Indicador mensual","sel"]];
+const FIELDS=[["sector","Sector","sel"],["industria","Industria","sel"],["mk","Mercado","sel"],["nota","Salud mínima (0-100)","num"],["per","PER máximo","num"],["eve","EV/EBITDA máximo","num"],["sh","Corto mínimo (%)","num"],["mc","Capitalización mínima (B$ = miles de millones)","num"],["rg","Ventas a/a mínimo (%)","num"],["pm","Margen neto mínimo (%)","num"],["an","Analistas","sel"],["ws","Indicador semanal","sel"],["ms","Indicador mensual","sel"]];
 const SELTXT={V:'verde',R:'recuperando',X:'roja',E:'ENTRADA',compra:'compra',fuerte:'compra fuerte',venta:'venta'};
 const nF=()=>FIELDS.filter(([k])=>Q[k]!=='').length;
 function filtered(){
@@ -425,25 +439,47 @@ function ficha(t){
   const q=x.q,f=x.f||{},r=rec(x.an),cv=k=>{const v=COL[k].g(x);return v==null?null:COL[k].f(v,x)},cc=k=>{const v=COL[k].g(x);return v!=null&&COL[k].c?({g:'pos',b:'neg',w:'amb'})[COL[k].c(v)]||'':''};
   const barQ=(l,v,a,b)=>v==null?'':`<div class="bar2"><span>${l}</span><div class="tr"><i style="width:${Math.max(4,Math.min(100,(v-a)/(b-a)*100))}%;${v<0?'background:var(--neg)':''}"></i></div><b>${P(v,0)}</b></div>`;
   const held=(ls('radarPos')||[]).some(p=>p.t===x.t);
+  const fase=s=>s?`<span class="${s.f==='V'?'pos':s.f==='R'?'amb':'neg'}">${FASE[s.f][0].toUpperCase()+FASE[s.f].slice(1)}</span>`:null;
+  const tl=(l,v,sub='',c='')=>v==null||v===''||v==='—'?'':`<div class="tl"><span>${l}</span><b class="${c}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const tv='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x.tv||x.t);
+  const tiles=[tl('Salud',q?q.nota+'/100':null,q?.aprox?'aproximada':'',q?(q.nota>=65?'pos':q.nota<45?'neg':'amb'):''),
+    tl('Analistas',r?`<span class="${r[1]}">${r[0]}</span>`:null,x.an?.up!=null?'objetivo '+P(x.an.up,0):''),
+    tl('Capitalización',f.mc?MC(f.mc):null),
+    tl('PER',cv('per'),f.perf?'futuro '+cv('perf'):'',cc('per')),
+    tl('EV/EBITDA',cv('eve'),'',cc('eve')),
+    tl('Ventas a/a',cv('rg'),f.eg!=null?'BPA '+cv('eg'):'',cc('rg')),
+    tl('Margen neto',cv('pm'),f.om!=null?'operativo '+cv('om'):'',cc('pm')),
+    tl('Deuda/patrim.',cv('de'),'',cc('de')),
+    tl('En corto',cv('sh'),f.dtc!=null?cv('dtc')+' días para cubrir':'',cc('sh')),
+    tl('Directivos 90 d',x.ins?`<span class="${x.ins.b>0?'pos':x.ins.s>0?'neg':''}">${x.ins.b} compras</span>`:null,x.ins?x.ins.s+' ventas':''),
+    tl('Desde máx. 52 s',x.h52==null?null:P(x.h52,0),x.l52!=null?'desde mín. '+P(x.l52,0):'',x.h52>-.1?'pos':x.h52<-.4?'neg':''),
+    tl('Media 40 sem.',x.dm==null?null:(x.ma?'Encima':'Debajo'),x.dm!=null?P(x.dm):'',x.ma?'pos':'neg'),
+    tl('Indicador sem.',fase(x.W),x.W?.e!=null&&x.W.e<=8?(x.W.e?'ENTRADA hace '+x.W.e+' sem':'ENTRADA esta semana'):''),
+    tl('Indicador mes',fase(x.M),x.M?.e!=null&&x.M.e<=6?(x.M.e?'ENTRADA hace '+x.M.e+' m':'ENTRADA este mes'):''),
+    tl('1 año',P(x.y,0),'1 mes '+P(x.m1),C(x.y)),
+    tl(f.dy?'Dividendo':'Resultados',f.dy?cv('dy'):f.res?fmtDate(f.res):null,f.dy&&f.res?'resultados '+fmtDate(f.res):'')].join('');
   $('#sheet').innerHTML=`<div class="grab"></div>
-   <div class="sh-top"><div style="flex:1;min-width:0"><h3>${esc(x.mk?x.t:x.n)}</h3><div class="nm" style="white-space:normal">${esc(x.mk?x.n:x.t)}${x.s?', '+esc(x.s):''}${x.i?' · '+esc(x.i):''}</div></div>${x.mk?starB(x.t):''}${closeB()}</div>
-   <div class="sh-px">${NUM(x.p)} <span class="chg ${C(x.d1)}" style="font-size:15px">${P(x.d1)} hoy</span></div>
-   <div class="seg sq" id="tf" style="margin-top:8px"><button data-i="D" aria-pressed="false">Diario</button><button data-i="W" aria-pressed="true">Semanal</button><button data-i="M" aria-pressed="false">Mensual</button></div>
+   <div class="sh-top"><div style="flex:1;min-width:0"><h3>${esc(x.mk?x.t:x.n)} <span style="font-size:20px;font-weight:600">${NUM(x.p)}</span> <span class="chg ${C(x.d1)}" style="font-size:14px;font-weight:500">${P(x.d1)} hoy</span></h3><div class="nm" style="white-space:normal">${esc(x.mk?x.n:x.t)}${x.s?', '+esc(x.s):''}${x.i?' · '+esc(x.i):''}</div></div>${x.mk?starB(x.t):''}${closeB()}</div>
+   <div class="top-act"><a class="btn" href="${tv}" target="_blank" rel="noopener">Abrir en TradingView</a>
+    ${x.mk&&D.bot?`<a class="btn sec" href="https://t.me/${D.bot}?start=seguir_${encodeURIComponent(x.t.replace(/[^A-Za-z0-9_-]/g,'-'))}" target="_blank" rel="noopener">Avisarme por Telegram</a>`:''}
+    ${x.mk?`<button class="btn sec" id="addpos">${held?'Ya en tu cartera':'Añadir a cartera'}</button>`:''}</div>
+   ${tiles?`<div class="tiles">${tiles}</div>`:''}
+   <div class="fmain"><div>
+   <div class="seg sq" id="tf"><button data-i="D" aria-pressed="false">Diario</button><button data-i="W" aria-pressed="true">Semanal</button><button data-i="M" aria-pressed="false">Mensual</button></div>
    <div class="chart" id="chart"></div>
    <div class="box"><h4>Tu indicador</h4><div class="kv">${ind(x.W,'Semanal',['semana','sem'])}${ind(x.M,'Mensual',['mes','meses'])}${kv('Media de 40 semanas',x.dm==null?null:(x.ma?'Por encima':'Por debajo')+' ('+P(x.dm)+')',x.ma?'pos':'neg')}</div></div>
-   <div id="det"></div>
+   </div><div id="det"></div></div>
+   <div class="fmore">
    ${secBox(x)}
    ${q?`<div class="box"><h4>Salud del negocio <span class="nota ${q.nota>=65?'h':q.nota>=45?'m':''}">${q.nota}/100</span>${q.aprox?'<span class="mut" style="font-weight:400;font-size:13px">aproximada</span>':''}</h4><div class="bars">
      ${barQ('Ventas',q.v,-.1,.5)}${barQ('Margen neto',q.nm,-.2,.35)}${barQ('Flujo de caja',q.fc,-.2,.35)}${barQ('Margen bruto',q.gm,0,1)}
      ${q.dil!=null?`<div class="bar2"><span>Dilución</span><div class="tr"><i style="width:${Math.max(4,Math.min(100,q.dil/.15*100))}%;background:${q.dil>.05?'var(--neg)':'var(--ink3)'}"></i></div><b>${P(q.dil)}</b></div>`:''}</div></div>`:''}
    ${r||x.an?.obj?`<div class="box"><h4>Analistas</h4><div class="kv">${r?kv('Recomendación media',`<span class="${r[1]}">${r[0]}</span> (${x.an.n} analistas)`):''}${x.an?.obj?kv('Precio objetivo medio',NUM(x.an.obj)+' ('+P(x.an.up,0)+')',C(x.an.up)):''}</div></div>`:''}
-   ${Object.keys(f).length?`<div class="box"><h4>Fundamentales</h4><div class="g2"><div class="kv">${kv('Capitalización',f.mc?MC(f.mc)+' $':null)}${kv('PER',cv('per'),cc('per'))}${kv('PER futuro',cv('perf'),cc('perf'))}${kv('Precio/ventas',cv('ps'),cc('ps'))}${kv('EV/EBITDA',cv('eve'),cc('eve'))}${kv('Rentabilidad FCF',cv('fcfy'),cc('fcfy'))}${kv('Dividendo',f.dy?cv('dy')+(f.pay!=null?' (payout '+PP(f.pay,0)+')':''):null,cc('dy'))}${kv('Beta',cv('beta'))}</div>
+   ${Object.keys(f).length?`<div class="box"><h4>Fundamentales</h4><div class="g2"><div class="kv">${kv('Capitalización',f.mc?MC(f.mc):null)}${kv('PER',cv('per'),cc('per'))}${kv('PER futuro',cv('perf'),cc('perf'))}${kv('Precio/ventas',cv('ps'),cc('ps'))}${kv('EV/EBITDA',cv('eve'),cc('eve'))}${kv('Rentabilidad FCF',cv('fcfy'),cc('fcfy'))}${kv('Dividendo',f.dy?cv('dy')+(f.pay!=null?' (payout '+PP(f.pay,0)+')':''):null,cc('dy'))}${kv('Beta',cv('beta'))}</div>
      <div class="kv">${kv('Ventas a/a',cv('rg'),cc('rg'))}${kv('BPA a/a',cv('eg'),cc('eg'))}${kv('Margen operativo',cv('om'),cc('om'))}${kv('Margen neto',cv('pm'),cc('pm'))}${kv('ROE',cv('roe'),cc('roe'))}${kv('Deuda/patrimonio',cv('de'),cc('de'))}${kv('Liquidez corriente',cv('cr'),cc('cr'))}</div></div></div>
    <div class="box"><h4>Corto y propiedad</h4><div class="kv">${kv('Acciones en corto',cv('sh'),cc('sh'))}${kv('Días para cubrir',cv('dtc'),cc('dtc'))}${kv('Cambio del corto en el mes',cv('shc'),cc('shc'))}${kv('Instituciones',cv('inst'))}${kv('Directivos',cv('ins'),cc('ins'))}${kv('Próximos resultados',f.res?fmtDate(f.res):null)}${kv('País',f.pais)}</div></div>`:''}
    <div class="box"><h4>Rendimiento</h4><div class="kv">${kv('Semana',P(x.w),C(x.w))}${kv('1 mes',P(x.m1),C(x.m1))}${kv('1 año',P(x.y,0),C(x.y))}${kv('Desde el máximo de 52 semanas',x.h52==null?null:P(x.h52,0),x.h52>-.1?'pos':x.h52<-.4?'neg':'')}${kv('Desde el mínimo de 52 semanas',x.l52==null?null:P(x.l52,0))}${kv('Negociado al día',x.liq?NUM(x.liq,1)+' M$':null)}</div></div>
-   ${x.mk?`<button class="btn ${held?'sec':''}" style="width:100%;margin-top:14px" id="addpos">${held?'Ya está en tu cartera':'Añadir a mi cartera'}</button>`:''}
-   ${x.mk&&D.bot?`<a class="btn sec" style="display:grid;place-items:center;width:100%;margin-top:8px" href="https://t.me/${D.bot}?start=seguir_${encodeURIComponent(x.t.replace(/[^A-Za-z0-9_-]/g,'-'))}" target="_blank" rel="noopener">Avisarme por Telegram</a>`:''}
-   <a class="btn" style="display:grid;place-items:center;width:100%;margin-top:8px" href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(x.tv||x.t)}">Abrir en la app de TradingView</a>`;
+   </div>`;
   openSheet(); chart(x.tv||x.t,'W'); if(x.mk) detalle(x);
   $$('#tf button').forEach(b=>b.onclick=()=>{$$('#tf button').forEach(o=>o.setAttribute('aria-pressed',o===b));chart(x.tv||x.t,b.dataset.i)});
   bindStars($('#sheet'));
@@ -465,6 +501,7 @@ async function detalle(x){
   if(!d){ try{ d=await (await fetch('f/'+encodeURIComponent(x.t.replace(/\//g,'_'))+'.json')).json(); }catch(e){ d={}; } DET[x.t]=d; }
   if(!$('#det')) return;
   let h='';
+  if(d.s&&!d.es&&!d.tr){ try{ const j=await (await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q='+encodeURIComponent(d.s))).json(); d.s=j[0].map(z=>z[0]).join(''); }catch(e){} d.tr=1; if(!$('#det')) return; }
   if(d.s) h+=`<div class="box"><h4>Qué hace</h4><p style="font-size:14px;color:var(--ink2);padding-bottom:12px;line-height:1.55">${esc(d.s.length>420?d.s.slice(0,420).replace(/\s\S*$/,'')+'…':d.s)}${d.web?` <a href="${esc(d.web)}" target="_blank" rel="noopener">Web</a>`:''}</p></div>`;
   if(d.q&&d.q.length>=3) h+=`<div class="box"><h4>Evolución del negocio <span class="mut" style="font-weight:400;font-size:13px">últimos trimestres, M$</span></h4>${qChart(d.q)}</div>`;
   if(d.ins&&d.ins.length) h+=`<div class="box"><h4>Directivos, últimos 90 días ${x.ins?`<span class="mut" style="font-weight:400;font-size:13px">${x.ins.b} compras, ${x.ins.s} ventas</span>`:''}</h4><div class="kv">${d.ins.map(o=>`<div><span class="k">${esc(o.q)}${o.c?' · '+esc(o.c):''}<br><span class="mut" style="font-size:12.5px">${esc(fmtDate(o.d))} a ${NUM(o.p)}</span></span><b class="v ${o.t==='Compra'?'pos':'neg'}">${o.t} ${NUM(o.v/1e6,2)} M$</b></div>`).join('')}</div></div>`;
