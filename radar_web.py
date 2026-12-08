@@ -28,7 +28,7 @@ import strategies_lab as L
 
 OUT = os.path.join("docs", "app", "data.json")
 STATE = os.path.join("docs", "data", "cartera_estado.json")
-N, BUF = 8, 24
+N, BUF = 6, 18
 REVIEW_MONTHS = (1, 4, 7, 10)
 MERCADOS = [
     ("Índices", [("^GSPC", "S&P 500", "SP:SPX"), ("^NDX", "Nasdaq 100", "NASDAQ:NDX"), ("^DJI", "Dow Jones", "DJ:DJI"),
@@ -171,7 +171,8 @@ def bola(rows, qual):
         keep = [h for h in state["hold"] if pos.get(h["t"], 999) <= BUF and rows.get(h["t"], {}).get("ma10m", False)]
         salen = [h["t"] for h in state["hold"] if h not in keep]
         kt = {h["t"] for h in keep}
-        entran = [t for t in rank if t not in kt][:N - len(keep)]
+        # solo entran las que están sobre su media de 40 semanas (prueba 2015-2026: +27%/año frente a +26%, caída −40% frente a −45%)
+        entran = [t for t in rank if t not in kt and rows[t].get("ma")][:N - len(keep)]
         state["hold"] = keep + [{"t": t, "desde": str(today), "pe": rows[t]["p"]} for t in entran]
         state["revision"] = ym
         state["historial"] = (state.get("historial", []) + [{"fecha": str(today), "entran": entran, "salen": salen}])[-24:]
@@ -252,10 +253,25 @@ def run():
             obj = g_("target_mean")
             e["an"] = {"m": r(g_("rec_mean"), 2), "k": g_("rec_key"), "n": int(g_("n_analysts") or 0), "obj": r(obj),
                        "up": r(obj / x["p"] - 1, 3) if obj and x["p"] else None}
-        e["mc"] = r((g_("market_cap") or 0) / 1e9, 2) or None
-        e["per"] = r(g_("pe"), 1)
-        e["sh"] = r(g_("short_pct_float"), 3)
-        e["res"] = g_("next_earnings")
+        mc = g_("market_cap")
+        fcf = g_("fcf")
+        # fundamentales de la ficha (porcentajes en %, como en Yahoo)
+        f = {"mc": r((mc or 0) / 1e9, 2) or None, "per": r(g_("pe"), 1), "perf": r(g_("pe_fwd"), 1), "ps": r(g_("ps"), 1),
+             "eve": r(g_("ev_ebitda"), 1), "de": r(g_("debt_eq"), 0), "roe": r(g_("roe"), 1), "cr": r(g_("current_ratio"), 2),
+             "rg": r(g_("rev_growth"), 1), "eg": r(g_("eps_growth"), 1), "gm": r(g_("gross_margin"), 1), "om": r(g_("op_margin"), 1),
+             "pm": r(g_("profit_margin"), 1), "fcfy": r(fcf / mc * 100, 1) if fcf and mc else None,
+             "sh": r(g_("short_pct_float"), 1), "dtc": r(g_("days_to_cover"), 1), "shc": r((g_("short_change") or 0) * 100, 1) if g_("short_change") is not None else None,
+             "inst": r(g_("inst_pct"), 0), "ins": r(g_("insider_pct"), 1), "beta": r(g_("beta"), 2),
+             "pais": g_("country"), "mon": g_("currency"), "res": g_("next_earnings")}
+        e["f"] = {k: v for k, v in f.items() if v is not None}
+        if "q" not in e and (f["rg"] is not None or f["pm"] is not None):
+            # nota aproximada con los datos de Yahoo (empresas sin datos de la SEC: España, Europa…)
+            cl = lambda v, a, b: 0 if v is None else min(max((v - a) / (b - a), 0), 1)
+            nota = (cl(f["rg"], -5, 40) * 30 + cl(f["pm"], -15, 25) * 25 + (20 if (fcf or 0) > 0 else 0)
+                    + (10 if (f["de"] or 0) < 150 else 4) + 8)
+            e["q"] = {"nota": int(round(nota)), "v": r((f["rg"] or 0) / 100, 3) if f["rg"] is not None else None,
+                      "nm": r((f["pm"] or 0) / 100, 3) if f["pm"] is not None else None, "gm": r((f["gm"] or 0) / 100, 3) if f["gm"] is not None else None,
+                      "fc": None, "caja": None, "dil": None, "cal": False, "aprox": True}
         empresas.append(e)
     out = {"generado": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "amplitud": r(amplitud, 3),
            "mercados": mercados, "empresas": empresas, "bola": B}
