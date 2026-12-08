@@ -54,6 +54,112 @@ def money_flow(g, period=60):
     return (((g["c"] - g["o"]) / rng) * 150).fillna(0).rolling(period, min_periods=period // 2).mean() - 2.5
 
 
+def wma(x, n):
+    w = np.arange(1, n + 1, dtype=float)
+    return x.rolling(n, min_periods=n).apply(lambda a: np.dot(a, w) / w.sum(), raw=True)
+
+
+def cb_mensual(g, n1=10, n2=21, ns=3, gold=-50, buy=0, sell=60, piv=5, dmax=120, dmin=6, pob=53, cool=6):
+    """Copia del Pine 'CB Mensual' de Javier: BUY GOLD / BUY / SELL+ / SELL con cooldown."""
+    h, l, c = g["h"].values, g["l"].values, g["c"].values
+    ap = (g["h"] + g["l"] + g["c"]) / 3
+    esa = ap.ewm(span=n1, adjust=False).mean()
+    d = (ap - esa).abs().ewm(span=n1, adjust=False).mean()
+    wt1 = ((ap - esa) / (0.015 * d.replace(0, np.nan))).ewm(span=n2, adjust=False).mean()
+    wt2 = wt1.rolling(ns).mean()
+    w1, w2 = wt1.values, wt2.values
+    n = len(c)
+    out = {k: np.zeros(n, dtype=bool) for k in ("gold", "buy", "sellp", "sell")}
+    lp_wt = lp_hi = np.nan
+    lp_bar = -1
+    div_bar = -1
+    last_b = last_s = -999
+    consumed = -1
+    for i in range(1, n):
+        j = i - piv
+        if j - piv >= 0 and not np.isnan(w2[j]) and w2[j] == np.nanmax(w2[j - piv:i + 1]) and \
+                w2[j] > np.nanmax(np.r_[w2[j - piv:j], w2[j + 1:i + 1]]):
+            lp_wt, lp_hi, lp_bar = w2[j], h[j], j
+        if np.isnan(w2[i]) or np.isnan(w2[i - 1]) or np.isnan(w1[i - 1]):
+            continue
+        falling = w2[i] < w2[i - 1]
+        dist = lp_bar >= 0 and dmin <= i - lp_bar <= dmax
+        if falling and dist and not np.isnan(lp_wt) and lp_wt >= pob and w2[i] < lp_wt and h[i] > lp_hi:
+            div_bar = i
+        div_act = div_bar >= 0 and i - div_bar <= 6
+        cu = w1[i] > w2[i] and w1[i - 1] <= w2[i - 1]
+        cdn = w1[i] < w2[i] and w1[i - 1] >= w2[i - 1]
+        is_gold = cu and w2[i] <= gold and i - last_b >= cool
+        is_buy = cu and not is_gold and w2[i] <= buy and i - last_b >= cool
+        in_ob = w2[i] >= sell or w2[i - 1] >= sell
+        is_sp = cdn and in_ob and i - last_s >= cool and div_act and consumed < div_bar
+        is_s = cdn and in_ob and i - last_s >= cool and not (div_act and consumed < div_bar)
+        if is_gold or is_buy:
+            last_b = i
+        if is_sp:
+            last_s, consumed = i, div_bar
+        if is_s:
+            last_s = i
+        out["gold"][i], out["buy"][i], out["sellp"][i], out["sell"][i] = is_gold, is_buy, is_sp, is_s
+    return {k: pd.Series(v, index=g.index) for k, v in out.items()}
+
+
+def cb_semanal(g, alen=21, asm=3, mlen=60, deep=-10, look=3, wch=10, wavg=21, sp=60):
+    """Copia del Pine 'CB Semanal' (Carvana Hunter): 💎 HIGH = ASH BUY STRONG (WMA) + MFI recuperando; SELL+ WaveTrend."""
+    o, h, l, c, v = g["o"], g["h"], g["l"], g["c"], g["v"].fillna(1.0)
+    dif = c.diff()
+    bulls, bears = 0.5 * (dif.abs() + dif), 0.5 * (dif.abs() - dif)
+    sb, sr = wma(wma(bulls, alen), asm), wma(wma(bears, alen), asm)
+    adiff = (sb - sr).abs()
+    bull = adiff > sr
+    strong = bull & ~bull.shift(1, fill_value=False)
+    hlc3 = (h + l + c) / 3
+    raw = hlc3 * v
+    pos = raw.where(hlc3 > hlc3.shift(), 0).cumsum()
+    neg = raw.where(hlc3 < hlc3.shift(), 0).cumsum()
+    ratio = pos.rolling(mlen).mean().fillna(0) / neg.rolling(mlen).mean().fillna(0).clip(lower=1e-4)
+    mfi = 100 - 100 / (1 + ratio) - 50
+    hc = ((o + h + l + c) / 4).values
+    ho = np.empty(len(hc))
+    ho[0] = (o.iloc[0] + c.iloc[0]) / 2
+    for i in range(1, len(hc)):
+        ho[i] = (ho[i - 1] + hc[i - 1]) / 2
+    hh = np.maximum.reduce([h.values, ho, hc])
+    hl = np.minimum.reduce([l.values, ho, hc])
+    rng = np.where(hh - hl == 0, 1.0, hh - hl)
+    rsimfi = pd.Series((hc - ho) / rng * 250, index=g.index).rolling(mlen).mean().fillna(0)
+    m = mfi.fillna(0)
+    mf1 = ((m.rolling(21).mean().fillna(0) + m.ewm(span=9, adjust=False).mean()) / 2 + m * 2.6) / 2
+    comp = (mf1 + rsimfi + (rsimfi + mf1.ewm(span=14, adjust=False).mean()) / 2) / 3
+    final = comp.where(comp.ewm(span=5, adjust=False).mean().abs() >= 0.001, rsimfi * 1.05).fillna(0)
+    prev = final.shift(look).fillna(0)
+    rec = final > prev
+    deep_r = (final < 0) & rec & (prev < deep)
+    neg_r = (final < 0) & rec
+    ap = hlc3
+    esa = ap.ewm(span=wch, adjust=False).mean()
+    d = (ap - esa).abs().ewm(span=wch, adjust=False).mean()
+    wt1 = ((ap - esa) / (0.015 * d.replace(0, np.nan))).ewm(span=wavg, adjust=False).mean()
+    wt2 = wt1.rolling(4).mean()
+    wsp = (wt1.shift() > wt2.shift()) & (wt1 <= wt2) & (wt2 >= sp)
+    sbv, wv = strong.values, wsp.values
+    n = len(c)
+    buy, high, sell = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n, bool)
+    lb = ls = -999
+    dr, nr = deep_r.values, neg_r.values
+    for i in range(n):
+        if sbv[i] and i - lb >= 5:
+            buy[i] = True
+            lb = i
+            high[i] = dr[i] or nr[i]
+        if wv[i] and i - ls >= 8:
+            sell[i] = True
+            ls = i
+    idx = g.index
+    return {"buy": pd.Series(buy, idx), "high": pd.Series(high, idx), "sellp": pd.Series(sell, idx),
+            "ash_bull": bull, "final": final}
+
+
 def signals(g, tf):
     c, h = g["c"], g["h"]
     cu, cd, rec = IL.cross_up, IL.cross_dn, IL.recent
@@ -99,13 +205,24 @@ def signals(g, tf):
     S["cb_mfsuelo+ash_fuerte"] = low_mf & S["b_ash_fuerte"]
     S["cb_dot+ash_fuerte"] = rec(dot40, 2 * N) & S["b_ash_fuerte"]
     S["cb_mf0+ash_fuerte"] = rec(cu(mf, z), N) & S["b_ash_fuerte"]
+    # ── tus indicadores (copia exacta de los Pine)
+    cbm = cb_mensual(g)
+    cbw = cb_semanal(g)
+    S["b_cbm_gold"], S["b_cbm_buy"] = cbm["gold"], cbm["buy"]
+    S["b_cbm_gold_o_buy"] = cbm["gold"] | cbm["buy"]
+    S["b_cbw_ash_strong"], S["b_cbw_high"] = cbw["buy"], cbw["high"]
+    S["cb_cbm_gold+cbw_high"] = rec(cbm["gold"] | cbm["buy"], 2 * N) & cbw["high"]
+    S["cb_cbw_high+mfverde"] = cbw["high"] & (mf > 0)
+    X["cbm_sell"] = cbm["sell"] | cbm["sellp"]
+    X["cbm_sellplus"] = cbm["sellp"]
+    X["cbw_sellplus"] = cbw["sellp"]
     X["ash_y_mf_rojo"] = (~ash_green) & (mf < 0) & ~((~ash_green.shift(1, fill_value=True)) & (mf.shift() < 0))
     D = pd.DataFrame(S, index=g.index).fillna(False).astype(bool)
     Xd = pd.DataFrame(X, index=g.index).fillna(False).astype(bool)
     return D, Xd
 
 
-SYS_ENTRIES = ["b_ash_fuerte", "b_mf_cruza0", "cb_mf0+ash", "cb_dot+mf0", "cb_dot+ash", "cb_mf0+ash_fuerte",
+SYS_ENTRIES = ["b_cbm_gold", "b_cbm_buy", "b_cbm_gold_o_buy", "b_cbw_high", "b_cbw_ash_strong", "b_ash_fuerte", "b_mf_cruza0", "cb_mf0+ash", "cb_dot+mf0", "cb_dot+ash", "cb_mf0+ash_fuerte",
                "b_ash_rsi_9_6_sma", "b_wt_40"]
 
 
