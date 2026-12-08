@@ -148,6 +148,8 @@ def ficha(df):
         mm = mm.iloc[:-1]
     x["r12"] = r(mm.iloc[-2] / mm.iloc[-13] - 1, 4) if len(mm) >= 13 else None
     x["ma10m"] = bool(mm.iloc[-1] >= mm.iloc[-10:].mean()) if len(mm) >= 10 else None
+    hi, lo = float(df["High"].iloc[-252:].max()), float(df["Low"].iloc[-252:].min())
+    x["h52"], x["l52"] = r(px / hi - 1, 4), r(px / lo - 1, 4)
     x["dv"] = float((c * df["Volume"]).iloc[-20:].mean())
     v = gw["c"].iloc[-52:].values
     lo, hi = np.nanmin(v), np.nanmax(v)
@@ -167,6 +169,8 @@ def bola(rows, qual):
     today = date.today()
     ym = f"{today.year}-{today.month:02d}"
     entran, salen = [], []
+    if len(state["hold"]) > N:                       # si cambia el tamaño de la cartera, se quedan las mejor clasificadas
+        state["hold"] = sorted(state["hold"], key=lambda h: pos.get(h["t"], 999))[:N]
     if (not state["hold"]) or (today.month in REVIEW_MONTHS and state.get("revision") != ym):
         keep = [h for h in state["hold"] if pos.get(h["t"], 999) <= BUF and rows.get(h["t"], {}).get("ma10m", False)]
         salen = [h["t"] for h in state["hold"] if h not in keep]
@@ -184,6 +188,83 @@ def bola(rows, qual):
     return {"cartera": [{"t": h["t"], "desde": h.get("desde"), "pe": h.get("pe", h.get("precio_entrada"))} for h in state["hold"]],
             "ranking": rank[:BUF], "revision": state["revision"], "proxima": prox,
             "historial": state.get("historial", [])[-8:]}
+
+
+# ─────────────── directivos (OpenInsider, 90 días) ───────────────
+def directivos():
+    import re
+    from io import StringIO
+
+    import requests
+    base = ("http://openinsider.com/screener?s=&o=&pl=&ph=&ll=&lh=&fd=90&fdr=&td=0&tdr=&fdlyl=&fdlyh=&daysago="
+            "&{x}=1&vl=10&vh=&ocl=&och=&sic1=-1&sicl=100&sich=9999&grp=0&nfl=&nfh=&nil=&nih=&nol=&noh=&v2l=&v2h="
+            "&oc2l=&oc2h=&sortcol=0&cnt=5000&page=1")
+    money = lambda v: float(re.sub(r"[^0-9.\-]", "", str(v)) or 0)
+    out = {}
+    for x, tipo in (("xp", "Compra"), ("xs", "Venta")):
+        try:
+            html = requests.get(base.format(x=x), headers={"User-Agent": "Mozilla/5.0"}, timeout=60).text
+            df = pd.read_html(StringIO(html), attrs={"class": "tinytable"})[0]
+        except Exception as e:
+            log(f"   ⚠️ OpenInsider {tipo}: {str(e)[:80]}")
+            continue
+        df.columns = [re.sub(r"\s+", " ", str(c).replace("\xa0", " ")).strip() for c in df.columns]
+        for _, rw in df.iterrows():
+            t = str(rw.get("Ticker", "")).strip().replace(".", "-")
+            if not t:
+                continue
+            v = abs(money(rw.get("Value")))
+            o = out.setdefault(t, {"res": {"b": 0, "bv": 0.0, "s": 0, "sv": 0.0}, "ops": []})
+            k = "b" if tipo == "Compra" else "s"
+            o["res"][k] += 1
+            o["res"][k + "v"] += v
+            o["ops"].append({"d": str(rw.get("Trade Date", ""))[:10], "q": str(rw.get("Insider Name", "")).strip()[:40],
+                             "c": str(rw.get("Title", "")).strip()[:30], "t": tipo, "v": round(v), "p": money(rw.get("Price"))})
+    for o in out.values():
+        o["res"]["bv"], o["res"]["sv"] = round(o["res"]["bv"]), round(o["res"]["sv"])
+        o["ops"] = sorted(o["ops"], key=lambda z: z["d"], reverse=True)[:8]
+    return out
+
+
+def detalles(empresas, PR, INS):
+    """Un archivo pequeño por acción (docs/app/f/TICKER.json): descripción, 8 trimestres y directivos."""
+    d = os.path.join("docs", "app", "f")
+    os.makedirs(d, exist_ok=True)
+    q = pd.DataFrame()
+    if os.path.exists("data/rk_fund.csv.gz"):
+        q = pd.read_csv("data/rk_fund.csv.gz", usecols=["ticker", "end", "filed", "rev", "ni", "ocf", "gp"])
+        q = q[pd.to_datetime(q["filed"]) <= pd.Timestamp.today()].sort_values("end").groupby("ticker").tail(8)
+        q = {t: g for t, g in q.groupby("ticker")}
+    n = 0
+    for e in empresas:
+        t = e["t"]
+        x = {}
+        if t in PR.index and isinstance(PR.loc[t].get("summary"), str):
+            x["s"] = PR.loc[t]["summary"][:900]
+            if isinstance(PR.loc[t].get("website"), str):
+                x["web"] = PR.loc[t]["website"]
+        if isinstance(q, dict) and t in q:
+            g = q[t]
+            x["q"] = [[str(a)[:7], r(b / 1e6, 1), r(c / 1e6, 1), r(dd / 1e6, 1), r(ee / 1e6, 1)]
+                      for a, b, c, dd, ee in zip(g["end"], g["rev"], g["ni"], g["gp"], g["ocf"])]
+        if t in INS:
+            x["ins"] = INS[t]["ops"]
+        if x:
+            with open(os.path.join(d, t.replace("/", "_") + ".json"), "w") as f:
+                json.dump(x, f, ensure_ascii=False, separators=(",", ":"), default=float)
+            n += 1
+    log(f"Fichas de detalle: {n}")
+
+
+def bot_name():
+    tok = os.environ.get("TELEGRAM_TOKEN")
+    if not tok:
+        return None
+    try:
+        import requests
+        return requests.get(f"https://api.telegram.org/bot{tok}/getMe", timeout=20).json()["result"]["username"]
+    except Exception:
+        return None
 
 
 # ─────────────── principal ───────────────
@@ -235,6 +316,8 @@ def run():
     us = [x for t, x in rows.items() if meta.loc[t, "market"] == "Acciones" if t in meta.index] if not test else list(rows.values())
     amplitud = float(np.mean([x["ma"] for x in us if x["ma"] is not None])) if us else None
     B = bola(rows, qual)
+    INS = {} if test else directivos()
+    log(f"Directivos: {len(INS)} empresas con compras o ventas en 90 días")
     empresas = []
     for t, x in rows.items():
         m = meta.loc[t] if t in meta.index else None
@@ -262,7 +345,9 @@ def run():
              "pm": r(g_("profit_margin"), 1), "fcfy": r(fcf / mc * 100, 1) if fcf and mc else None,
              "sh": r(g_("short_pct_float"), 1), "dtc": r(g_("days_to_cover"), 1), "shc": r((g_("short_change") or 0) * 100, 1) if g_("short_change") is not None else None,
              "inst": r(g_("inst_pct"), 0), "ins": r(g_("insider_pct"), 1), "beta": r(g_("beta"), 2),
-             "pais": g_("country"), "mon": g_("currency"), "res": g_("next_earnings")}
+             "pais": g_("country"), "mon": g_("currency"), "res": g_("next_earnings"),
+             "dy": r(g_("div_rate") / x["p"] * 100, 2) if g_("div_rate") and x["p"] else None,
+             "dy5": r(g_("div_yield5"), 2), "pay": r((g_("payout") or 0) * 100, 0) if g_("payout") is not None else None}
         e["f"] = {k: v for k, v in f.items() if v is not None}
         if "q" not in e and (f["rg"] is not None or f["pm"] is not None):
             # nota aproximada con los datos de Yahoo (empresas sin datos de la SEC: España, Europa…)
@@ -272,8 +357,11 @@ def run():
             e["q"] = {"nota": int(round(nota)), "v": r((f["rg"] or 0) / 100, 3) if f["rg"] is not None else None,
                       "nm": r((f["pm"] or 0) / 100, 3) if f["pm"] is not None else None, "gm": r((f["gm"] or 0) / 100, 3) if f["gm"] is not None else None,
                       "fc": None, "caja": None, "dil": None, "cal": False, "aprox": True}
+        if t in INS:
+            e["ins"] = INS[t]["res"]
         empresas.append(e)
-    out = {"generado": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "amplitud": r(amplitud, 3),
+    detalles(empresas, PR, INS)
+    out = {"generado": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "amplitud": r(amplitud, 3), "bot": bot_name(),
            "mercados": mercados, "empresas": empresas, "bola": B}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:

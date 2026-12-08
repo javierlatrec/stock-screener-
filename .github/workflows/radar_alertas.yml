@@ -1,0 +1,47 @@
+name: Radar alertas Telegram
+
+# Lee tus mensajes al bot (/seguir, /dejar, /lista) cada 3 horas y, después del cierre, te avisa de
+# ENTRADAS, media de 40 semanas y resultados de las acciones que sigues.
+on:
+  schedule:
+    - cron: '13 */3 * * *'
+    - cron: '37 21 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Revisar las acciones ahora aunque no sea la hora del cierre = 1'
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-alertas
+  cancel-in-progress: false
+
+jobs:
+  alertas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Comandos y avisos
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FORZAR: ${{ github.event.inputs.forzar || '0' }}
+        run: python radar_alertas.py
+      - name: Guardar estado
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/alertas.json || true
+          git diff --staged --quiet || git commit -m "🔔 Radar alertas $(date +'%Y-%m-%d %H:%M')"
+          git pull --rebase -X theirs origin main || true
+          git push

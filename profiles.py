@@ -41,6 +41,8 @@ FIELDS = {
     "longName": "long_name", "currency": "currency",
     "totalDebt": "total_debt", "currentRatio": "current_ratio", "returnOnEquity": "roe",
     "enterpriseToEbitda": "ev_ebitda", "totalRevenue": "revenue",
+    "dividendRate": "div_rate", "payoutRatio": "payout", "fiveYearAvgDividendYield": "div_yield5",
+    "fiftyTwoWeekHigh": "high52", "fiftyTwoWeekLow": "low52",
 }
 PCT = {"roe", "short_pct_float", "inst_pct", "insider_pct", "rev_growth", "eps_growth", "gross_margin", "op_margin", "profit_margin"}
 

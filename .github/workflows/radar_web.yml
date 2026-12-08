@@ -33,13 +33,14 @@ jobs:
           FUND: ${{ github.event.schedule == '41 4 2 * *' && '1' || github.event.inputs.fund || '0' }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           QUICK: '0'
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
         run: python radar_web.py
       - name: Commit and push
         if: always()
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add docs/app/data.json docs/data/cartera_estado.json data/rk_fund.csv.gz 2>/dev/null || true
+          git add docs/app/data.json docs/app/f docs/data/cartera_estado.json data/rk_fund.csv.gz 2>/dev/null || true
           git diff --staged --quiet || git commit -m "📡 Radar web $(date +'%Y-%m-%d')"
           git pull --rebase -X theirs origin main || true
           git push
