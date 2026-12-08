@@ -35,12 +35,19 @@ MERCADOS = [
                  ("^RUT", "Russell 2000", "TVC:RUT"), ("^IBEX", "IBEX 35", "BME:IBC"), ("^STOXX50E", "Euro Stoxx 50", "TVC:SX5E"),
                  ("^GDAXI", "DAX", "XETR:DAX"), ("^FTSE", "FTSE 100", "TVC:UKX"), ("^N225", "Nikkei 225", "TVC:NI225"),
                  ("^HSI", "Hang Seng", "TVC:HSI"), ("^BVSP", "Bovespa", "BMFBOVESPA:IBOV")]),
-    ("Sectores EE. UU.", [("XLK", "Tecnología", "AMEX:XLK"), ("SMH", "Semiconductores", "NASDAQ:SMH"), ("XLC", "Comunicaciones", "AMEX:XLC"),
-                          ("XLY", "Consumo discrecional", "AMEX:XLY"), ("XLF", "Financiero", "AMEX:XLF"), ("XLV", "Salud", "AMEX:XLV"),
-                          ("XBI", "Biotecnología", "AMEX:XBI"), ("XLI", "Industria", "AMEX:XLI"), ("XLE", "Energía", "AMEX:XLE"),
-                          ("XLB", "Materiales", "AMEX:XLB"), ("XLP", "Consumo básico", "AMEX:XLP"), ("XLU", "Utilities", "AMEX:XLU"),
-                          ("XLRE", "Inmobiliario", "AMEX:XLRE"), ("ITA", "Defensa", "BATS:ITA"), ("IGV", "Software", "BATS:IGV"),
-                          ("ARKK", "Innovación (ARK)", "AMEX:ARKK"), ("IWM", "Pequeñas empresas", "AMEX:IWM")]),
+    ("Temáticos", [("UFO", "Espacial", "AMEX:UFO"), ("SMH", "Semiconductores", "NASDAQ:SMH"), ("XBI", "Biotecnología", "AMEX:XBI"),
+                   ("IGV", "Software", "AMEX:IGV"), ("CIBR", "Ciberseguridad", "NASDAQ:CIBR"), ("QTUM", "Computación cuántica", "NASDAQ:QTUM"),
+                   ("BOTZ", "Robótica e IA", "NASDAQ:BOTZ"), ("NLR", "Nuclear y uranio", "AMEX:NLR"), ("TAN", "Solar", "AMEX:TAN"),
+                   ("LIT", "Litio y baterías", "AMEX:LIT"), ("GDX", "Mineras de oro", "AMEX:GDX"), ("SIL", "Mineras de plata", "AMEX:SIL"),
+                   ("COPX", "Mineras de cobre", "AMEX:COPX"), ("XOP", "Petroleras", "AMEX:XOP"), ("ITA", "Defensa", "BATS:ITA"),
+                   ("KRE", "Bancos regionales", "AMEX:KRE"), ("ARKF", "Fintech", "AMEX:ARKF"), ("WGMI", "Mineras de bitcoin", "NASDAQ:WGMI"),
+                   ("KWEB", "Internet China", "AMEX:KWEB"), ("ITB", "Constructoras de viviendas", "AMEX:ITB"), ("JETS", "Aerolíneas", "AMEX:JETS"),
+                   ("IHI", "Dispositivos médicos", "BATS:IHI"), ("MSOS", "Cannabis", "AMEX:MSOS"), ("HERO", "Videojuegos", "NASDAQ:HERO"),
+                   ("ARKK", "Innovación (ARK)", "AMEX:ARKK")]),
+    ("Sectores", [("XLK", "Tecnología", "AMEX:XLK"), ("XLC", "Comunicaciones", "AMEX:XLC"), ("XLY", "Consumo discrecional", "AMEX:XLY"),
+                  ("XLF", "Financiero", "AMEX:XLF"), ("XLV", "Salud", "AMEX:XLV"), ("XLI", "Industria", "AMEX:XLI"),
+                  ("XLE", "Energía", "AMEX:XLE"), ("XLB", "Materiales", "AMEX:XLB"), ("XLP", "Consumo básico", "AMEX:XLP"),
+                  ("XLU", "Utilities", "AMEX:XLU"), ("XLRE", "Inmobiliario", "AMEX:XLRE"), ("IWM", "Pequeñas empresas", "AMEX:IWM")]),
     ("Materias primas y bonos", [("GC=F", "Oro", "COMEX:GC1!"), ("SI=F", "Plata", "COMEX:SI1!"), ("HG=F", "Cobre", "COMEX:HG1!"),
                                  ("CL=F", "Petróleo WTI", "NYMEX:CL1!"), ("NG=F", "Gas natural", "NYMEX:NG1!"),
                                  ("URA", "Uranio (ETF)", "AMEX:URA"), ("^TNX", "Bono EE. UU. 10 años", "TVC:US10Y"),
@@ -50,6 +57,62 @@ MERCADOS = [
     ("Cripto", [("BTC-USD", "Bitcoin", "BITSTAMP:BTCUSD"), ("ETH-USD", "Ethereum", "BITSTAMP:ETHUSD"),
                 ("SOL-USD", "Solana", "COINBASE:SOLUSD"), ("XRP-USD", "XRP", "BITSTAMP:XRPUSD")]),
 ]
+
+# principales acciones de cada ETF (aproximado, para ver dentro de cada grupo)
+HOLD = {
+    "UFO": "RKLB ASTS PL LUNR RDW IRDM VSAT GSAT SATS BKSY SPCE MNTS LMT NOC BA",
+    "SMH": "NVDA TSM AVGO AMD ASML QCOM TXN MU AMAT LRCX KLAC INTC ADI MRVL NXPI",
+    "XBI": "VRTX REGN AMGN GILD BIIB ALNY INCY EXEL SRPT CRSP NTLA BEAM MRNA BMRN NBIX UTHR INSM",
+    "IGV": "MSFT ORCL CRM ADBE NOW INTU PLTR PANW CRWD SNOW DDOG WDAY ADSK FTNT APP",
+    "CIBR": "CRWD PANW FTNT ZS OKTA CHKP NET S CYBR QLYS TENB RPD VRNS",
+    "QTUM": "IONQ RGTI QBTS QUBT IBM HON GOOGL NVDA",
+    "BOTZ": "NVDA ISRG TER SYM PATH ROK ZBRA ABBNY SERV",
+    "NLR": "CCJ UEC NXE UUUU DNN LEU OKLO SMR BWXT CEG VST",
+    "TAN": "FSLR ENPH SEDG RUN NXT ARRY CSIQ SHLS",
+    "LIT": "ALB SQM LAC PLL QS ENVX TSLA",
+    "GDX": "NEM AEM GOLD WPM FNV KGC AU GFI AGI EQX",
+    "SIL": "PAAS AG HL CDE WPM FSM SVM",
+    "COPX": "FCX SCCO TECK HBM ERO",
+    "XOP": "XOM CVX COP EOG OXY DVN FANG APA CTRA",
+    "ITA": "LMT RTX NOC GD LHX BA HII TXT AXON KTOS",
+    "KRE": "ZION CFG RF HBAN KEY FITB WAL EWBC",
+    "ARKF": "PYPL XYZ SOFI AFRM HOOD COIN UPST NU",
+    "WGMI": "MARA RIOT CLSK CIFR IREN HUT WULF BITF MSTR COIN",
+    "KWEB": "BABA PDD JD BIDU NTES TCOM BILI",
+    "ITB": "DHI LEN PHM NVR TOL KBH",
+    "JETS": "DAL UAL AAL LUV ALK JBLU",
+    "IHI": "ISRG ABT SYK BSX MDT EW DXCM",
+    "MSOS": "TLRY CGC ACB CRON SNDL",
+    "HERO": "RBLX TTWO EA U NTES",
+    "ARKK": "TSLA COIN ROKU PLTR CRSP HOOD SHOP RBLX",
+    "XLK": "NVDA MSFT AAPL AVGO ORCL AMD PLTR CRM CSCO IBM",
+    "XLC": "META GOOGL NFLX TMUS DIS VZ T CMCSA",
+    "XLY": "AMZN TSLA HD MCD BKNG TJX LOW SBUX NKE",
+    "XLF": "BRK-B JPM V MA BAC WFC GS MS AXP",
+    "XLV": "LLY JNJ ABBV UNH ABT MRK TMO ISRG AMGN",
+    "XLI": "GE CAT RTX UBER GEV BA HON UNP ETN",
+    "XLE": "XOM CVX COP WMB EOG KMI SLB PSX",
+    "XLB": "LIN SHW ECL APD NEM FCX CTVA NUE",
+    "XLP": "WMT COST PG KO PEP PM MO MDLZ",
+    "XLU": "NEE SO CEG DUK VST AEP SRE D",
+    "XLRE": "PLD AMT WELL EQIX SPG DLR O PSA",
+}
+
+
+def senal(I):
+    """Vigilar/comprar/vender como en el panel: ASH cruza 0 = vigilar; ASH fuerte + MF subiendo = comprar (o vender al revés)."""
+    a, mf = I["ash"].values, I["mf"].values
+    st, idx = None, None
+    for i in range(4, len(a)):
+        if a[i - 1] <= 0 < a[i]:
+            st, idx = "VC", i
+        elif a[i - 1] >= 0 > a[i]:
+            st, idx = "VV", i
+        elif st in ("VC", None) and a[i] >= MF.P["fmin"] and mf[i] > mf[i - 3]:
+            st, idx = "C", i
+        elif st in ("VV", None) and a[i] <= -MF.P["fmin"] and mf[i] < mf[i - 3]:
+            st, idx = "V", i
+    return (st, int(len(a) - 1 - idx)) if st else (None, None)
 
 
 def log(*a):
@@ -126,7 +189,8 @@ def estado(I, g, ent_max):
         return int(len(g) - 1 - idx[-1]) if len(idx) else None
     e, ep = last("ent"), last("plus")
     i = np.where(I["ent"].values)[0]
-    return {"f": fase, "a": ash, "mf": r(mf, 1), "e": e, "ep": ep,
+    sg, sn = senal(I)
+    return {"f": fase, "a": ash, "mf": r(mf, 1), "e": e, "ep": ep, "sg": sg, "sn": sn,
             "epx": r(g["c"].iloc[i[-1]]) if len(i) else None, "nueva": e is not None and e <= ent_max}
 
 
@@ -337,7 +401,7 @@ def run():
                     x = ficha(mpx[t])
                     if x:
                         x.pop("dv", None)
-                        lst.append({"t": t, "n": nombre, "tv": tv, **x})
+                        lst.append({"t": t, "n": nombre, "tv": tv, **x, **({"h": HOLD[t].split()} if t in HOLD else {})})
                 except Exception as e:
                     log(f"   ⚠️ {t}: {e}")
         mercados.append({"g": grupo, "items": lst})

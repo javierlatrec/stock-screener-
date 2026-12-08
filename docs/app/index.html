@@ -167,7 +167,7 @@ body.open .scrim{opacity:1;pointer-events:auto}body.open .sheet{transform:none}
   .sheet{left:50%;right:auto;top:3vh;bottom:3vh;width:min(1320px,95vw);padding:14px 22px 22px;max-height:none;border-radius:18px;transform:translate(-50%,0) scale(.98);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
   body.open .sheet{transform:translate(-50%,0);opacity:1;pointer-events:auto}.grab{display:none}
   .fgrid{grid-template-columns:repeat(3,1fr)}
-  .tiles{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
   .fmain{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
   .fmain .chart{height:400px;margin:0}
   .fmain #det .box:first-child{margin-top:0}
@@ -224,9 +224,16 @@ function entTxt(x){ const w=x.W&&x.W.e!=null&&x.W.e<=4, m=x.M&&x.M.e!=null&&x.M.
 const starB=t=>{const on=WL().has(t); return `<button class="star" data-star="${esc(t)}" aria-pressed="${on}" aria-label="Seguir ${esc(t)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>`;};
 function row(x,o={}){
   const right=o.right??`<div class="r">${NUM(x.p)}<div class="chg ${C(x[o.chg||'w'])}">${P(x[o.chg||'w'])}</div></div>`;
-  return `<div class="it" data-t="${esc(x.t)}" role="button" tabindex="0"><div class="l1">${o.star?starB(x.t):''}${sm(x)}<div style="min-width:0"><div class="tk">${esc(o.title||x.t)}</div><div class="nm">${esc(o.sub??x.n)}</div></div></div>${right}
-    ${o.l2!==false?`<div class="l2">${notaB(x)}${anTxt(x)}${o.extra||''}</div>`:''}</div>`; }
+  return `<div class="it" data-t="${esc(x.t)}" role="button" tabindex="0"><div class="l1">${o.star?starB(x.t):''}${sm(x)}<div style="min-width:0"><div class="tk">${esc(o.title||x.t)}</div><div class="nm">${o.subH??esc(o.sub??x.n)}</div></div></div>${right}
+    ${o.l2!==false?`<div class="l2">${notaB(x)}${anTxt(x)}${o.extra||''}${o.sg!==false?['W','M'].map(tf=>{const g=sgL(x[tf],tf);return g&&g.fresh?`<span>${tf==='W'?'Sem':'Mes'}: <b class="${g.c}" style="font-weight:600">${g.l}</b></span>`:''}).join(''):''}</div>`:''}</div>`; }
 const legend=()=>`<div class="legend"><span>Tu indicador MF+ASH: <span class="sm"><i class="sv">Sem</i></span> semanal y <span class="sm"><i class="sr">Mes</i></span> mensual, el color es el estado de la onda:</span><span><i style="background:var(--s-v)"></i>verde</span><span><i style="background:var(--s-r)"></i>recuperando</span><span><i style="background:var(--s-x)"></i>roja</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>ENTRADA reciente</span></div>`;
+const SGN={C:['Comprar','pos'],VC:['Vigilar compra','amb'],V:['Vender','neg'],VV:['Vigilar venta','amb']};
+const LIM={W:{C:4,V:4,VC:8,VV:8},M:{C:2,V:2,VC:3,VV:3}};
+function sgL(s,tf){ if(!s||!s.sg) return null; const u=tf==='W'?['esta semana','sem']:['este mes','m'];
+  const viejo=s.sn>LIM[tf][s.sg]; const lab=viejo&&s.sg==='C'?['Alcista','pos']:viejo&&s.sg==='V'?['Bajista','neg']:SGN[s.sg];
+  return {l:lab[0],c:lab[1],h:s.sn===0?u[0]:'hace '+s.sn+' '+u[1],fresh:!viejo}; }
+const sgTxt=x=>['W','M'].map(tf=>{const g=sgL(x[tf],tf);return g?`${tf==='W'?'Sem':'Mes'}: <span class="${g.c}">${g.l}</span>`:''}).filter(Boolean).join(' · ');
+const isMk=g=>/^(Sectores|Temáticos)/.test(g.g);
 const findM=t=>D.mercados.flatMap(g=>g.items).find(x=>x.t===t);
 function fmtDate(s){ if(!s) return ''; const d=new Date(String(s).replace(' ','T')); if(isNaN(d)) return String(s);
   return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})+(String(s).length>10&&String(s).slice(11,16)!=='00:00'?' '+String(s).slice(11,16):''); }
@@ -272,19 +279,14 @@ function sectores(){
     .sort((a,b)=>b.ma-a.ma);
 }
 function vSectores(){
-  {const tabs='';
-    const S=sectores();
-    return `<h1 class="lead">Sectores.</h1><p class="meta">Ordenados por fuerza: qué parte de sus acciones está por encima de la media de 40 semanas. Toca uno para ver sus industrias y acciones.</p>${tabs}
-    <div class="list">${S.map(s=>`<button class="it" data-sector="${esc(s.s)}" style="grid-template-columns:1fr"><div class="secrow"><div><div class="tk">${esc(s.s)}</div><div class="nm">${s.n} acciones, ${s.sanas} sanas${s.ent?`, <span class="pos">${s.ent} con ENTRADA</span>`:''}</div></div>
-      <div class="r"><span class="${C(s.m1)}">${P(s.m1)}</span><div class="chg mut">1 mes</div></div><div class="r"><span class="${C(s.y)}">${P(s.y,0)}</span><div class="chg mut">1 año</div></div>
-      <div class="meter" title="${Math.round(s.ma*100)} % sobre su media 40s"><i style="width:${Math.round(s.ma*100)}%;background:${s.ma<.35?'var(--neg)':s.ma<.5?'var(--amb)':'var(--pos)'}"></i></div></div></button>`).join('')||'<div class="empty">Sin datos de sectores.</div>'}</div>
-    <p class="note">La barra es la parte de las acciones del sector que está por encima de su media de 40 semanas. Los porcentajes son la mediana del sector.</p>
-    <h2>ETF de sectores</h2><div class="list">${(D.mercados.find(g=>g.g.startsWith('Sectores'))?.items||[]).map(x=>row(x,{title:x.n,sub:`${P(x.y,0)} en un año`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`})).join('')}</div>${legend()}`;
-  }
+  const mkRow=x=>row(x,{title:x.n,subH:sgTxt(x)||`${P(x.y,0)} en un año`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`});
+  const G=D.mercados.filter(isMk);
+  return `<h1 class="lead">Sectores y temáticos.</h1><p class="meta">Cada grupo es un ETF, así que tiene su propio gráfico e indicador: mira si está para vigilar o comprar. Toca uno para ver sus acciones.</p>
+  ${G.map(g=>`<h2>${esc(g.g)}</h2><div class="list">${g.items.map(mkRow).join('')}</div>`).join('')||'<div class="empty">Sin datos todavía.</div>'}${legend()}`;
 }
 function vMercados(){
   return `<h1 class="lead">Cómo están los mercados.</h1><p class="meta">Semana, último año y tu indicador. Toca uno para ver el gráfico.</p>
-  ${D.mercados.filter(g=>!g.g.startsWith('Sectores')).map(g=>`<h2>${esc(g.g)}</h2><div class="list">${g.items.map(x=>row(x,{title:x.n,sub:`${P(x.y,0)} en un año${x.ma===false?', bajo su media 40s':''}`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`})).join('')}</div>`).join('')}${legend()}`;
+  ${D.mercados.filter(g=>!isMk(g)).map(g=>`<h2>${esc(g.g)}</h2><div class="list">${g.items.map(x=>row(x,{title:x.n,subH:sgTxt(x)||`${P(x.y,0)} en un año${x.ma===false?', bajo su media 40s':''}`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`})).join('')}</div>`).join('')}${legend()}`;
 }
 function sectorSheet(s){
   const S=sectores().find(z=>z.s===s); if(!S) return;
@@ -298,13 +300,15 @@ function sectorSheet(s){
 
 /* BUSCAR */
 const PRESETS=[["sanas","Sanas"],["baratas","Baratas y sanas"],["crec","Crecimiento"],["maximos","Cerca de máximos"],["insb","Directivos comprando"],["div","Dividendo"],["short","Mucho corto"],["compra","Analistas: compra"],["ent","Con ENTRADA"],["todas","Todas"]];
-const COLSETS={resumen:["p","w","y","nota","an","up","ind"],valoracion:["p","mc","per","perf","ps","eve","fcfy","dy","up"],crecimiento:["rg","eg","gm","om","pm","roe","nota"],balance:["de","cr","fcfy","beta","inst","ins","insn"],dividendo:["p","dy","dy5","pay","per","fcfy","nota"],corto:["sh","dtc","shc","w","m1","res"],tecnico:["w","m1","y","r12","h52","dm","ind","entS","entM"]};
+const COLSETS={resumen:["p","w","y","nota","an","up","sgW","sgM","ind"],valoracion:["p","mc","per","perf","ps","eve","fcfy","dy","up"],crecimiento:["rg","eg","gm","om","pm","roe","nota"],balance:["de","cr","fcfy","beta","inst","ins","insn"],dividendo:["p","dy","dy5","pay","per","fcfy","nota"],corto:["sh","dtc","shc","w","m1","res"],tecnico:["w","m1","y","r12","h52","dm","sgW","sgM","ind","entS","entM"]};
 const COLN={resumen:"Resumen",valoracion:"Valoración",crecimiento:"Crecimiento y márgenes",balance:"Balance y directivos",dividendo:"Dividendo",corto:"Corto",tecnico:"Técnico"};
 const gc=v=>v>0?'g':v<0?'b':'';
 const COL={
   p:{l:'Precio',g:x=>x.p,f:v=>NUM(v)}, mc:{l:'Capitaliz.',g:x=>x.f?.mc,f:MC},
   w:{l:'Semana',g:x=>x.w,f:v=>P(v),c:gc}, m1:{l:'1 mes',g:x=>x.m1,f:v=>P(v),c:gc}, y:{l:'1 año',g:x=>x.y,f:v=>P(v,0),c:gc},
   r12:{l:'Momentum 12 m',g:x=>x.r12,f:v=>P(v,0),c:gc},
+  sgW:{l:'Señal sem.',g:x=>x.W?.sg?({C:4,VC:3,VV:2,V:1})[x.W.sg]*100-x.W.sn:null,f:(v,x)=>sgL(x.W,'W').l,c:(v)=>v>=300?(v>=400?'g':'w'):v>=200?'w':'b'},
+  sgM:{l:'Señal mes',g:x=>x.M?.sg?({C:4,VC:3,VV:2,V:1})[x.M.sg]*100-x.M.sn:null,f:(v,x)=>sgL(x.M,'M').l,c:(v)=>v>=300?(v>=400?'g':'w'):v>=200?'w':'b'},
   nota:{l:'Salud',g:x=>x.q?.nota,f:v=>v,c:v=>v>=65?'g':v<45?'b':'w'},
   an:{l:'Analistas',g:x=>x.an?.m,f:(v,x)=>rec(x.an)?.[0]??'—',c:v=>v<2.5?'g':v<3.5?'w':'b',asc:true},
   up:{l:'Al objetivo',g:x=>x.an?.up,f:v=>P(v,0),c:v=>v>.15?'g':v<0?'b':''},
@@ -399,16 +403,21 @@ function filtSheet(){
 
 /* SEÑALES */
 function vSenales(){
-  const tf=SUB.senales, sana=SUB.sanas, lim=tf==='W'?4:2;
-  let E=D.empresas.filter(x=>x[tf]&&x[tf].e!=null&&x[tf].e<=lim); if(sana) E=E.filter(x=>x.q&&x.q.nota>=55);
-  E.sort((a,b)=>(a[tf].e-b[tf].e)||((b.q?.nota??0)-(a.q?.nota??0)));
-  const mk=D.mercados.flatMap(g=>g.items).filter(x=>x[tf]&&x[tf].e!=null&&x[tf].e<=lim);
-  const ins=(I?.insiders?.data||[]).slice(0,10), u=tf==='W'?' sem':' m';
-  return `<h1 class="lead">ENTRADAS de tu indicador.</h1><p class="meta">MF+ASH en ${tf==='W'?'semanal, últimas 4 semanas':'mensual, últimos 2 meses'}. Marca con la estrella las que quieras vigilar.</p>
-  <div class="seg sq">${[["W","Semanal"],["M","Mensual"]].map(([k,l])=>`<button data-tf="${k}" aria-pressed="${tf===k}">${l}</button>`).join('')}<button data-sana aria-pressed="${sana}">Solo empresas sanas</button></div>
+  const tf=SUB.senales, sana=SUB.sanas, k=SUB.sg||'C', u=tf==='W'?' sem':' m';
+  const ok=x=>{const v=x[tf]; if(!v) return false; if(k==='ENT') return v.e!=null&&v.e<=(tf==='W'?4:2); return v.sg===k&&v.sn<=LIM[tf][k];};
+  const ord=(a,b)=>k==='ENT'?(a[tf].e-b[tf].e):(a[tf].sn-b[tf].sn);
+  let E=D.empresas.filter(ok); if(sana) E=E.filter(x=>x.q&&x.q.nota>=55);
+  E.sort((a,b)=>ord(a,b)||((b.q?.nota??0)-(a.q?.nota??0)));
+  const mk=D.mercados.flatMap(g=>g.items).filter(ok).sort(ord);
+  const when=x=>k==='ENT'?`${x[tf].e===0?(tf==='W'?'Esta semana':'Este mes'):'Hace '+x[tf].e+u}${x[tf].epx?' a '+NUM(x[tf].epx):''}`:(x[tf].sn===0?(tf==='W'?'Esta semana':'Este mes'):'Hace '+x[tf].sn+u);
+  const ins=(I?.insiders?.data||[]).slice(0,10);
+  const TXT={C:'El ASH ha pasado a verde fuerte y el Money Flow sube: zona de compra.',VC:'El ASH acaba de cruzar a positivo: vigilar, la compra llega si se pone verde fuerte.',VV:'El ASH acaba de cruzar a negativo: vigilar, la venta llega si se pone rojo fuerte.',V:'El ASH ha pasado a rojo fuerte y el Money Flow baja: zona de venta.',ENT:'ENTRADA de suelo del indicador (onda roja larga que gira).'};
+  return `<h1 class="lead">Señales de tu indicador.</h1><p class="meta">${TXT[k]} En ${tf==='W'?'semanal':'mensual'}.</p>
+  <div class="seg sq">${[["W","Semanal"],["M","Mensual"]].map(([a,l])=>`<button data-tf="${a}" aria-pressed="${tf===a}">${l}</button>`).join('')}<button data-sana aria-pressed="${sana}">Solo empresas sanas</button></div>
+  <div class="seg">${[["C","Comprar"],["VC","Vigilar compra"],["VV","Vigilar venta"],["V","Vender"],["ENT","ENTRADA de suelo"]].map(([a,l])=>`<button data-sg="${a}" aria-pressed="${k===a}">${l}</button>`).join('')}</div>
   <div class="cols"><div><h2>Acciones <small>${E.length}</small></h2>
-  <div class="list">${E.slice(0,80).map(x=>row(x,{star:true,extra:`<span>${x[tf].e===0?(tf==='W'?'Esta semana':'Este mes'):'Hace '+x[tf].e+u}${x[tf].epx?' a '+NUM(x[tf].epx):''}${x[tf].ep!=null&&x[tf].ep===x[tf].e?', ENTRADA+':''}</span>`})).join('')||'<div class="empty">Sin ENTRADAS con estos filtros.</div>'}</div></div>
-  <div><h2>Mercados y sectores</h2><div class="list">${mk.map(x=>row(x,{title:x.n,sub:x[tf].e===0?'Ahora':'Hace '+x[tf].e+u,l2:false})).join('')||'<div class="empty">Ningún mercado ha dado ENTRADA.</div>'}</div>
+  <div class="list">${E.slice(0,80).map(x=>row(x,{star:true,sg:false,extra:`<span>${when(x)}</span>`})).join('')||'<div class="empty">Ninguna acción con esta señal ahora.</div>'}</div></div>
+  <div><h2>Índices, sectores y temáticos <small>${mk.length}</small></h2><div class="list">${mk.map(x=>row(x,{title:x.n,sub:when(x),l2:false})).join('')||'<div class="empty">Ninguno con esta señal ahora.</div>'}</div>
   <h2>Directivos comprando</h2><div class="list">${ins.map(x=>`<div class="it" data-t="${esc(x.ticker)}" role="button" tabindex="0"><div class="l1"><div style="min-width:0"><div class="tk">${esc(x.ticker)}</div><div class="nm">${esc(x.kind)}, ${esc(x.company)}</div></div></div><div class="r">${x.value?NUM(x.value/1e6,1)+' M$':'—'}<div class="chg mut">${esc(fmtDate(x.traded))}</div></div></div>`).join('')||'<div class="empty">Sin compras destacadas.</div>'}</div></div></div>${legend()}`;
 }
 
@@ -435,7 +444,7 @@ const closeB=()=>`<button class="ghost" onclick="cerrar()" aria-label="Cerrar"><
 function ficha(t){
   const x=BY[t]||{t,n:t,tv:t};
   const kv=(k,v,c='')=>v==null||v===''||v==='—'?'':`<div><span class="k">${k}</span><b class="v ${c}">${v}</b></div>`;
-  const ind=(s,l,u)=>s?kv(l,`<span class="${s.f==='V'?'pos':s.f==='R'?'amb':'neg'}">${FASE[s.f][0].toUpperCase()+FASE[s.f].slice(1)}</span>, ASH ${({VF:'verde fuerte',V:'verde',RF:'rojo fuerte',R:'rojo'})[s.a]}`)+kv('Última ENTRADA '+l.toLowerCase(),s.e==null?'—':(s.e===0?'esta '+u[0]:'hace '+s.e+' '+u[1])+(s.epx?' a '+NUM(s.epx):'')):'';
+  const ind=(s,l,u)=>s?(s.sg?kv('Señal '+l.toLowerCase(),(g=>`<span class="${g.c}">${g.l}</span>, ${g.h}`)(sgL(s,l==='Semanal'?'W':'M'))):'')+kv(l,`<span class="${s.f==='V'?'pos':s.f==='R'?'amb':'neg'}">${FASE[s.f][0].toUpperCase()+FASE[s.f].slice(1)}</span>, ASH ${({VF:'verde fuerte',V:'verde',RF:'rojo fuerte',R:'rojo'})[s.a]}`)+kv('Última ENTRADA '+l.toLowerCase(),s.e==null?'—':(s.e===0?'esta '+u[0]:'hace '+s.e+' '+u[1])+(s.epx?' a '+NUM(s.epx):'')):'';
   const q=x.q,f=x.f||{},r=rec(x.an),cv=k=>{const v=COL[k].g(x);return v==null?null:COL[k].f(v,x)},cc=k=>{const v=COL[k].g(x);return v!=null&&COL[k].c?({g:'pos',b:'neg',w:'amb'})[COL[k].c(v)]||'':''};
   const barQ=(l,v,a,b)=>v==null?'':`<div class="bar2"><span>${l}</span><div class="tr"><i style="width:${Math.max(4,Math.min(100,(v-a)/(b-a)*100))}%;${v<0?'background:var(--neg)':''}"></i></div><b>${P(v,0)}</b></div>`;
   const held=(ls('radarPos')||[]).some(p=>p.t===x.t);
@@ -454,6 +463,7 @@ function ficha(t){
     tl('Directivos 90 d',x.ins?`<span class="${x.ins.b>0?'pos':x.ins.s>0?'neg':''}">${x.ins.b} compras</span>`:null,x.ins?x.ins.s+' ventas':''),
     tl('Desde máx. 52 s',x.h52==null?null:P(x.h52,0),x.l52!=null?'desde mín. '+P(x.l52,0):'',x.h52>-.1?'pos':x.h52<-.4?'neg':''),
     tl('Media 40 sem.',x.dm==null?null:(x.ma?'Encima':'Debajo'),x.dm!=null?P(x.dm):'',x.ma?'pos':'neg'),
+    ...['W','M'].map(tf=>{const g=sgL(x[tf],tf);return g?tl(tf==='W'?'Señal semanal':'Señal mensual',`<span class="${g.c}">${g.l}</span>`,g.h):''}),
     tl('Indicador sem.',fase(x.W),x.W?.e!=null&&x.W.e<=8?(x.W.e?'ENTRADA hace '+x.W.e+' sem':'ENTRADA esta semana'):''),
     tl('Indicador mes',fase(x.M),x.M?.e!=null&&x.M.e<=6?(x.M.e?'ENTRADA hace '+x.M.e+' m':'ENTRADA este mes'):''),
     tl('1 año',P(x.y,0),'1 mes '+P(x.m1),C(x.y)),
@@ -468,7 +478,7 @@ function ficha(t){
    <div class="seg sq" id="tf"><button data-i="D" aria-pressed="false">Diario</button><button data-i="W" aria-pressed="true">Semanal</button><button data-i="M" aria-pressed="false">Mensual</button></div>
    <div class="chart" id="chart"></div>
    <div class="box"><h4>Tu indicador</h4><div class="kv">${ind(x.W,'Semanal',['semana','sem'])}${ind(x.M,'Mensual',['mes','meses'])}${kv('Media de 40 semanas',x.dm==null?null:(x.ma?'Por encima':'Por debajo')+' ('+P(x.dm)+')',x.ma?'pos':'neg')}</div></div>
-   </div><div id="det"></div></div>
+   </div><div id="det">${x.h?`<div class="box" style="padding-bottom:8px"><h4>Sus principales acciones</h4><div class="list" style="margin:0">${x.h.map(t=>BY[t]).filter(Boolean).map(y=>row(y,{star:true})).join('')}</div></div>`:''}</div></div>
    <div class="fmore">
    ${secBox(x)}
    ${q?`<div class="box"><h4>Salud del negocio <span class="nota ${q.nota>=65?'h':q.nota>=45?'m':''}">${q.nota}/100</span>${q.aprox?'<span class="mut" style="font-weight:400;font-size:13px">aproximada</span>':''}</h4><div class="bars">
@@ -482,7 +492,7 @@ function ficha(t){
    </div>`;
   openSheet(); chart(x.tv||x.t,'W'); if(x.mk) detalle(x);
   $$('#tf button').forEach(b=>b.onclick=()=>{$$('#tf button').forEach(o=>o.setAttribute('aria-pressed',o===b));chart(x.tv||x.t,b.dataset.i)});
-  bindStars($('#sheet'));
+  bindStars($('#sheet')); $$('#sheet .list [data-t]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('[data-star]'))return;ficha(e.dataset.t)});
   const ap=$('#addpos'); if(ap&&!held) ap.onclick=()=>{cerrar();go('cartera');setTimeout(()=>{const fm=$('#add');if(fm){fm.t.value=x.t;fm.pc.value=x.p;fm.n.focus()}},60)};
 }
 function secBox(x){
@@ -557,6 +567,7 @@ function render(){
   }
   m.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{SUB.mercados=b.dataset.sub;render()});
   m.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{SUB.senales=b.dataset.tf;render()});
+  m.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{SUB.sg=b.dataset.sg;render()});
   m.querySelectorAll('[data-sana]').forEach(b=>b.onclick=()=>{SUB.sanas=!SUB.sanas;render()});
   m.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.go)});
 }
