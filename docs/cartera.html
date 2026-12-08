@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Radar · Bola de nieve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06080c; --bg2:#0b0f16; --card:#0f141d; --line:#1b2230; --line2:#253044;
+  --tx:#e6e9ef; --tx2:#9aa4b5; --tx3:#647085;
+  --acc:#ea580c; --acc2:#fb923c; --accbg:rgba(234,88,12,.12);
+  --up:#22c55e; --upbg:rgba(34,197,94,.12); --dn:#ef4444; --dnbg:rgba(239,68,68,.12); --mid:#f59e0b; --midbg:rgba(245,158,11,.12);
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace; --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --r:14px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+html[data-tema="claro"]{
+  --bg:#f6f7f9; --bg2:#ffffff; --card:#ffffff; --line:#e6e8ee; --line2:#d5d9e2;
+  --tx:#0d1117; --tx2:#4b5565; --tx3:#8a93a3; --accbg:rgba(234,88,12,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;padding-bottom:calc(76px + var(--safe-b))}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono);font-feature-settings:"tnum"}
+/* barra superior */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 18px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:17px}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--acc);display:grid;place-items:center;font-style:normal;color:#fff;font-size:14px}
+.logo small{font-weight:500;color:var(--tx3);font-size:12px;font-family:var(--mono)}
+nav.tabs-top{display:none;margin-left:22px;gap:4px}
+nav.tabs-top button{background:none;border:0;color:var(--tx2);font:500 14px var(--sans);padding:8px 12px;border-radius:9px;cursor:pointer}
+nav.tabs-top button.on{color:var(--tx);background:var(--card)}
+.sp{flex:1}
+.icon-btn{background:var(--card);border:1px solid var(--line);color:var(--tx2);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;cursor:pointer;font-size:15px}
+/* tira de mercado */
+.strip{border-bottom:1px solid var(--line);background:var(--bg2);overflow-x:auto;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip-in{max-width:1180px;margin:0 auto;display:flex;gap:22px;padding:9px 18px;white-space:nowrap;font-size:12px;color:var(--tx2)}
+.strip b{color:var(--tx);font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+main{max-width:1180px;margin:0 auto;padding:18px}
+.hero{padding:6px 0 18px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2)}
+h1{font-size:clamp(26px,6vw,38px);letter-spacing:-.035em;line-height:1.08;margin:8px 0 8px;font-weight:800}
+.sub{color:var(--tx2);max-width:640px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0 6px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi span{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em}
+.kpi b{display:block;font:600 20px var(--mono);margin-top:3px;letter-spacing:-.02em}
+section{display:none}section.on{display:block}
+h2{font-size:18px;letter-spacing:-.02em;margin:22px 0 4px;font-weight:700}
+.h2sub{color:var(--tx3);font-size:13px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--line2)}
+.card:active{transform:scale(.99)}
+.row1{display:flex;align-items:center;gap:10px}
+.tk{font:700 16px var(--mono);letter-spacing:-.01em}
+.nm{color:var(--tx3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.px{margin-left:auto;text-align:right}
+.px b{font:600 15px var(--mono)}
+.chg{font:500 12px var(--mono)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.row2{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pill{font:500 11px var(--mono);padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--tx2);white-space:nowrap}
+.pill.g{background:var(--upbg);color:var(--up);border-color:transparent}
+.pill.r{background:var(--dnbg);color:var(--dn);border-color:transparent}
+.pill.o{background:var(--midbg);color:var(--mid);border-color:transparent}
+.pill.a{background:var(--accbg);color:var(--acc2);border-color:transparent}
+.spark{display:block;width:100%;height:42px;margin-top:10px}
+.accion{margin-top:10px;font-size:12.5px;color:var(--tx2);display:flex;gap:7px;align-items:center}
+.accion.warn{color:var(--mid)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.mini div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.mini span{display:block;font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em}
+.mini b{font:600 13px var(--mono)}
+/* tabla ranking */
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tr{display:grid;grid-template-columns:34px 1fr 74px 64px;gap:8px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);cursor:pointer}
+.tr:first-child{border-top:0}
+.tr.h{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;cursor:default;background:var(--bg2)}
+.tr .n{font:500 12px var(--mono);color:var(--tx3)}
+.tr .r{text-align:right;font:500 13px var(--mono)}
+.tr.in{background:var(--accbg)}
+.col-x{display:none}
+.empty{border:1px dashed var(--line2);border-radius:var(--r);padding:22px;color:var(--tx3);text-align:center;font-size:14px}
+.steps{display:grid;gap:10px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 14px 52px;position:relative}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:8px;background:var(--accbg);color:var(--acc2);font:700 13px var(--mono);display:grid;place-items:center}
+.step b{display:block;margin-bottom:3px}
+.step p{color:var(--tx2);font-size:14px}
+.note{color:var(--tx3);font-size:12px;margin-top:18px;line-height:1.5}
+/* navegación inferior (móvil) */
+nav.tabs-bot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + var(--safe-b))}
+nav.tabs-bot button{background:none;border:0;color:var(--tx3);font:500 11px var(--sans);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav.tabs-bot button svg{width:21px;height:21px}
+nav.tabs-bot button.on{color:var(--acc2)}
+/* ficha */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg2);border-top:1px solid var(--line2);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);padding:10px 18px calc(24px + var(--safe-b))}
+.open .sheet-bg{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line2);margin:2px auto 14px}
+.sheet h3{font:700 24px var(--mono);letter-spacing:-.02em}
+.sheet .big{font:600 26px var(--mono);margin-top:6px}
+.sheet .spark{height:110px;margin:14px 0}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.kv span{display:block;font-size:10.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em}
+.kv b{font:600 14px var(--mono)}
+.btn{display:block;text-align:center;background:var(--acc);color:#fff;font-weight:600;border-radius:12px;padding:13px;margin-top:16px}
+.btn.ghost{background:var(--card);color:var(--tx);border:1px solid var(--line2);margin-top:8px}
+@media(min-width:760px){
+  body{padding-bottom:0}
+  nav.tabs-bot{display:none} nav.tabs-top{display:flex}
+  .grid{grid-template-columns:repeat(2,1fr)} .kpis{grid-template-columns:repeat(4,1fr)}
+  .tr{grid-template-columns:40px 1fr 90px 90px 90px 80px}.col-x{display:block}
+  .sheet{left:50%;right:auto;width:560px;transform:translate(-50%,-46%);bottom:auto;top:50%;border-radius:20px;border:1px solid var(--line2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .open .sheet{transform:translate(-50%,-50%);opacity:1;pointer-events:auto} .grab{display:none}
+}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="#"><i>◎</i>Radar <small>/ bola de nieve</small></a>
+    <nav class="tabs-top" id="tt"></nav>
+    <div class="sp"></div>
+    <button class="icon-btn" id="tema" title="Modo claro / oscuro">◐</button>
+  </div>
+  <div class="strip"><div class="strip-in" id="strip">Cargando…</div></div>
+</header>
+
+<main>
+  <section id="s-cartera" class="on">
+    <div class="hero">
+      <div class="eyebrow">Cartera · calidad + momentum</div>
+      <h1>8 acciones. Revisión cada 3 meses.<br>Dejar correr las que suben.</h1>
+      <p class="sub">Negocio sano (gana dinero, ventas +10%, sin diluir) y las que más han subido en 12 meses. Se mantiene mientras siga en el top 24 y sobre su media de 10 meses.</p>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <h2>En cartera</h2>
+    <div class="h2sub" id="cart-sub"></div>
+    <div class="grid" id="cartera"></div>
+  </section>
+
+  <section id="s-senales">
+    <h2>ENTRADAS de esta semana</h2>
+    <div class="h2sub">Acciones de calidad en las que tu MF+ASH ha dado ENTRADA en las últimas 2 semanas. Ideas para vigilar, no para comprar a ciegas.</div>
+    <div class="grid" id="senales"></div>
+  </section>
+
+  <section id="s-ranking">
+    <h2>Ranking bola de nieve</h2>
+    <div class="h2sub">Top 24 por subida de 12 meses entre las de calidad. Las marcadas están en cartera.</div>
+    <div class="tbl" id="ranking"></div>
+  </section>
+
+  <section id="s-como">
+    <h2>Cómo funciona</h2>
+    <div class="h2sub">Las reglas, sin adornos.</div>
+    <div class="steps">
+      <div class="step"><b>Filtro de negocio</b><p>Solo empresas con beneficios, ventas creciendo un 10% o más en el último año y que no emiten acciones (dilución &lt; 5%). Datos de la SEC, con la fecha en que se publicaron.</p></div>
+      <div class="step"><b>Momentum</b><p>Se ordenan por lo que han subido en 12 meses (sin contar el último mes) y con más de 5 M$ negociados al día.</p></div>
+      <div class="step"><b>Cartera de 8, revisión trimestral</b><p>En enero, abril, julio y octubre: se queda la que siga en el top 24 y sobre su media de 10 meses. Los huecos se llenan con las primeras del ranking.</p></div>
+      <div class="step"><b>Momento de entrada (MF+ASH)</b><p>Si la onda está en rojo cayendo, mejor esperar a que recupere. Si está en verde o acaba de dar ENTRADA, adelante.</p></div>
+      <div class="step"><b>Aviso de salida</b><p>Si una acción de la cartera cierra la semana bajo su media de 40 semanas, sale marcada para vigilar.</p></div>
+    </div>
+    <p class="note">Prueba 2015-2026: +25%/año aprox., peor caída −45%. Solo empresas que cotizan hoy (sesgo de supervivencia). No es asesoramiento financiero.</p>
+  </section>
+</main>
+
+<nav class="tabs-bot" id="tb"></nav>
+
+<div id="sheetw">
+  <div class="sheet-bg" id="sbg"></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+const TABS=[["cartera","Cartera",'<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'],["senales","Señales",'<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>'],["ranking","Ranking",'<path d="M5 20V10M12 20V4M19 20v-7"/>'],["como","Cómo",'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
+const $=s=>document.querySelector(s);
+const pct=(x,d=1)=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(d)+'%';
+const cls=x=>x==null?'':x>=0?'up':'dn';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D=null, MAP={};
+
+function tabs(){
+  const btn=([k,l,ic],top)=>`<button data-t="${k}" class="${k==='cartera'?'on':''}">${top?'':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ic}</svg>`}${l}</button>`;
+  $('#tt').innerHTML=TABS.map(t=>btn(t,1)).join(''); $('#tb').innerHTML=TABS.map(t=>btn(t,0)).join('');
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
+}
+function go(k){
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
+  window.scrollTo({top:0,behavior:'smooth'}); history.replaceState(null,'','#'+k);
+}
+function spark(v,h=42){
+  v=(v||[]).filter(x=>x!=null); if(v.length<2) return '';
+  const w=300,mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;
+  const pts=v.map((x,i)=>[(i/(v.length-1))*w,h-3-((x-mn)/r)*(h-6)]);
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const c=v[v.length-1]>=v[0]?'var(--up)':'var(--dn)', id='g'+Math.random().toString(36).slice(2,7);
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".25"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function fasePill(c){
+  const f=c.fase; if(!f) return '';
+  return `<span class="pill ${f==='VERDE'?'g':f==='RECUPERA'?'o':'r'}">MF ${f.toLowerCase()}</span>`;
+}
+function ashPill(c){ if(!c.ash) return ''; return `<span class="pill ${c.ash.startsWith('verde')?'g':'r'}">ASH ${c.ash}</span>`; }
+function entPill(c){
+  const e=c.ent; if(!e) return '';
+  return e.sem<=4?`<span class="pill a">ENTRADA hace ${e.sem} sem</span>`:'';
+}
+function card(c,mode){
+  MAP[c.t]=c;
+  const warn=c.accion&&c.accion!=='MANTENER';
+  return `<div class="card" data-k="${esc(c.t)}">
+    <div class="row1"><div><div class="tk">${esc(c.t)}</div><div class="nm">${esc(c.nombre)}</div></div>
+      <div class="px"><b>${c.precio??'—'}</b><div class="chg ${cls(c.var_sem)}">${pct(c.var_sem)} sem</div></div></div>
+    ${spark(c.spark)}
+    <div class="row2">${fasePill(c)}${ashPill(c)}${entPill(c)}${c.sobre_ma40s===false?'<span class="pill r">bajo MA40</span>':''}</div>
+    ${mode==='cartera'?`<div class="mini"><div><span>Desde entrada</span><b class="${cls(c.rent)}">${pct(c.rent)}</b></div><div><span>12 meses</span><b class="${cls(c.r12)}">${pct(c.r12,0)}</b></div><div><span>Ranking</span><b>#${c.rank??'—'}</b></div></div>
+      <div class="accion ${warn?'warn':''}">${warn?'⚠️':'✓'} ${esc(c.accion||'')}</div>`
+    :`<div class="mini"><div><span>Ventas</span><b class="${cls(c.ventas)}">${pct(c.ventas,0)}</b></div><div><span>12 meses</span><b class="${cls(c.r12)}">${pct(c.r12,0)}</b></div><div><span>Entrada</span><b>${c.ent?c.ent.p:'—'}</b></div></div>`}
+  </div>`;
+}
+function ficha(t){
+  const c=MAP[t]; if(!c) return;
+  const kv=(k,v,cl='')=>`<div><span>${k}</span><b class="${cl}">${v}</b></div>`;
+  $('#sheet').innerHTML=`<div class="grab"></div>
+    <div class="row1"><div><h3>${esc(c.t)}</h3><div class="nm" style="max-width:none">${esc(c.nombre)}${c.sector?' · '+esc(c.sector):''}</div></div>
+    <button class="icon-btn" style="margin-left:auto" onclick="cerrar()">✕</button></div>
+    <div class="big">${c.precio??'—'} <span class="chg ${cls(c.var_1a)}" style="font-size:14px">${pct(c.var_1a)} 1 año</span></div>
+    ${spark(c.spark,110)}
+    <div class="row2">${fasePill(c)}${ashPill(c)}${entPill(c)}</div>
+    <div class="kv">
+      ${kv('Subida 12 meses',pct(c.r12,0),cls(c.r12))}${kv('Ranking',c.rank?'#'+c.rank:'—')}
+      ${kv('Ventas (año)',pct(c.ventas,0),cls(c.ventas))}${kv('Margen neto',pct(c.margen,0),cls(c.margen))}
+      ${kv('Margen bruto',pct(c.margen_bruto,0))}${kv('Dilución',pct(c.dil,1))}
+      ${kv('Media 40 sem',c.ma40s??'—')}${kv('Distancia MA40',pct(c.dist_ma40s),cls(c.dist_ma40s))}
+      ${kv('Última ENTRADA',c.ent?`${c.ent.d}<br>a ${c.ent.p}`:'—')}${kv('Última ENTRADA+',c.ent_plus?`${c.ent_plus.d}<br>a ${c.ent_plus.p}`:'—')}
+      ${c.desde?kv('En cartera desde',c.desde)+kv('Desde entrada',pct(c.rent),cls(c.rent)):''}
+    </div>
+    <a class="btn" target="_blank" rel="noopener" href="https://es.tradingview.com/chart/?symbol=${encodeURIComponent(c.t)}&interval=W">Abrir gráfico semanal en TradingView</a>
+    <a class="btn ghost" target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/${encodeURIComponent(c.t)}">Ver en Yahoo Finance</a>`;
+  document.body.classList.add('open'); $('#sheetw').classList.add('open');
+}
+function cerrar(){ $('#sheetw').classList.remove('open'); }
+$('#sbg').onclick=cerrar; document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+
+function render(d){
+  D=d; const m=d.mercado||{}, s=m.spy||{};
+  const b=m.breadth;
+  $('#strip').innerHTML=`<span><span class="dot" style="background:${m.panico?'var(--dn)':b>=.5?'var(--up)':'var(--mid)'}"></span>Mercado <b>${m.panico?'PÁNICO':b>=.5?'sano':'débil'}</b></span>
+    <span>Sobre su media 40s <b class="mono">${b==null?'—':Math.round(b*100)+'%'}</b></span>
+    <span>S&amp;P 500 (SPY) <b class="mono">${s.precio??'—'}</b> <span class="mono ${cls(s.var_sem)}">${pct(s.var_sem)}</span></span>
+    <span>Próxima revisión <b class="mono">${d.revision?.proxima??'—'}</b></span>
+    <span>Actualizado <b class="mono">${esc(d.generado)}</b></span>`;
+  const C=d.cartera||[];
+  const avg=C.filter(c=>c.rent!=null); const r=avg.length?avg.reduce((a,c)=>a+c.rent,0)/avg.length:null;
+  $('#kpis').innerHTML=`<div class="kpi"><span>Rentab. cartera</span><b class="${cls(r)}">${pct(r)}</b></div>
+    <div class="kpi"><span>Acciones</span><b>${C.length}</b></div>
+    <div class="kpi"><span>Con calidad</span><b>${d.calidad??'—'}</b></div>
+    <div class="kpi"><span>Avisos</span><b class="${C.some(c=>c.accion!=='MANTENER')?'dn':''}">${C.filter(c=>c.accion!=='MANTENER').length}</b></div>`;
+  const rv=d.revision||{};
+  $('#cart-sub').textContent=`Última revisión ${rv.ultima||'—'}${rv.entran?.length?' · entraron '+rv.entran.join(', '):''}${rv.salen?.length?' · salieron '+rv.salen.join(', '):''}`;
+  $('#cartera').innerHTML=C.length?C.map(c=>card(c,'cartera')).join(''):'<div class="empty">Aún no hay cartera.</div>';
+  const S=d.senales||[];
+  $('#senales').innerHTML=S.length?S.map(c=>card(c,'senal')).join(''):'<div class="empty">Esta semana no hay ENTRADAS en acciones de calidad.</div>';
+  const hold=new Set(C.map(c=>c.t));
+  (d.ranking||[]).forEach(c=>MAP[c.t]=c);
+  $('#ranking').innerHTML=`<div class="tr h"><div>#</div><div>Acción</div><div class="r">12 m</div><div class="r col-x">Ventas</div><div class="r col-x">MF</div><div class="r">Precio</div></div>`+
+    (d.ranking||[]).map(c=>`<div class="tr ${hold.has(c.t)?'in':''}" data-k="${esc(c.t)}"><div class="n">${c.rank}</div><div><div class="tk" style="font-size:14px">${esc(c.t)}</div><div class="nm">${esc(c.nombre)}</div></div>
+      <div class="r ${cls(c.r12)}">${pct(c.r12,0)}</div><div class="r col-x ${cls(c.ventas)}">${pct(c.ventas,0)}</div><div class="r col-x">${c.fase?c.fase.toLowerCase():'—'}</div><div class="r">${c.precio??'—'}</div></div>`).join('');
+  document.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>ficha(e.dataset.k));
+}
+
+const tema=localStorage.getItem('tema'); if(tema) document.documentElement.dataset.tema=tema;
+$('#tema').onclick=()=>{const t=document.documentElement.dataset.tema==='claro'?'':'claro';document.documentElement.dataset.tema=t;try{localStorage.setItem('tema',t)}catch(e){}};
+tabs();
+fetch('data/cartera.json?'+Date.now()).then(r=>r.json()).then(d=>{render(d); const h=location.hash.slice(1); if(TABS.some(t=>t[0]===h)) go(h);})
+  .catch(()=>{$('#strip').textContent='No se pudieron cargar los datos (aún no se ha generado data/cartera.json).';});
+</script>
+</body>
+</html>

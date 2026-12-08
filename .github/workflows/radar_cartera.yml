@@ -1,0 +1,44 @@
+name: Radar Bola de nieve
+
+# Web docs/cartera.html: cartera bola de nieve + estado MF+ASH. Cada sábado; el día 2 de cada mes refresca también la SEC.
+on:
+  schedule:
+    - cron: '23 7 * * 6'
+    - cron: '41 4 2 * *'
+  workflow_dispatch:
+    inputs:
+      fund:
+        description: 'Refrescar fundamentales de la SEC (tarda ~20 min) = 1'
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  cartera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Calcular cartera y señales
+        env:
+          FUND: ${{ github.event.schedule == '41 4 2 * *' && '1' || github.event.inputs.fund || '0' }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          QUICK: '0'
+        run: python radar_cartera.py
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add docs/data/cartera.json docs/data/cartera_estado.json data/rk_fund.csv.gz 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "📈 Radar bola de nieve $(date +'%Y-%m-%d')"
+          git pull --rebase -X theirs origin main || true
+          git push
