@@ -1,0 +1,270 @@
+"""
+radar_web.py — Datos de la web Radar (docs/app/index.html)
+==========================================================
+Una vez por semana (sábado) calcula todo lo que enseña la web y lo deja en docs/app/data.json:
+  · MERCADOS: índices, sectores (ETF), materias primas, divisas y cripto — variación, tendencia (media 40 semanas)
+    y estado del indicador MF+ASH en SEMANAL y MENSUAL (fase de la onda, ASH, última ENTRADA).
+  · EMPRESAS (EE. UU. + España + Europa con > 1 M$/día): precio, variaciones, subida 12 meses, MF+ASH semanal y
+    mensual, NOTA DE SALUD 0-100 (SEC: crecimiento de ventas, beneficios, flujo de caja, caja y dilución) y
+    OPINIÓN DE ANALISTAS (Yahoo: recomendación media, nº de analistas, precio objetivo).
+  · BOLA DE NIEVE: cartera de 8 (calidad + momentum, revisión ene/abr/jul/oct), estado en docs/data/cartera_estado.json.
+  · AMPLITUD: % de acciones sobre su media de 40 semanas (pánico < 35%).
+El resto (noticias, macro, miedo/codicia, insiders, resultados) lo lee la web de docs/data/intel.json (escaneo diario).
+Uso: python radar_web.py · FUND=1 (refresca la SEC antes) · TEST=1 (precios falsos, sin internet)
+"""
+import json
+import math
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+
+import numpy as np
+import pandas as pd
+
+import indicator_lab as IL
+import mfash_lab as MF
+import strategies_lab as L
+
+OUT = os.path.join("docs", "app", "data.json")
+STATE = os.path.join("docs", "data", "cartera_estado.json")
+N, BUF = 8, 24
+REVIEW_MONTHS = (1, 4, 7, 10)
+MERCADOS = [
+    ("Índices", [("^GSPC", "S&P 500", "SP:SPX"), ("^NDX", "Nasdaq 100", "NASDAQ:NDX"), ("^DJI", "Dow Jones", "DJ:DJI"),
+                 ("^RUT", "Russell 2000", "TVC:RUT"), ("^IBEX", "IBEX 35", "BME:IBC"), ("^STOXX50E", "Euro Stoxx 50", "TVC:SX5E"),
+                 ("^GDAXI", "DAX", "XETR:DAX"), ("^FTSE", "FTSE 100", "TVC:UKX"), ("^N225", "Nikkei 225", "TVC:NI225"),
+                 ("^HSI", "Hang Seng", "TVC:HSI"), ("^BVSP", "Bovespa", "BMFBOVESPA:IBOV")]),
+    ("Sectores EE. UU.", [("XLK", "Tecnología", "AMEX:XLK"), ("SMH", "Semiconductores", "NASDAQ:SMH"), ("XLC", "Comunicaciones", "AMEX:XLC"),
+                          ("XLY", "Consumo discrecional", "AMEX:XLY"), ("XLF", "Financiero", "AMEX:XLF"), ("XLV", "Salud", "AMEX:XLV"),
+                          ("XBI", "Biotecnología", "AMEX:XBI"), ("XLI", "Industria", "AMEX:XLI"), ("XLE", "Energía", "AMEX:XLE"),
+                          ("XLB", "Materiales", "AMEX:XLB"), ("XLP", "Consumo básico", "AMEX:XLP"), ("XLU", "Utilities", "AMEX:XLU"),
+                          ("XLRE", "Inmobiliario", "AMEX:XLRE"), ("ITA", "Defensa", "BATS:ITA"), ("IGV", "Software", "BATS:IGV"),
+                          ("ARKK", "Innovación (ARK)", "AMEX:ARKK"), ("IWM", "Pequeñas empresas", "AMEX:IWM")]),
+    ("Materias primas y bonos", [("GC=F", "Oro", "COMEX:GC1!"), ("SI=F", "Plata", "COMEX:SI1!"), ("HG=F", "Cobre", "COMEX:HG1!"),
+                                 ("CL=F", "Petróleo WTI", "NYMEX:CL1!"), ("NG=F", "Gas natural", "NYMEX:NG1!"),
+                                 ("URA", "Uranio (ETF)", "AMEX:URA"), ("^TNX", "Bono EE. UU. 10 años", "TVC:US10Y"),
+                                 ("TLT", "Bonos largos (TLT)", "NASDAQ:TLT")]),
+    ("Divisas y volatilidad", [("DX-Y.NYB", "Dólar (DXY)", "TVC:DXY"), ("EURUSD=X", "Euro / dólar", "FX:EURUSD"),
+                               ("^VIX", "VIX (miedo)", "TVC:VIX")]),
+    ("Cripto", [("BTC-USD", "Bitcoin", "BITSTAMP:BTCUSD"), ("ETH-USD", "Ethereum", "BITSTAMP:ETHUSD"),
+                ("SOL-USD", "Solana", "COINBASE:SOLUSD"), ("XRP-USD", "XRP", "BITSTAMP:XRPUSD")]),
+]
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def r(x, k=2):
+    try:
+        x = float(x)
+        return None if not math.isfinite(x) else round(x, k)
+    except Exception:
+        return None
+
+
+# ─────────────── universo y negocio ───────────────
+def universe():
+    u = pd.read_csv("data/universe_ext.csv")
+    u = u[u["market"].isin(["Acciones", "España", "Europa"]) & u["ticker"].notna()].copy()
+    u["t"] = np.where(u["market"] == "Acciones", u["ticker"].astype(str).str.replace(".", "-", regex=False), u["ticker"].astype(str))
+    pr = pd.read_csv("data/profiles.csv") if os.path.exists("data/profiles.csv") else pd.DataFrame(columns=["ticker"])
+    pr["ticker"] = pr["ticker"].astype(str).str.replace(".", "-", regex=False)
+    return u, pr.drop_duplicates("ticker").set_index("ticker")
+
+
+def salud():
+    """Nota 0-100 con los últimos datos publicados a la SEC (solo EE. UU.)."""
+    import rockets_research as RR
+    ff = RR.fund_features()
+    ff["filed"] = pd.to_datetime(ff["filed"])
+    ff = ff[ff["filed"] <= pd.Timestamp.today()].sort_values("filed").groupby("ticker").tail(1)
+    ff = ff[ff["filed"] >= pd.Timestamp.today() - pd.Timedelta(days=200)].set_index("ticker")
+    clip = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+    g = clip(ff["rev_yoy"].fillna(0), -0.05, 0.40) * 30                          # crecimiento
+    p = clip(ff["nm"].fillna(-1), -0.15, 0.25) * 25                              # beneficio
+    c = clip(ff["ocf_m"].fillna(-1), -0.10, 0.25) * 20                           # flujo de caja
+    k = np.where(ff["ocf_ttm"].fillna(-1) >= 0, 1.0, clip(ff["runway_y"].fillna(0), 0.5, 3)) * 10   # colchón de caja
+    d = clip(-ff["dil"].fillna(0), -0.15, 0.0) * 15                              # sin diluir
+    ff["nota"] = (g + p + c + k + d).round(0)
+    ff["calidad"] = (ff.nm > 0) & (ff.rev_yoy > 0.10) & (ff.dil.fillna(0) < 0.05)
+    return ff
+
+
+def analistas(tick):
+    """Recomendación media de Yahoo (1 compra fuerte … 5 venta), nº analistas y objetivo medio."""
+    import yfinance as yf
+
+    def one(t):
+        for k in range(2):
+            try:
+                i = yf.Ticker(t).info
+                return t, {"m": r(i.get("recommendationMean"), 2), "k": i.get("recommendationKey"),
+                           "n": i.get("numberOfAnalystOpinions"), "obj": r(i.get("targetMeanPrice"))}
+            except Exception:
+                time.sleep(2 + 3 * k)
+        return t, None
+
+    out = {}
+    with ThreadPoolExecutor(6) as ex:
+        for t, a in ex.map(one, tick):
+            if a and a.get("m"):
+                out[t] = a
+    return out
+
+
+# ─────────────── indicador por activo ───────────────
+def estado(I, g, ent_max):
+    mf = float(I["mf"].iloc[-1])
+    fase = "V" if mf >= 0 else ("R" if bool(I["rec"].iloc[-1]) else "X")            # Verde / Recupera / rojo (X)
+    a, a1 = float(I["ash"].iloc[-1]), float(I["ash"].iloc[-2])
+    ash = "VF" if (a >= MF.P["fmin"] and a > a1) else ("V" if a > 0 else ("RF" if a <= -MF.P["fmin"] else "R"))
+
+    def last(flag):
+        idx = np.where(I[flag].values)[0]
+        return int(len(g) - 1 - idx[-1]) if len(idx) else None
+    e, ep = last("ent"), last("plus")
+    i = np.where(I["ent"].values)[0]
+    return {"f": fase, "a": ash, "mf": r(mf, 1), "e": e, "ep": ep,
+            "epx": r(g["c"].iloc[i[-1]]) if len(i) else None, "nueva": e is not None and e <= ent_max}
+
+
+def ficha(df):
+    gw, gm = L.bars(df, "W-FRI"), L.bars(df, "ME")
+    if len(gw) < 90:
+        return None
+    c = df["Close"]
+    ma40 = gw["c"].rolling(40).mean().iloc[-1]
+    px = float(c.iloc[-1])
+    x = {"p": r(px, 4 if px < 2 else 2), "d1": r(c.iloc[-1] / c.iloc[-2] - 1, 4), "w": r(gw["c"].iloc[-1] / gw["c"].iloc[-2] - 1, 4),
+         "m1": r(px / c.iloc[-22] - 1, 4) if len(c) > 22 else None, "y": r(px / c.iloc[-253] - 1, 4) if len(c) > 253 else None,
+         "ma": bool(px >= ma40) if np.isfinite(ma40) else None, "dm": r(px / ma40 - 1, 4) if np.isfinite(ma40) else None,
+         "W": estado(MF.indicator(gw), gw, 4)}
+    if len(gm) >= 90:
+        x["M"] = estado(MF.indicator(gm), gm, 2)
+    mm = c.resample("ME").last().dropna()
+    if len(mm) and mm.index[-1] > c.index[-1]:
+        mm = mm.iloc[:-1]
+    x["r12"] = r(mm.iloc[-2] / mm.iloc[-13] - 1, 4) if len(mm) >= 13 else None
+    x["ma10m"] = bool(mm.iloc[-1] >= mm.iloc[-10:].mean()) if len(mm) >= 10 else None
+    x["dv"] = float((c * df["Volume"]).iloc[-20:].mean())
+    v = gw["c"].iloc[-52:].values
+    lo, hi = np.nanmin(v), np.nanmax(v)
+    x["sp"] = [int(round((a - lo) / (hi - lo) * 99)) if hi > lo else 50 for a in v]      # forma del último año (0-99)
+    return x
+
+
+# ─────────────── bola de nieve ───────────────
+def bola(rows, qual):
+    state = {"hold": [], "revision": None, "historial": []}
+    if os.path.exists(STATE):
+        with open(STATE) as f:
+            state = json.load(f)
+    ok = {t: x for t, x in rows.items() if t in qual and x["dv"] >= 5e6 and (x["p"] or 0) >= 3 and x.get("r12") is not None}
+    rank = sorted(ok, key=lambda t: -ok[t]["r12"])
+    pos = {t: i + 1 for i, t in enumerate(rank)}
+    today = date.today()
+    ym = f"{today.year}-{today.month:02d}"
+    entran, salen = [], []
+    if (not state["hold"]) or (today.month in REVIEW_MONTHS and state.get("revision") != ym):
+        keep = [h for h in state["hold"] if pos.get(h["t"], 999) <= BUF and rows.get(h["t"], {}).get("ma10m", False)]
+        salen = [h["t"] for h in state["hold"] if h not in keep]
+        kt = {h["t"] for h in keep}
+        entran = [t for t in rank if t not in kt][:N - len(keep)]
+        state["hold"] = keep + [{"t": t, "desde": str(today), "pe": rows[t]["p"]} for t in entran]
+        state["revision"] = ym
+        state["historial"] = (state.get("historial", []) + [{"fecha": str(today), "entran": entran, "salen": salen}])[-24:]
+    m = next(mm for mm in [*REVIEW_MONTHS, *[x + 12 for x in REVIEW_MONTHS]]
+             if mm > today.month or (mm == today.month and state["revision"] != ym))
+    prox = f"{today.year + (m - 1) // 12}-{(m - 1) % 12 + 1:02d}"
+    with open(STATE, "w") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+    return {"cartera": [{"t": h["t"], "desde": h.get("desde"), "pe": h.get("pe", h.get("precio_entrada"))} for h in state["hold"]],
+            "ranking": rank[:BUF], "revision": state["revision"], "proxima": prox,
+            "historial": state.get("historial", [])[-8:]}
+
+
+# ─────────────── principal ───────────────
+def run():
+    test = os.environ.get("TEST") == "1"
+    if os.environ.get("FUND") == "1" and not test:
+        import rockets_research as RR
+        RR.build_fund()
+    U, PR = universe()
+    F = salud()
+    qual = set(F.index[F["calidad"]])
+    L.START = str(date.today().replace(year=date.today().year - 9))
+    mk_t = [t for _, items in MERCADOS for t, _, _ in items]
+    st_t = sorted(set(map(str, U["t"])))
+    log(f"Mercados {len(mk_t)} · empresas {len(st_t)} · con nota SEC {len(F)} · calidad {len(qual)}")
+    if test:
+        fk = list(IL.fake_prices().values())
+        get = lambda ts: {t: fk[i % len(fk)] for i, t in enumerate(ts[:60])}
+    else:
+        get = L.load_prices
+    # mercados
+    mpx = get(mk_t)
+    mercados = []
+    for grupo, items in MERCADOS:
+        lst = []
+        for t, nombre, tv in items:
+            if t in mpx:
+                try:
+                    x = ficha(mpx[t])
+                    if x:
+                        x.pop("dv", None)
+                        lst.append({"t": t, "n": nombre, "tv": tv, **x})
+                except Exception as e:
+                    log(f"   ⚠️ {t}: {e}")
+        mercados.append({"g": grupo, "items": lst})
+    # empresas (por lotes para no llenar la memoria)
+    meta = U.set_index("t")
+    rows = {}
+    for k in range(0, len(st_t), 400):
+        px = get(st_t[k:k + 400]) if not test else (get(st_t) if k == 0 else {})
+        for t, df in px.items():
+            try:
+                x = ficha(df)
+                if x and x["dv"] >= 1e6 and (x["p"] or 0) >= 1:
+                    rows[t] = x
+            except Exception as e:
+                log(f"   ⚠️ {t}: {str(e)[:80]}")
+        log(f"   {min(k + 400, len(st_t))}/{len(st_t)} · válidas {len(rows)}")
+    us = [x for t, x in rows.items() if meta.loc[t, "market"] == "Acciones" if t in meta.index] if not test else list(rows.values())
+    amplitud = float(np.mean([x["ma"] for x in us if x["ma"] is not None])) if us else None
+    B = bola(rows, qual)
+    empresas = []
+    for t, x in rows.items():
+        m = meta.loc[t] if t in meta.index else None
+        pf = PR.loc[t] if t in PR.index else None
+        g_ = lambda k: (pf[k] if pf is not None and k in pf.index and pd.notna(pf[k]) else None)
+        s, ind = g_("sector") or "", g_("industry") or ""
+        e = {"t": t, "n": (m["name"] if m is not None else t), "mk": (m["market"] if m is not None else ""),
+             "tv": (m["tv"] if m is not None and isinstance(m["tv"], str) else t), "s": s, "i": ind, **x}
+        e.pop("dv", None)
+        e["liq"] = r(x["dv"] / 1e6, 1)
+        if t in F.index:
+            f = F.loc[t]
+            e["q"] = {"nota": int(f["nota"]), "v": r(f["rev_yoy"], 3), "nm": r(f["nm"], 3), "gm": r(f["gm"], 3),
+                      "fc": r(f["ocf_m"], 3), "caja": r(f["runway_y"], 1), "dil": r(f["dil"], 3), "cal": bool(f["calidad"])}
+        if g_("rec_mean"):
+            obj = g_("target_mean")
+            e["an"] = {"m": r(g_("rec_mean"), 2), "k": g_("rec_key"), "n": int(g_("n_analysts") or 0), "obj": r(obj),
+                       "up": r(obj / x["p"] - 1, 3) if obj and x["p"] else None}
+        e["mc"] = r((g_("market_cap") or 0) / 1e9, 2) or None
+        e["per"] = r(g_("pe"), 1)
+        e["sh"] = r(g_("short_pct_float"), 3)
+        e["res"] = g_("next_earnings")
+        empresas.append(e)
+    out = {"generado": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "amplitud": r(amplitud, 3),
+           "mercados": mercados, "empresas": empresas, "bola": B}
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"), default=float)
+    log(f"✅ {OUT}: {len(empresas)} empresas · {sum(len(g['items']) for g in mercados)} mercados · "
+        f"{os.path.getsize(OUT) / 1e6:.1f} MB · bola {[h['t'] for h in B['cartera']]} · amplitud {amplitud}")
+
+
+if __name__ == "__main__":
+    run()
