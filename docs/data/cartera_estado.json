@@ -29,16 +29,6 @@
    "t": "FET",
    "desde": "2026-12-08",
    "precio_entrada": 75.73
-  },
-  {
-   "t": "PAYS",
-   "desde": "2026-12-08",
-   "precio_entrada": 13.16
-  },
-  {
-   "t": "OKTA",
-   "desde": "2026-12-08",
-   "precio_entrada": 228.58
   }
  ],
  "revision": "2026-12",
