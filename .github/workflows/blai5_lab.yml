@@ -1,0 +1,39 @@
+name: Laboratorio Blai5
+
+# Koncorde, Vigía, Astro, Atlas Mini y Doble Bollinger (diario, semanal, mensual). Resultados como artefacto.
+on:
+  workflow_dispatch:
+    inputs:
+      rapido:
+        description: 'Rápido (muestra) = 1 · Completo = 0'
+        default: '0'
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Probar indicadores Blai5
+        env:
+          QUICK: ${{ github.event.inputs.rapido }}
+        run: python blai5_lab.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blai5-datos
+          path: |
+            data/blai5_bt.json
+            artefacto/
+          retention-days: 30
+          compression-level: 0

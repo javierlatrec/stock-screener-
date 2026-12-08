@@ -362,7 +362,7 @@ def signals(g, tf):
 
 def outcomes(g, tf):
     c, h, l = g["c"], g["h"], g["l"]
-    k = 1 if tf == "M" else 4.35
+    k = {"M": 1, "W": 4.35, "D": 21}[tf]
     H6, H12, H24 = int(6 * k), int(12 * k), int(24 * k)
     fmax = lambda n: h[::-1].rolling(n, min_periods=1).max()[::-1].shift(-1)
     fmin = lambda n: l[::-1].rolling(n, min_periods=1).min()[::-1].shift(-1)
@@ -380,7 +380,7 @@ def outcomes(g, tf):
     O["suelo_bueno"] = ((l <= zlo * 1.25) & (O["max24"] >= 1.0)).astype(float)
     O["techo_bueno"] = ((h >= zhi * 0.85) & (O["min12"] <= -0.40)).astype(float)
     O["dd3y"] = c / h.rolling(int(36 * k), min_periods=int(12 * k)).max() - 1
-    O["dvol"] = (c * g["v"]) / (21 if tf == "M" else 5)
+    O["dvol"] = (c * g["v"]) / {"M": 21, "W": 5, "D": 1}[tf]
     O.loc[O.index[-H24:], "suelo_bueno"] = np.nan   # sin futuro suficiente: no se sabe
     O.loc[O.index[-H12:], "techo_bueno"] = np.nan
     return O
