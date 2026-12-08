@@ -1,0 +1,61 @@
+{
+ "hold": [
+  {
+   "t": "CDNA",
+   "desde": "2026-12-08",
+   "precio_entrada": 86.65
+  },
+  {
+   "t": "MU",
+   "desde": "2026-12-08",
+   "precio_entrada": 661.87
+  },
+  {
+   "t": "BAND",
+   "desde": "2026-12-08",
+   "precio_entrada": 39.31
+  },
+  {
+   "t": "DELL",
+   "desde": "2026-12-08",
+   "precio_entrada": 332.4
+  },
+  {
+   "t": "AMN",
+   "desde": "2026-12-08",
+   "precio_entrada": 34.85
+  },
+  {
+   "t": "FET",
+   "desde": "2026-12-08",
+   "precio_entrada": 75.73
+  },
+  {
+   "t": "PAYS",
+   "desde": "2026-12-08",
+   "precio_entrada": 13.16
+  },
+  {
+   "t": "OKTA",
+   "desde": "2026-12-08",
+   "precio_entrada": 228.58
+  }
+ ],
+ "revision": "2026-12",
+ "historial": [
+  {
+   "fecha": "2026-12-08",
+   "entran": [
+    "CDNA",
+    "MU",
+    "BAND",
+    "DELL",
+    "AMN",
+    "FET",
+    "PAYS",
+    "OKTA"
+   ],
+   "salen": []
+  }
+ ]
+}
