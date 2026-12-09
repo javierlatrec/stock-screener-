@@ -1,21 +1,21 @@
 {
-  "scan_date": "2026-12-08T07:09:00.882956+00:00",
-  "scan_date_human": "2026-12-08 07:09",
+  "scan_date": "2026-12-09T05:33:42.882857+00:00",
+  "scan_date_human": "2026-12-09 05:33",
   "total_scanned": 471,
-  "total_active": 91,
+  "total_active": 89,
   "total_carvana_setups": 65,
   "total_carvana_hunter": 4,
   "by_signal": {
     "BUY_GOLD": 11,
-    "BUY": 56,
+    "BUY": 54,
     "SELL_PLUS": 4,
     "SELL": 20
   },
   "by_tier": {
     "micro": 6,
     "small": 6,
-    "mid": 12,
-    "large": 52,
+    "mid": 11,
+    "large": 51,
     "mega": 0,
     "crypto": 15,
     "unknown": 0
@@ -33,8 +33,8 @@
     "BUY": {
       "micro": 4,
       "small": 5,
-      "mid": 11,
-      "large": 22,
+      "mid": 10,
+      "large": 21,
       "mega": 0,
       "crypto": 14,
       "unknown": 0
