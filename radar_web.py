@@ -35,19 +35,19 @@ MERCADOS = [
                  ("^RUT", "Russell 2000", "TVC:RUT"), ("^IBEX", "IBEX 35", "BME:IBC"), ("^STOXX50E", "Euro Stoxx 50", "TVC:SX5E"),
                  ("^GDAXI", "DAX", "XETR:DAX"), ("^FTSE", "FTSE 100", "TVC:UKX"), ("^N225", "Nikkei 225", "TVC:NI225"),
                  ("^HSI", "Hang Seng", "TVC:HSI"), ("^BVSP", "Bovespa", "BMFBOVESPA:IBOV")]),
-    ("Temáticos", [("UFO", "Espacial", "AMEX:UFO"), ("SMH", "Semiconductores", "NASDAQ:SMH"), ("XBI", "Biotecnología", "AMEX:XBI"),
-                   ("IGV", "Software", "AMEX:IGV"), ("CIBR", "Ciberseguridad", "NASDAQ:CIBR"), ("QTUM", "Computación cuántica", "NASDAQ:QTUM"),
-                   ("BOTZ", "Robótica e IA", "NASDAQ:BOTZ"), ("NLR", "Nuclear y uranio", "AMEX:NLR"), ("TAN", "Solar", "AMEX:TAN"),
-                   ("LIT", "Litio y baterías", "AMEX:LIT"), ("GDX", "Mineras de oro", "AMEX:GDX"), ("SIL", "Mineras de plata", "AMEX:SIL"),
-                   ("COPX", "Mineras de cobre", "AMEX:COPX"), ("XOP", "Petroleras", "AMEX:XOP"), ("ITA", "Defensa", "BATS:ITA"),
-                   ("KRE", "Bancos regionales", "AMEX:KRE"), ("ARKF", "Fintech", "AMEX:ARKF"), ("WGMI", "Mineras de bitcoin", "NASDAQ:WGMI"),
-                   ("KWEB", "Internet China", "AMEX:KWEB"), ("ITB", "Constructoras de viviendas", "AMEX:ITB"), ("JETS", "Aerolíneas", "AMEX:JETS"),
-                   ("IHI", "Dispositivos médicos", "BATS:IHI"), ("MSOS", "Cannabis", "AMEX:MSOS"), ("HERO", "Videojuegos", "NASDAQ:HERO"),
-                   ("ARKK", "Innovación (ARK)", "AMEX:ARKK")]),
-    ("Sectores", [("XLK", "Tecnología", "AMEX:XLK"), ("XLC", "Comunicaciones", "AMEX:XLC"), ("XLY", "Consumo discrecional", "AMEX:XLY"),
-                  ("XLF", "Financiero", "AMEX:XLF"), ("XLV", "Salud", "AMEX:XLV"), ("XLI", "Industria", "AMEX:XLI"),
-                  ("XLE", "Energía", "AMEX:XLE"), ("XLB", "Materiales", "AMEX:XLB"), ("XLP", "Consumo básico", "AMEX:XLP"),
-                  ("XLU", "Utilities", "AMEX:XLU"), ("XLRE", "Inmobiliario", "AMEX:XLRE"), ("IWM", "Pequeñas empresas", "AMEX:IWM")]),
+    ("Temáticos", [("UFO", "Espacial", "UFO"), ("SMH", "Semiconductores", "SMH"), ("XBI", "Biotecnología", "XBI"),
+                   ("IGV", "Software", "IGV"), ("CIBR", "Ciberseguridad", "CIBR"), ("QTUM", "Computación cuántica", "QTUM"),
+                   ("BOTZ", "Robótica e IA", "BOTZ"), ("NLR", "Nuclear y uranio", "NLR"), ("TAN", "Solar", "TAN"),
+                   ("LIT", "Litio y baterías", "LIT"), ("GDX", "Mineras de oro", "GDX"), ("SIL", "Mineras de plata", "SIL"),
+                   ("COPX", "Mineras de cobre", "COPX"), ("XOP", "Petroleras", "XOP"), ("ITA", "Defensa", "ITA"),
+                   ("KRE", "Bancos regionales", "KRE"), ("ARKF", "Fintech", "ARKF"), ("WGMI", "Mineras de bitcoin", "WGMI"),
+                   ("KWEB", "Internet China", "KWEB"), ("ITB", "Constructoras de viviendas", "ITB"), ("JETS", "Aerolíneas", "JETS"),
+                   ("IHI", "Dispositivos médicos", "IHI"), ("MSOS", "Cannabis", "MSOS"), ("HERO", "Videojuegos", "HERO"),
+                   ("ARKK", "Innovación (ARK)", "ARKK")]),
+    ("Sectores", [("XLK", "Tecnología", "XLK"), ("XLC", "Comunicaciones", "XLC"), ("XLY", "Consumo discrecional", "XLY"),
+                  ("XLF", "Financiero", "XLF"), ("XLV", "Salud", "XLV"), ("XLI", "Industria", "XLI"),
+                  ("XLE", "Energía", "XLE"), ("XLB", "Materiales", "XLB"), ("XLP", "Consumo básico", "XLP"),
+                  ("XLU", "Utilities", "XLU"), ("XLRE", "Inmobiliario", "XLRE"), ("IWM", "Pequeñas empresas", "IWM")]),
     ("Materias primas y bonos", [("GC=F", "Oro", "COMEX:GC1!"), ("SI=F", "Plata", "COMEX:SI1!"), ("HG=F", "Cobre", "COMEX:HG1!"),
                                  ("CL=F", "Petróleo WTI", "NYMEX:CL1!"), ("NG=F", "Gas natural", "NYMEX:NG1!"),
                                  ("URA", "Uranio (ETF)", "AMEX:URA"), ("^TNX", "Bono EE. UU. 10 años", "TVC:US10Y"),
@@ -99,10 +99,11 @@ HOLD = {
 }
 
 
-def senal(I):
+def senal(I, eventos=False):
     """Vigilar/comprar/vender como en el panel: ASH cruza 0 = vigilar; ASH fuerte + MF subiendo = comprar (o vender al revés)."""
     a, mf = I["ash"].values, I["mf"].values
     st, idx = None, None
+    ev = []
     for i in range(4, len(a)):
         if a[i - 1] <= 0 < a[i]:
             st, idx = "VC", i
@@ -112,7 +113,23 @@ def senal(I):
             st, idx = "C", i
         elif st in ("VV", None) and a[i] <= -MF.P["fmin"] and mf[i] < mf[i - 3]:
             st, idx = "V", i
+        if idx == i:
+            ev.append((i, st))
+    if eventos:
+        return ev
     return (st, int(len(a) - 1 - idx)) if st else (None, None)
+
+
+def serie(g, I, n):
+    """Datos para el gráfico propio de la web: fechas, precio (velas), Money Flow, ASH y señales."""
+    g, k0 = g.iloc[-n:], max(0, len(g) - n)
+    sig = lambda v: float(f"{v:.4g}") if np.isfinite(v) else None
+    out = {"d": [int(x.strftime("%y%m%d")) for x in g.index], "o": [sig(v) for v in g["o"]], "h": [sig(v) for v in g["h"]],
+           "l": [sig(v) for v in g["l"]], "c": [sig(v) for v in g["c"]],
+           "mf": [r(v, 1) for v in I["mf"].values[k0:]], "a": [r(v, 1) for v in I["ash"].values[k0:]]}
+    out["ev"] = [[i - k0, s_] for i, s_ in senal(I, True) if i >= k0]
+    out["en"] = [int(i - k0) for i in np.where(I["ent"].values)[0] if i >= k0]
+    return out
 
 
 def log(*a):
@@ -204,9 +221,21 @@ def ficha(df):
     x = {"p": r(px, 4 if px < 2 else 2), "d1": r(c.iloc[-1] / c.iloc[-2] - 1, 4), "w": r(gw["c"].iloc[-1] / gw["c"].iloc[-2] - 1, 4),
          "m1": r(px / c.iloc[-22] - 1, 4) if len(c) > 22 else None, "y": r(px / c.iloc[-253] - 1, 4) if len(c) > 253 else None,
          "ma": bool(px >= ma40) if np.isfinite(ma40) else None, "dm": r(px / ma40 - 1, 4) if np.isfinite(ma40) else None,
-         "W": estado(MF.indicator(gw), gw, 4)}
+         }
+    Iw = MF.indicator(gw)
+    x["W"] = estado(Iw, gw, 4)
+    x["ch"] = {"W": serie(gw, Iw, 156)}
     if len(gm) >= 90:
-        x["M"] = estado(MF.indicator(gm), gm, 2)
+        Im = MF.indicator(gm)
+        x["M"] = estado(Im, gm, 2)
+        x["ch"]["M"] = serie(gm, Im, 108)
+    # rendimientos y caída desde máximos
+    dd = lambda n: r(px / c.iloc[-n - 1] - 1, 4) if len(c) > n else None
+    x["m3"], x["m6"], x["y3"], x["y5"] = dd(63), dd(126), dd(756), dd(1260)
+    h5 = float(df["High"].iloc[-1260:].max())
+    x["dd5"] = r(px / h5 - 1, 4) if h5 > 0 else None
+    l5 = float(df["Low"].iloc[-1260:].min())
+    x["up5"] = r(px / l5 - 1, 4) if l5 > 0 else None
     mm = c.resample("ME").last().dropna()
     if len(mm) and mm.index[-1] > c.index[-1]:
         mm = mm.iloc[:-1]
@@ -233,6 +262,8 @@ def bola(rows, qual):
     today = date.today()
     ym = f"{today.year}-{today.month:02d}"
     entran, salen = [], []
+    if state.get("v") != 2:                          # cartera montada antes de la regla de la media 40s: se rehace bien
+        state = {"hold": [], "revision": None, "historial": state.get("historial", []), "v": 2}
     if len(state["hold"]) > N:                       # si cambia el tamaño de la cartera, se quedan las mejor clasificadas
         state["hold"] = sorted(state["hold"], key=lambda h: pos.get(h["t"], 999))[:N]
     if (not state["hold"]) or (today.month in REVIEW_MONTHS and state.get("revision") != ym):
@@ -327,7 +358,19 @@ def traducir(textos):
     return lambda t: cache.get(key(t)) if t else None
 
 
-def detalles(empresas, PR, INS):
+def fname(t):
+    import re
+    return re.sub(r"[^A-Za-z0-9_-]", "_", t) + ".json"
+
+
+def guardar_ch(t, x):
+    d = os.path.join("docs", "app", "f")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, fname(t)), "w") as f:
+        json.dump(x, f, ensure_ascii=False, separators=(",", ":"), default=float)
+
+
+def detalles(empresas, PR, INS, CH=None):
     """Un archivo pequeño por acción (docs/app/f/TICKER.json): descripción, 8 trimestres y directivos."""
     d = os.path.join("docs", "app", "f")
     os.makedirs(d, exist_ok=True)
@@ -354,9 +397,10 @@ def detalles(empresas, PR, INS):
                       for a, b, c, dd, ee in zip(g["end"], g["rev"], g["ni"], g["gp"], g["ocf"])]
         if t in INS:
             x["ins"] = INS[t]["ops"]
+        if CH and t in CH:
+            x["ch"] = CH[t]
         if x:
-            with open(os.path.join(d, t.replace("/", "_") + ".json"), "w") as f:
-                json.dump(x, f, ensure_ascii=False, separators=(",", ":"), default=float)
+            guardar_ch(t, x)
             n += 1
     log(f"Fichas de detalle: {n}")
 
@@ -391,6 +435,7 @@ def run():
     else:
         get = L.load_prices
     # mercados
+    CH = {}
     mpx = get(mk_t)
     mercados = []
     for grupo, items in MERCADOS:
@@ -401,6 +446,7 @@ def run():
                     x = ficha(mpx[t])
                     if x:
                         x.pop("dv", None)
+                        guardar_ch(t, {"ch": x.pop("ch")})
                         lst.append({"t": t, "n": nombre, "tv": tv, **x, **({"h": HOLD[t].split()} if t in HOLD else {})})
                 except Exception as e:
                     log(f"   ⚠️ {t}: {e}")
@@ -414,6 +460,7 @@ def run():
             try:
                 x = ficha(df)
                 if x and x["dv"] >= 1e6 and (x["p"] or 0) >= 1:
+                    CH[t] = x.pop("ch")
                     rows[t] = x
             except Exception as e:
                 log(f"   ⚠️ {t}: {str(e)[:80]}")
@@ -465,7 +512,7 @@ def run():
         if t in INS:
             e["ins"] = INS[t]["res"]
         empresas.append(e)
-    detalles(empresas, PR, INS)
+    detalles(empresas, PR, INS, CH)
     out = {"generado": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "amplitud": r(amplitud, 3), "bot": bot_name(),
            "mercados": mercados, "empresas": empresas, "bola": B}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

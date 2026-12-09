@@ -98,6 +98,11 @@ svg.sp{width:64px;height:22px;flex:none}
 .more{display:block;width:100%;padding:12px;border:0;background:var(--sf);border-radius:12px;margin-top:8px;color:var(--act);font-weight:500;cursor:pointer}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chip{display:inline-flex;align-items:center;gap:4px;background:var(--actbg);color:var(--act);border:0;border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
+.gpill{display:inline-block;background:var(--actbg);color:var(--act);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600}.gpill.fuerte{background:#1f9d5522;color:var(--pos)}
+.verd{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding-bottom:12px}.verd ul{list-style:none;margin:0;padding:0}.verd li{font-size:13.5px;padding:3px 0 3px 18px;position:relative;line-height:1.35}.verd li::before{position:absolute;left:0;font-weight:700}.verd .bn li::before{content:'✓';color:var(--pos)}.verd .ml li::before{content:'✕';color:var(--neg)}
+@media (max-width:520px){.verd{grid-template-columns:1fr}}
+.mt th,.mt td{padding:8px 7px;font-size:13px}.mt td:first-child{min-width:130px}
+.och{display:flex;flex-direction:column}.och svg{display:block;width:100%;flex:1;min-height:0}.och .tip{font-size:12px;color:var(--ink2);padding:6px 10px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tw{background:var(--sf);border-radius:16px;overflow:auto;max-height:72vh}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
 th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
@@ -279,14 +284,35 @@ function sectores(){
     .sort((a,b)=>b.ma-a.ma);
 }
 function vSectores(){
-  const mkRow=x=>row(x,{title:x.n,subH:sgTxt(x)||`${P(x.y,0)} en un año`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`});
   const G=D.mercados.filter(isMk);
-  return `<h1 class="lead">Sectores y temáticos.</h1><p class="meta">Cada grupo es un ETF, así que tiene su propio gráfico e indicador: mira si está para vigilar o comprar. Toca uno para ver sus acciones.</p>
-  ${G.map(g=>`<h2>${esc(g.g)}</h2><div class="list">${g.items.map(mkRow).join('')}</div>`).join('')||'<div class="empty">Sin datos todavía.</div>'}${legend()}`;
+  return `<h1 class="lead">Sectores y temáticos.</h1><p class="meta">Cada grupo es un ETF con su gráfico y tu indicador. Mira cuánto llevan de caída y si el indicador marca un giro. Toca uno para ver sus acciones.</p>
+  ${giros(G)}${G.map(g=>`<h2>${esc(g.g)}</h2>${mkTable(g.items)}`).join('')||'<div class="empty">Sin datos todavía.</div>'}${legend()}`;
+}
+let MS={k:'y',dir:-1};
+const giro=x=>{const w=sgL(x.W,'W'),m=sgL(x.M,'M'),up=g=>g&&g.fresh&&(g.l==='Comprar'||g.l==='Vigilar compra');
+  const e=(x.W?.e!=null&&x.W.e<=4)||(x.M?.e!=null&&x.M.e<=2);
+  if(!(up(w)||up(m)||e)) return null;
+  const why=[up(m)?'Mes: '+m.l:'',up(w)?'Sem: '+w.l:'',e?'ENTRADA':''].filter(Boolean).join(', ');
+  return {txt:why,caida:(x.dd5!=null&&x.dd5<=-.25)||(x.y!=null&&x.y<0)};};
+const MCOL=[['w','Semana'],['m1','1 mes'],['m3','3 meses'],['m6','6 meses'],['y','1 año'],['y5','5 años'],['dd5','Desde máx. 5 a']];
+function mkTable(items,id){
+  const k=MS.k, d=MS.dir;
+  const sv=(x,k)=>k==='sgW'?(x.W?.sg?({C:4,VC:3,VV:2,V:1})[x.W.sg]*100-x.W.sn:null):k==='sgM'?(x.M?.sg?({C:4,VC:3,VV:2,V:1})[x.M.sg]*100-x.M.sn:null):k==='n'?x.n:(x[k]??null);
+  const L=[...items].sort((a,b)=>{const A=sv(a,k),B=sv(b,k); if(A==null) return 1; if(B==null) return -1; const c=typeof A==='string'?A.localeCompare(B):A-B; return d<0?-c:c;});
+  const th=(key,l)=>`<th scope="col" data-ms="${key}" ${k===key?`aria-sort="${d<0?'descending':'ascending'}"`:''}>${l}</th>`;
+  const sgc=(s,tf)=>{const g=sgL(s,tf);return g?`<td class="${({pos:'g',neg:'b',amb:'w'})[g.c]}">${g.l}<div class="nm" style="font-size:11px">${g.h}</div></td>`:'<td>—</td>'};
+  return `<div class="tw mt" style="max-height:none"><table><thead><tr>${th('n','Nombre')}<th scope="col" style="cursor:default">Precio</th>${MCOL.map(([a,l])=>th(a,l)).join('')}${th('sgW','Señal sem.')}${th('sgM','Señal mes')}<th scope="col" style="cursor:default">Giro</th></tr></thead><tbody>
+  ${L.map(x=>{const g=giro(x);return `<tr data-t="${esc(x.t)}"><td><div class="tk">${esc(x.n)}</div><div class="nm">${esc(x.t)}</div></td><td>${NUM(x.p)}</td>${MCOL.map(([a])=>`<td class="${x[a]==null?'':x[a]>0?'g':x[a]<0?'b':''}">${P(x[a],a==='y5'||a==='dd5'||a==='y'?0:1)}</td>`).join('')}${sgc(x.W,'W')}${sgc(x.M,'M')}<td>${g?`<span class="gpill${g.caida?' fuerte':''}">${g.caida?'Posible giro':'Al alza'}</span><div class="nm" style="font-size:11px">${esc(g.txt)}</div>`:'<span class="mut">—</span>'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function giros(G){
+  const L=G.flatMap(g=>g.items).map(x=>({x,g:giro(x)})).filter(z=>z.g&&z.g.caida).sort((a,b)=>(a.x.dd5??0)-(b.x.dd5??0));
+  if(!L.length) return '';
+  return `<h2>Posibles giros <small>vienen de caída y tu indicador gira al alza</small></h2><div class="list">${L.map(({x,g})=>row(x,{title:x.n,subH:`<span class="pos">${esc(g.txt)}</span> · ${P(x.dd5,0)} desde máx. 5 años`,l2:false,right:`<div class="r">${NUM(x.p)}<div class="chg ${C(x.y)}">${P(x.y,0)} 1 año</div></div>`})).join('')}</div>`;
 }
 function vMercados(){
-  return `<h1 class="lead">Cómo están los mercados.</h1><p class="meta">Semana, último año y tu indicador. Toca uno para ver el gráfico.</p>
-  ${D.mercados.filter(g=>!isMk(g)).map(g=>`<h2>${esc(g.g)}</h2><div class="list">${g.items.map(x=>row(x,{title:x.n,subH:sgTxt(x)||`${P(x.y,0)} en un año${x.ma===false?', bajo su media 40s':''}`,l2:false,right:`<div class="r" style="display:flex;gap:10px;align-items:center">${spark(x.sp)}<div>${NUM(x.p)}<div class="chg ${C(x.w)}">${P(x.w)}</div></div></div>`})).join('')}</div>`).join('')}${legend()}`;
+  const G=D.mercados.filter(g=>!isMk(g));
+  return `<h1 class="lead">Cómo están los mercados.</h1><p class="meta">Cuánto suben o caen en cada plazo y qué dice tu indicador. Ordena tocando cada columna; toca una fila para ver su gráfico con el MF+ASH.</p>
+  ${giros(G)}${G.map(g=>`<h2>${esc(g.g)}</h2>${mkTable(g.items)}`).join('')}${legend()}`;
 }
 function sectorSheet(s){
   const S=sectores().find(z=>z.s===s); if(!S) return;
@@ -435,7 +461,7 @@ function vCartera(){
   <h2>Bola de nieve <small>próxima revisión ${esc(B.proxima)}</small></h2>
   <p class="hint">Las ${B.cartera.length} empresas sanas que más han subido en 12 meses y están sobre su media de 40 semanas. Se revisa cada 3 meses: se quedan mientras sigan en el top 18 y sobre su media de 10 meses.</p>
   <div class="list">${B.cartera.map(h=>{const x=BY[h.t]; if(!x) return ''; const r=h.pe?x.p/h.pe-1:null;
-    return row(x,{star:true,right:`<div class="r">${P(r)}<div class="chg mut">desde ${esc((h.desde||'').slice(5).split('-').reverse().join('/'))}</div></div>`,extra:x.ma===false?'<span class="neg">Bajo su media 40s</span>':''});}).join('')}</div>
+    return row(x,{star:true,right:`<div class="r">${P(r)}<div class="chg mut">desde ${esc((h.desde||'').slice(5).split('-').reverse().join('/'))}</div></div>`,sg:false,extra:(x.ma10m===false||!(B.ranking||[]).includes(h.t))?`<span class="neg">Saldría en la revisión${x.ma10m===false?': bajo su media de 10 meses':': fuera del top 18'}</span>`:'<span class="pos">Se queda</span>'});}).join('')}</div>
   <p class="note">Posiciones y lista de seguimiento se guardan solo en este navegador. Prueba 2015-2026 de la bola de nieve con 6 acciones: en torno a +25 % al año con caídas de hasta −31 %; solo incluye empresas que cotizan hoy, así que la realidad sería algo peor. No es asesoramiento financiero.</p>`;
 }
 
@@ -460,13 +486,13 @@ function ficha(t){
     tl('Margen neto',cv('pm'),f.om!=null?'operativo '+cv('om'):'',cc('pm')),
     tl('Deuda/patrim.',cv('de'),'',cc('de')),
     tl('En corto',cv('sh'),f.dtc!=null?cv('dtc')+' días para cubrir':'',cc('sh')),
-    tl('Directivos 90 d',x.ins?`<span class="${x.ins.b>0?'pos':x.ins.s>0?'neg':''}">${x.ins.b} compras</span>`:null,x.ins?x.ins.s+' ventas':''),
+    tl('Directivos 90 d',x.ins?`<span class="${x.ins.b>0?'pos':x.ins.s>0?'neg':''}">${x.ins.b} ${x.ins.b===1?'compra':'compras'}</span>`:null,x.ins?x.ins.s+' ventas':''),
     tl('Desde máx. 52 s',x.h52==null?null:P(x.h52,0),x.l52!=null?'desde mín. '+P(x.l52,0):'',x.h52>-.1?'pos':x.h52<-.4?'neg':''),
-    tl('Media 40 sem.',x.dm==null?null:(x.ma?'Encima':'Debajo'),x.dm!=null?P(x.dm):'',x.ma?'pos':'neg'),
     ...['W','M'].map(tf=>{const g=sgL(x[tf],tf);return g?tl(tf==='W'?'Señal semanal':'Señal mensual',`<span class="${g.c}">${g.l}</span>`,g.h):''}),
     tl('Indicador sem.',fase(x.W),x.W?.e!=null&&x.W.e<=8?(x.W.e?'ENTRADA hace '+x.W.e+' sem':'ENTRADA esta semana'):''),
     tl('Indicador mes',fase(x.M),x.M?.e!=null&&x.M.e<=6?(x.M.e?'ENTRADA hace '+x.M.e+' m':'ENTRADA este mes'):''),
-    tl('1 año',P(x.y,0),'1 mes '+P(x.m1),C(x.y)),
+    tl('1 año',P(x.y,0),'6 meses '+P(x.m6,0),C(x.y)),
+    tl('5 años',x.y5==null?null:P(x.y5,0),x.dd5!=null?'desde máx. '+P(x.dd5,0):'',C(x.y5)),
     tl(f.dy?'Dividendo':'Resultados',f.dy?cv('dy'):f.res?fmtDate(f.res):null,f.dy&&f.res?'resultados '+fmtDate(f.res):'')].join('');
   $('#sheet').innerHTML=`<div class="grab"></div>
    <div class="sh-top"><div style="flex:1;min-width:0"><h3>${esc(x.mk?x.t:x.n)} <span style="font-size:20px;font-weight:600">${NUM(x.p)}</span> <span class="chg ${C(x.d1)}" style="font-size:14px;font-weight:500">${P(x.d1)} hoy</span></h3><div class="nm" style="white-space:normal">${esc(x.mk?x.n:x.t)}${x.s?', '+esc(x.s):''}${x.i?' · '+esc(x.i):''}</div></div>${x.mk?starB(x.t):''}${closeB()}</div>
@@ -475,11 +501,11 @@ function ficha(t){
     ${x.mk?`<button class="btn sec" id="addpos">${held?'Ya en tu cartera':'Añadir a cartera'}</button>`:''}</div>
    ${tiles?`<div class="tiles">${tiles}</div>`:''}
    <div class="fmain"><div>
-   <div class="seg sq" id="tf"><button data-i="D" aria-pressed="false">Diario</button><button data-i="W" aria-pressed="true">Semanal</button><button data-i="M" aria-pressed="false">Mensual</button></div>
+   <div class="seg sq" id="tf"><button data-i="W" aria-pressed="true">Semanal</button><button data-i="M" aria-pressed="false">Mensual</button><button data-i="TV" aria-pressed="false">TradingView diario</button></div>
    <div class="chart" id="chart"></div>
    <div class="box"><h4>Tu indicador</h4><div class="kv">${ind(x.W,'Semanal',['semana','sem'])}${ind(x.M,'Mensual',['mes','meses'])}${kv('Media de 40 semanas',x.dm==null?null:(x.ma?'Por encima':'Por debajo')+' ('+P(x.dm)+')',x.ma?'pos':'neg')}</div></div>
-   </div><div id="det">${x.h?`<div class="box" style="padding-bottom:8px"><h4>Sus principales acciones</h4><div class="list" style="margin:0">${x.h.map(t=>BY[t]).filter(Boolean).map(y=>row(y,{star:true})).join('')}</div></div>`:''}</div></div>
-   <div class="fmore">
+   </div><div>${veredicto(x)}<div id="det">${x.h?`<div class="box" style="padding-bottom:8px"><h4>Sus principales acciones</h4><div class="list" style="margin:0">${x.h.map(t=>BY[t]).filter(Boolean).map(y=>row(y,{star:true})).join('')}</div></div>`:''}</div></div>
+   </div><div class="fmore">
    ${secBox(x)}
    ${q?`<div class="box"><h4>Salud del negocio <span class="nota ${q.nota>=65?'h':q.nota>=45?'m':''}">${q.nota}/100</span>${q.aprox?'<span class="mut" style="font-weight:400;font-size:13px">aproximada</span>':''}</h4><div class="bars">
      ${barQ('Ventas',q.v,-.1,.5)}${barQ('Margen neto',q.nm,-.2,.35)}${barQ('Flujo de caja',q.fc,-.2,.35)}${barQ('Margen bruto',q.gm,0,1)}
@@ -488,10 +514,10 @@ function ficha(t){
    ${Object.keys(f).length?`<div class="box"><h4>Fundamentales</h4><div class="g2"><div class="kv">${kv('Capitalización',f.mc?MC(f.mc):null)}${kv('PER',cv('per'),cc('per'))}${kv('PER futuro',cv('perf'),cc('perf'))}${kv('Precio/ventas',cv('ps'),cc('ps'))}${kv('EV/EBITDA',cv('eve'),cc('eve'))}${kv('Rentabilidad FCF',cv('fcfy'),cc('fcfy'))}${kv('Dividendo',f.dy?cv('dy')+(f.pay!=null?' (payout '+PP(f.pay,0)+')':''):null,cc('dy'))}${kv('Beta',cv('beta'))}</div>
      <div class="kv">${kv('Ventas a/a',cv('rg'),cc('rg'))}${kv('BPA a/a',cv('eg'),cc('eg'))}${kv('Margen operativo',cv('om'),cc('om'))}${kv('Margen neto',cv('pm'),cc('pm'))}${kv('ROE',cv('roe'),cc('roe'))}${kv('Deuda/patrimonio',cv('de'),cc('de'))}${kv('Liquidez corriente',cv('cr'),cc('cr'))}</div></div></div>
    <div class="box"><h4>Corto y propiedad</h4><div class="kv">${kv('Acciones en corto',cv('sh'),cc('sh'))}${kv('Días para cubrir',cv('dtc'),cc('dtc'))}${kv('Cambio del corto en el mes',cv('shc'),cc('shc'))}${kv('Instituciones',cv('inst'))}${kv('Directivos',cv('ins'),cc('ins'))}${kv('Próximos resultados',f.res?fmtDate(f.res):null)}${kv('País',f.pais)}</div></div>`:''}
-   <div class="box"><h4>Rendimiento</h4><div class="kv">${kv('Semana',P(x.w),C(x.w))}${kv('1 mes',P(x.m1),C(x.m1))}${kv('1 año',P(x.y,0),C(x.y))}${kv('Desde el máximo de 52 semanas',x.h52==null?null:P(x.h52,0),x.h52>-.1?'pos':x.h52<-.4?'neg':'')}${kv('Desde el mínimo de 52 semanas',x.l52==null?null:P(x.l52,0))}${kv('Negociado al día',x.liq?NUM(x.liq,1)+' M$':null)}</div></div>
+   <div class="box"><h4>Rendimiento</h4><div class="kv">${kv('Semana',P(x.w),C(x.w))}${kv('1 mes',P(x.m1),C(x.m1))}${kv('3 meses',P(x.m3),C(x.m3))}${kv('6 meses',P(x.m6),C(x.m6))}${kv('1 año',P(x.y,0),C(x.y))}${kv('3 años',x.y3==null?null:P(x.y3,0),C(x.y3))}${kv('5 años',x.y5==null?null:P(x.y5,0),C(x.y5))}${kv('Desde el máximo de 5 años',x.dd5==null?null:P(x.dd5,0),x.dd5>-.15?'pos':x.dd5<-.5?'neg':'')}${kv('Desde el máximo de 52 semanas',x.h52==null?null:P(x.h52,0),x.h52>-.1?'pos':x.h52<-.4?'neg':'')}${kv('Desde el mínimo de 52 semanas',x.l52==null?null:P(x.l52,0))}${kv('Negociado al día',x.liq?NUM(x.liq,1)+' M$':null)}</div></div>
    </div>`;
-  openSheet(); chart(x.tv||x.t,'W'); if(x.mk) detalle(x);
-  $$('#tf button').forEach(b=>b.onclick=()=>{$$('#tf button').forEach(o=>o.setAttribute('aria-pressed',o===b));chart(x.tv||x.t,b.dataset.i)});
+  openSheet(); miChart(x,'W'); if(x.mk) detalle(x);
+  $$('#tf button').forEach(b=>b.onclick=()=>{$$('#tf button').forEach(o=>o.setAttribute('aria-pressed',o===b));b.dataset.i==='TV'?chart(x.tv||x.t,'D'):miChart(x,b.dataset.i)});
   bindStars($('#sheet')); $$('#sheet .list [data-t]').forEach(e=>e.onclick=ev=>{if(ev.target.closest('[data-star]'))return;ficha(e.dataset.t)});
   const ap=$('#addpos'); if(ap&&!held) ap.onclick=()=>{cerrar();go('cartera');setTimeout(()=>{const fm=$('#add');if(fm){fm.t.value=x.t;fm.pc.value=x.p;fm.n.focus()}},60)};
 }
@@ -504,11 +530,80 @@ function secBox(x){
     ${rowS('Salud',x.q?.nota,mp('nota'),v=>Math.round(v),1)}${rowS('PER',x.f?.per>0?x.f.per:null,med(g.map(e=>e.f?.per>0?e.f.per:null)),v=>NUM(v,1),-1)}
     ${rowS('Ventas a/a',COL.rg.g(x),mp('rg'),v=>PP(v,0),1)}${rowS('Margen neto',x.f?.pm,mp('pm'),v=>PP(v,0),1)}${rowS('Subida 1 año',x.y,mp('y'),v=>P(v,0),1)}</div></div>`;
 }
+function veredicto(x){
+  if(!x.mk) return '';
+  const f=x.f||{},q=x.q||{},bn=[],ml=[],pc=v=>P(v,0),pp=v=>PP(v,0);
+  if(q.nota!=null) (q.nota>=65?bn:q.nota<45?ml:[]).push(`Salud del negocio ${q.nota}/100`);
+  if(f.rg!=null) f.rg>=15?bn.push(`Ventas creciendo ${pp(f.rg)}`):f.rg<0&&ml.push(`Ventas cayendo ${pp(f.rg)}`);
+  if(f.pm!=null) f.pm>=15?bn.push(`Margen neto alto (${pp(f.pm)})`):f.pm<0&&ml.push(`Pierde dinero (margen ${pp(f.pm)})`);
+  if(f.fcfy!=null) f.fcfy>=3?bn.push(`Genera caja (FCF ${pp(f.fcfy)} de su valor)`):f.fcfy<0&&ml.push('Quema caja');
+  if(q.caja!=null&&q.caja<2) ml.push(`Caja para ${NUM(q.caja,1)} años al ritmo actual`);
+  if(q.dil!=null&&q.dil>.05) ml.push(`Emite acciones: diluye ${pc(q.dil)} al año`);
+  if(f.de!=null) f.de<50?bn.push('Poca deuda'):f.de>200&&ml.push(`Mucha deuda (${NUM(f.de,0)} % del patrimonio)`);
+  if(f.cr!=null&&f.cr<1) ml.push('Activo corriente menor que sus deudas a corto');
+  if(f.roe!=null&&f.roe>=20) bn.push(`Muy rentable (ROE ${pp(f.roe)})`);
+  if(f.per!=null){ if(f.per>0&&f.per<15) bn.push(`Barata (PER ${NUM(f.per,1)})`); else if(f.per>60) ml.push(`Cara (PER ${NUM(f.per,0)})`); }
+  if(x.an?.m!=null){ if(x.an.m<=2&&(x.an.up??0)>=.15) bn.push(`Analistas: compra, objetivo ${pc(x.an.up)}`); else if(x.an.m>=3) ml.push('Analistas: mantener o vender'); }
+  if(x.ins){ if(x.ins.b>0) bn.push(`Directivos comprando (${x.ins.b} en 90 días)`); else if(x.ins.s>=3) ml.push(`Directivos vendiendo (${x.ins.s} en 90 días)`); }
+  if(f.sh!=null&&f.sh>=15) ml.push(`Mucho corto (${pp(f.sh)})`);
+  if(f.shc!=null&&f.shc<=-15) bn.push('Los cortos se están cerrando');
+  if(x.ma!=null) x.ma?bn.push('Precio sobre su media de 40 semanas'):ml.push('Precio bajo su media de 40 semanas');
+  if(x.y!=null) x.y>=.3?bn.push(`Fuerte: ${pc(x.y)} en un año`):x.y<=-.3&&ml.push(`Débil: ${pc(x.y)} en un año`);
+  if(x.dd5!=null&&x.dd5<=-.6) ml.push(`${pc(x.dd5)} desde su máximo de 5 años`);
+  const w=sgL(x.W,'W'),m=sgL(x.M,'M');
+  if(m&&m.fresh) (m.c==='pos'?bn:m.c==='neg'?ml:[]).push(`Indicador mensual: ${m.l}`);
+  if(w&&w.fresh) (w.c==='pos'?bn:w.c==='neg'?ml:[]).push(`Indicador semanal: ${w.l}`);
+  if(f.dy!=null&&f.dy>=3) bn.push(`Dividendo ${pp(f.dy)}`);
+  const sc=bn.length-ml.length, tit=sc>=3?['Pinta bien','pos']:sc<=-2?['Pinta mal','neg']:['Mixta','amb'];
+  const res=f.res&&daysTo(f.res)>=0&&daysTo(f.res)<=14?`<p class="hint" style="margin:0 0 10px">Presenta resultados el ${esc(fmtDate(f.res))}: puede moverse mucho.</p>`:'';
+  return `<div class="box"><h4>¿Está bien o mal? <span class="${tit[1]}">${tit[0]}</span> <span class="mut" style="font-weight:400;font-size:13px">${bn.length} a favor, ${ml.length} en contra</span></h4>${res}
+   <div class="verd"><ul class="bn">${bn.map(t=>`<li>${esc(t)}</li>`).join('')||'<li class="mut">Nada destacable</li>'}</ul><ul class="ml">${ml.map(t=>`<li>${esc(t)}</li>`).join('')||'<li class="mut">Nada destacable</li>'}</ul></div></div>`;
+}
 const DET={};
+const fkey=t=>t.replace(/[^A-Za-z0-9_-]/g,'_');
+async function getF(t){ if(DET[t]) return DET[t]; let d; try{ d=await (await fetch('f/'+fkey(t)+'.json')).json(); }catch(e){ d={}; } DET[t]=d; return d; }
+async function miChart(x,tf){
+  const box=$('#chart'); if(!box) return;
+  const d=await getF(x.t), S=d.ch&&d.ch[tf];
+  if(!$('#chart')) return;
+  if(!S||!S.c||S.c.length<10){ box.innerHTML=`<div class="empty" style="padding:40px 10px">Gráfico propio disponible tras la próxima actualización. Usa la pestaña TradingView.</div>`; return; }
+  const n=S.c.length, W=Math.max(320,box.clientWidth||700), H=Math.max(280,(box.clientHeight||400)-26), pr=W>500?56:44, ph=H*.62, iy=ph+8, ih=H-iy-16;
+  const lo=Math.min(...S.l.filter(v=>v!=null)), hi=Math.max(...S.h.filter(v=>v!=null)), lg=hi/Math.max(lo,1e-9)>4&&lo>0;
+  const f=v=>lg?Math.log(v):v, y0=f(lo), y1=f(hi), Y=v=>8+(1-(f(v)-y0)/((y1-y0)||1))*(ph-16);
+  const bw=(W-pr)/n, X=i=>i*bw+bw/2;
+  let c='';
+  for(const t of [0,.25,.5,.75,1]){ const v=lg?Math.exp(y0+(y1-y0)*t):lo+(hi-lo)*t, yy=Y(v); c+=`<line x1="0" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${W-pr+4}" y="${yy+4}" font-size="10" fill="var(--ink3)">${NUM(v,v<10?2:0)}</text>`; }
+  for(let i=0;i<n;i++){ if(S.c[i]==null) continue; const up=S.c[i]>=S.o[i], col=up?'var(--pos)':'var(--neg)', yo=Y(S.o[i]), yc=Y(S.c[i]);
+    c+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(S.h[i])}" y2="${Y(S.l[i])}" stroke="${col}"/><rect x="${X(i)-bw*.35}" y="${Math.min(yo,yc)}" width="${Math.max(1,bw*.7)}" height="${Math.max(1,Math.abs(yc-yo))}" fill="${col}"/>`; }
+  // indicador
+  const vals=[...S.mf.map(v=>Math.abs(v||0)),...S.a.map(v=>Math.abs((v||0)*.4))], mx=Math.max(10,...vals), Z=iy+ih/2, IY=v=>Z-(v/mx)*(ih/2);
+  c+=`<line x1="0" x2="${W-pr}" y1="${Z}" y2="${Z}" stroke="var(--line)"/>`;
+  for(let i=0;i<n;i++){ const a=S.a[i]; if(a==null) continue; const prev=S.a[i-1]??a; const col=a>=30&&a>=prev?'#22c55e':a<=-30?'#ef4444':'#8a94a0'; const yy=IY(a*.4);
+    c+=`<rect x="${X(i)-bw*.3}" y="${Math.min(yy,Z)}" width="${Math.max(1,bw*.6)}" height="${Math.abs(yy-Z)}" fill="${col}" opacity=".85"/>`; }
+  const mfp=S.mf.map((v,i)=>`${X(i)},${IY(v||0)}`).join(' ');
+  c+=`<clipPath id="cu"><rect x="0" y="${iy}" width="${W}" height="${ih/2}"/></clipPath><clipPath id="cd"><rect x="0" y="${Z}" width="${W}" height="${ih/2}"/></clipPath>
+    <polygon points="${X(0)},${Z} ${mfp} ${X(n-1)},${Z}" fill="#22c55e" opacity=".22" clip-path="url(#cu)"/><polygon points="${X(0)},${Z} ${mfp} ${X(n-1)},${Z}" fill="#ef4444" opacity=".22" clip-path="url(#cd)"/>
+    <polyline points="${mfp}" fill="none" stroke="var(--ink3)" stroke-width="1"/>
+    <text x="4" y="${iy+10}" font-size="10" fill="var(--ink3)">MF+ASH</text>`;
+  // señales
+  const MK={C:['▲','#22c55e',1],VC:['●','#f59e0b',1],V:['▼','#ef4444',0],VV:['●','#f59e0b',0]};
+  for(const [i,sg] of (S.ev||[])){ const m=MK[sg]; if(!m||S.c[i]==null) continue; const yy=m[2]?Y(S.l[i])+12:Y(S.h[i])-4;
+    c+=`<text x="${X(i)}" y="${yy}" font-size="${sg.length>1?7:10}" text-anchor="middle" fill="${m[1]}">${m[0]}</text>`; }
+  for(const i of (S.en||[])) if(S.c[i]!=null) c+=`<text x="${X(i)}" y="${Y(S.l[i])+(S.ev||[]).some(e=>e[0]===i)*10+22}" font-size="9" text-anchor="middle" fill="#3b82f6">◆</text>`;
+  const fd=v=>{const s=String(v).padStart(6,'0');return s.slice(4)+'/'+s.slice(2,4)+'/20'+s.slice(0,2)};
+  for(let i=0;i<n;i+=Math.ceil(n/6)) c+=`<text x="${X(i)}" y="${H-3}" font-size="10" text-anchor="middle" fill="var(--ink3)">${fd(S.d[i]).slice(3)}</text>`;
+  box.innerHTML=`<div class="och" style="height:100%"><div class="tip" id="tip">${tf==='W'?'Semanal':'Mensual'}: ▲ comprar · ▼ vender · ● vigilar · ◆ ENTRADA de suelo</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" id="osvg">${c}<line id="cx" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--ink3)" stroke-dasharray="3 3" opacity="0"/></svg></div>`;
+  const sv=$('#osvg'), tip=$('#tip'), cx=$('#cx'), nom={C:'Comprar',VC:'Vigilar compra',V:'Vender',VV:'Vigilar venta'};
+  const mv=e=>{const r=sv.getBoundingClientRect(), px=((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width*W, i=Math.max(0,Math.min(n-1,Math.floor(px/bw)));
+    cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('opacity',1);
+    const ev=(S.ev||[]).find(z=>z[0]===i);
+    tip.innerHTML=`${fd(S.d[i])} · <b>${NUM(S.c[i])}</b> · MF ${NUM(S.mf[i],1)} · ASH ${NUM(S.a[i],0)}${ev?` · <b>${nom[ev[1]]}</b>`:''}${(S.en||[]).includes(i)?' · <b>ENTRADA</b>':''}`;};
+  sv.addEventListener('mousemove',mv); sv.addEventListener('touchmove',mv,{passive:true});
+}
 async function detalle(x){
   const box=$('#det'); if(!box) return;
   let d=DET[x.t];
-  if(!d){ try{ d=await (await fetch('f/'+encodeURIComponent(x.t.replace(/\//g,'_'))+'.json')).json(); }catch(e){ d={}; } DET[x.t]=d; }
+  if(!d) d=await getF(x.t);
   if(!$('#det')) return;
   let h='';
   if(d.s&&!d.es&&!d.tr){ try{ const j=await (await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=es&dt=t&q='+encodeURIComponent(d.s))).json(); d.s=j[0].map(z=>z[0]).join(''); }catch(e){} d.tr=1; if(!$('#det')) return; }
@@ -565,6 +660,7 @@ function render(){
     $('#add').onsubmit=e=>{e.preventDefault();const f=e.target,p=ls('radarPos')||[];p.push({t:f.t.value.trim().toUpperCase(),n:+f.n.value,pc:+f.pc.value});ls('radarPos',p);render()};
     m.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=ls('radarPos')||[];p.splice(+b.dataset.del,1);ls('radarPos',p);render()});
   }
+  m.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const k=b.dataset.ms;MS=MS.k===k?{k,dir:-MS.dir}:{k,dir:k==='dd5'?1:-1};render()});
   m.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{SUB.mercados=b.dataset.sub;render()});
   m.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{SUB.senales=b.dataset.tf;render()});
   m.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{SUB.sg=b.dataset.sg;render()});
