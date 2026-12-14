@@ -2,33 +2,33 @@
  "hold": [
   {
    "t": "CDNA",
-   "desde": "2026-12-08",
-   "precio_entrada": 86.65
-  },
-  {
-   "t": "MU",
-   "desde": "2026-12-08",
-   "precio_entrada": 661.87
-  },
-  {
-   "t": "BAND",
-   "desde": "2026-12-08",
-   "precio_entrada": 39.31
-  },
-  {
-   "t": "DELL",
-   "desde": "2026-12-08",
-   "precio_entrada": 332.4
-  },
-  {
-   "t": "AMN",
-   "desde": "2026-12-08",
-   "precio_entrada": 34.85
+   "desde": "2026-12-14",
+   "pe": 81.17
   },
   {
    "t": "FET",
-   "desde": "2026-12-08",
-   "precio_entrada": 75.73
+   "desde": "2026-12-14",
+   "pe": 70.82
+  },
+  {
+   "t": "PAYS",
+   "desde": "2026-12-14",
+   "pe": 13.57
+  },
+  {
+   "t": "OKTA",
+   "desde": "2026-12-14",
+   "pe": 195.5
+  },
+  {
+   "t": "INSW",
+   "desde": "2026-12-14",
+   "pe": 96.6
+  },
+  {
+   "t": "CAKE",
+   "desde": "2026-12-14",
+   "pe": 97.73
   }
  ],
  "revision": "2026-12",
@@ -46,6 +46,19 @@
     "OKTA"
    ],
    "salen": []
+  },
+  {
+   "fecha": "2026-12-14",
+   "entran": [
+    "CDNA",
+    "FET",
+    "PAYS",
+    "OKTA",
+    "INSW",
+    "CAKE"
+   ],
+   "salen": []
   }
- ]
+ ],
+ "v": 2
 }
