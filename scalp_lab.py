@@ -38,12 +38,12 @@ def log(*a):
 
 
 # ─── datos ───────────────────────────────────────────────────────────
-def bajar(sym):
+def bajar(sym, iv="15m", desde=None):
     import requests
-    meses = pd.period_range(DESDE, pd.Timestamp.utcnow().tz_localize(None).to_period("M") - 1, freq="M")
+    meses = pd.period_range(desde or DESDE, pd.Timestamp.now("UTC").tz_localize(None).to_period("M") - 1, freq="M")
 
     def uno(m):
-        url = f"https://data.binance.vision/data/spot/monthly/klines/{sym}/15m/{sym}-15m-{m}.zip"
+        url = f"https://data.binance.vision/data/spot/monthly/klines/{sym}/{iv}/{sym}-{iv}-{m}.zip"
         for _ in range(3):
             try:
                 r = requests.get(url, timeout=60)
@@ -144,7 +144,10 @@ def wavetrend(g, n1=10, n2=21):
 
 
 def preparar(df, tf):
-    base, alto = TFS[tf]
+    return preparar_reglas(df, *TFS[tf])
+
+
+def preparar_reglas(df, base, alto):
     g = velas(df, base)
     G = velas(df, alto)
     dS, lS = supertrend(G)

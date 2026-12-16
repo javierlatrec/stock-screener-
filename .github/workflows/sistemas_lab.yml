@@ -1,0 +1,32 @@
+name: Laboratorio de sistemas
+
+# Busca sistemas automatizables con curva suave: cripto 5m-1d y acciones 1h/diario, largo y corto.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt requests
+      - name: Probar sistemas
+        run: python sistemas_lab.py
+      - name: Commit and push
+        if: always()
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/sistemas_lab.json docs/lab/sistemas.html 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "🧪 Laboratorio de sistemas $(date +'%Y-%m-%d')"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
