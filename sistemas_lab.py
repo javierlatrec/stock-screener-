@@ -33,7 +33,7 @@ XS_COINS = CRIPTO + ["ADAUSDT", "AVAXUSDT", "LINKUSDT", "LTCUSDT", "DOTUSDT", "T
 ACCIONES = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "XLV", "GLD", "TLT", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL",
             "META", "TSLA", "AVGO", "JPM", "V", "MA", "UNH", "HD", "PG", "COST", "XOM", "LLY", "NFLX", "AMD", "CRM", "ORCL",
             "ADBE", "PEP", "KO", "WMT", "BAC", "CVX", "MRK"]
-COSTE = {"cripto": 0.0007, "acciones": 0.0004}       # por lado
+COSTE = {"cripto": 0.0007, "acciones": 0.0004, "amplio": 0.0008}       # por lado
 OUT = os.path.join("data", "sistemas_lab.json")
 HTML = os.path.join("docs", "lab", "sistemas.html")
 
@@ -75,6 +75,26 @@ def datos_acciones(test):
             except Exception as e:
                 log(f"   ⚠️ {t} {iv}: {str(e)[:80]}")
     return h, d
+
+
+def datos_amplio(test):
+    """400 acciones de EE. UU. al azar del universo completo (pequeñas y grandes), para no usar solo las ganadoras."""
+    if test:
+        return {k: SL.velas(v, "1D") for k, v in SL.falsos().items()}
+    import strategies_lab as L
+    L.START = "2005-01-01"
+    os.environ["QUICK"] = "1"
+    t = [k for k, m in L.universe().items() if m == "Acciones"]
+    out = {}
+    for k, df in L.load_prices(t).items():
+        try:
+            x = df.rename(columns={"Open": "o", "High": "h", "Low": "l", "Close": "c", "Volume": "v"})[["o", "h", "l", "c", "v"]].dropna()
+            x.index = pd.DatetimeIndex(x.index).tz_localize(None) if getattr(x.index, "tz", None) is not None else pd.DatetimeIndex(x.index)
+            if len(x) > 300 and (x["c"] * x["v"]).rolling(20).mean().iloc[-250:].median() > 2e6:
+                out[k] = x
+        except Exception:
+            pass
+    return out
 
 
 def xs_datos(test):
@@ -147,6 +167,63 @@ def sim(g, L, S, x, coste):
             j, sal = n - 1, c[-1]
         R = lado * (sal - e) / dist - 2 * coste * e / dist
         res.append((T[j], R, T[i], lado))
+        libre = j + 1
+    return res
+
+
+def sim_nnfx(g, p, coste):
+    """Tu estrategia NNFX: Supertrend (ATR 10, factor f) para la tendencia + ASH (EMA 16/4) para entrar.
+    Stop 1,5 ATR desde el cierre de la señal. Cobra el 50 % a tp·R, pone el resto a break-even y lo cierra cuando
+    el Supertrend se gira. Si p['flip'] también sale entera al girarse la tendencia antes del cobro."""
+    o, h, l, c = (g[k].values for k in "ohlc")
+    n = len(c)
+    A10, A14 = SL.atr(g, 10), SL.atr(g, 14)
+    hl2 = (h + l) / 2
+    up, dn = hl2 - p["f"] * A10, hl2 + p["f"] * A10
+    TU, TD, tr = up.copy(), dn.copy(), np.ones(n)
+    for i in range(1, n):
+        TU[i] = max(up[i], TU[i - 1]) if c[i - 1] > TU[i - 1] else up[i]
+        TD[i] = min(dn[i], TD[i - 1]) if c[i - 1] < TD[i - 1] else dn[i]
+        tr[i] = 1 if c[i] > TD[i - 1] else -1 if c[i] < TU[i - 1] else tr[i - 1]
+    d = np.diff(c, prepend=c[0])
+    bu, be = 0.5 * (np.abs(d) + d), 0.5 * (np.abs(d) - d)
+    sb, se = SL.ema(SL.ema(bu, 16), 4), SL.ema(SL.ema(be, 16), 4)
+    df_ = np.abs(sb - se)
+    up_s = (df_ > se) & np.r_[False, df_[:-1] < se[:-1]]
+    dn_s = (df_ > sb) & np.r_[False, df_[:-1] < sb[:-1]]
+    L, S = (tr == 1) & up_s, (tr == -1) & dn_s
+    L[:50] = S[:50] = False
+    T, res, libre = g.index, [], 0
+    for i in np.where(L | S)[0]:
+        if i < libre or i >= n - 2 or not np.isfinite(A14[i]) or A14[i] <= 0:
+            continue
+        lado = 1 if L[i] else -1
+        dist = 1.5 * A14[i]
+        stop = c[i] - lado * dist
+        e = o[i + 1]
+        risk = abs(e - stop)
+        if risk <= 0 or (lado == 1 and e <= stop) or (lado == -1 and e >= stop):
+            continue
+        tp = e + lado * p["tp"] * risk
+        Rt, parte, cobrado, j = 0.0, 1.0, False, i + 1
+        while j < n:
+            if (lado == 1 and l[j] <= stop) or (lado == -1 and h[j] >= stop):
+                px = min(o[j], stop) if lado == 1 else max(o[j], stop)
+                Rt += parte * lado * (px - e) / risk
+                parte = 0
+                break
+            if not cobrado and ((lado == 1 and h[j] >= tp) or (lado == -1 and l[j] <= tp)):
+                Rt += 0.5 * p["tp"]
+                parte, cobrado, stop = 0.5, True, e
+            if (cobrado or p.get("flip")) and tr[j] == -lado:
+                Rt += parte * lado * (c[j] - e) / risk
+                parte = 0
+                break
+            j += 1
+        if parte:
+            j = n - 1
+            Rt += parte * lado * (c[j] - e) / risk
+        res.append((T[j], Rt - 2 * coste * e / risk, T[i], lado))
         libre = j + 1
     return res
 
@@ -251,12 +328,18 @@ def run():
                          pd.Timestamp("2025-01-01") if tf != "5m" else pd.Timestamp("2025-07-01"), regla, alto))
     if acc_d:
         mercados.append(("acciones", "1d", acc_d, pd.Timestamp("2019-01-01"), "1D", "1W"))
+    amplio = datos_amplio(test)
+    if amplio:
+        log(f"Acciones amplio: {len(amplio)} valores")
+        mercados.append(("amplio", "1d", amplio, pd.Timestamp("2019-01-01"), "1D", "1W"))
     if acc_h:
         mid = min(d.index[len(d) // 2] for d in acc_h.values())
         mercados.append(("acciones", "1h", acc_h, mid, "1h", "1D"))
 
     familias = [("DONCH", {"n": 20}, ("trail", 2.0, 3.0)), ("DONCH", {"n": 55}, ("trail", 2.0, 3.0)),
-                ("MR", {"lo": 10}, ("mr", 3.0, 10)), ("MR", {"lo": 5}, ("mr", 3.0, 10)), ("PB", {}, None)]
+                ("MR", {"lo": 10}, ("mr", 3.0, 10)), ("MR", {"lo": 5}, ("mr", 3.0, 10)), ("PB", {}, None),
+                ("NNFX", {"f": 2, "tp": 0.67}, None), ("NNFX", {"f": 2, "tp": 1.0}, None), ("NNFX", {"f": 2, "tp": 1.5}, None),
+                ("NNFX", {"f": 3, "tp": 1.0}, None), ("NNFX", {"f": 2, "tp": 1.0, "flip": True}, None)]
     filas = []
     for mk, tf, D, corte, regla, alto in mercados:
         if not D:
@@ -270,6 +353,8 @@ def run():
                     if fam == "PB":
                         base_df = cr["5m"][s] if (mk == "cripto" and tf == "5m") else (cr["15m"][s] if mk == "cripto" else g)
                         tr_all += sim_pb(base_df, regla, alto, COSTE[mk])
+                    elif fam == "NNFX":
+                        tr_all += sim_nnfx(g, p, COSTE[mk])
                     else:
                         L, S = señales(g, fam, p)
                         tr_all += sim(g, L, S, x, COSTE[mk])
@@ -278,7 +363,8 @@ def run():
             for lado in ("ambos", "largos", "cortos"):
                 tr = [t for t in tr_all if lado == "ambos" or (lado == "largos") == (t[3] == 1)]
                 r = curva_trades(tr, ini, fin)
-                nombre = f"{mk} {tf} · {fam}{p.get('n', p.get('lo', ''))} · {lado}"
+                pn = p.get('n', p.get('lo', '')) if fam != "NNFX" else f"(st{p['f']} tp{p['tp']}{' sale_giro' if p.get('flip') else ''})"
+                nombre = f"{mk} {tf} · {fam}{pn} · {lado}"
                 f = {"nombre": nombre, "mk": mk, "tf": tf, "fam": fam, "lado": lado, "n_ops": len(tr),
                      "entreno": metricas(r[r.index < corte]), "prueba": metricas(r[r.index >= corte]), "todo": metricas(r), "_r": r}
                 filas.append(f)
