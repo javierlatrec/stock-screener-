@@ -1,18 +1,5 @@
 [
   {
-    "scan_date": "2026-08-25T21:40:28.995959+00:00",
-    "scan_date_human": "2026-08-25 21:40",
-    "total_scanned": 418,
-    "total_active": 124,
-    "total_carvana_setups": 57,
-    "by_signal": {
-      "BUY_GOLD": 18,
-      "BUY": 81,
-      "SELL_PLUS": 0,
-      "SELL": 25
-    }
-  },
-  {
     "scan_date": "2026-08-27T00:42:48.972291+00:00",
     "scan_date_human": "2026-08-27 00:42",
     "total_scanned": 418,
@@ -1162,6 +1149,19 @@
     "total_scanned": 471,
     "total_active": 87,
     "total_carvana_setups": 67,
+    "by_signal": {
+      "BUY_GOLD": 11,
+      "BUY": 51,
+      "SELL_PLUS": 4,
+      "SELL": 21
+    }
+  },
+  {
+    "scan_date": "2026-12-18T00:28:48.488075+00:00",
+    "scan_date_human": "2026-12-18 00:28",
+    "total_scanned": 471,
+    "total_active": 87,
+    "total_carvana_setups": 66,
     "by_signal": {
       "BUY_GOLD": 11,
       "BUY": 51,
