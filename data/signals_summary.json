@@ -1,13 +1,13 @@
 {
-  "scan_date": "2026-12-26T01:07:15.770607+00:00",
-  "scan_date_human": "2026-12-26 01:07",
+  "scan_date": "2026-12-29T03:39:30.608949+00:00",
+  "scan_date_human": "2026-12-29 03:39",
   "total_scanned": 469,
-  "total_active": 88,
-  "total_carvana_setups": 65,
-  "total_carvana_hunter": 5,
+  "total_active": 90,
+  "total_carvana_setups": 64,
+  "total_carvana_hunter": 3,
   "by_signal": {
     "BUY_GOLD": 11,
-    "BUY": 53,
+    "BUY": 55,
     "SELL_PLUS": 4,
     "SELL": 20
   },
@@ -15,7 +15,7 @@
     "micro": 5,
     "small": 5,
     "mid": 12,
-    "large": 51,
+    "large": 53,
     "mega": 0,
     "crypto": 15,
     "unknown": 0
@@ -34,7 +34,7 @@
       "micro": 3,
       "small": 4,
       "mid": 11,
-      "large": 21,
+      "large": 23,
       "mega": 0,
       "crypto": 14,
       "unknown": 0
@@ -59,9 +59,9 @@
     }
   },
   "by_carvana_hunter": {
-    "ASH_HIGH": 5,
+    "ASH_HIGH": 3,
     "ASH_BUY_STRONG": 0,
     "WT_BUY_GOLD": 0,
-    "WT_SELL_PLUS": 7
+    "WT_SELL_PLUS": 6
   }
 }
